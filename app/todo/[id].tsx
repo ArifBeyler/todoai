@@ -13,7 +13,7 @@ import {
   ArrowLeft,
   CalendarBlank,
   CheckCircle,
-  Circle,
+  CircleIcon,
   Clock,
   Fire,
   NotePencil,
@@ -240,7 +240,7 @@ export default function TodoDetailScreen() {
             {todo.isCompleted ? (
               <CheckCircle size={20} color="#4F8F6B" weight="fill" />
             ) : (
-              <Circle size={20} color="#4F8F6B" weight="regular" />
+              <CircleIcon size={20} color="#4F8F6B" weight="regular" />
             )}
             <Text style={[styles.toggleText, todo.isCompleted && styles.toggleTextDone]}>
               {todo.isCompleted ? "Tamamlandı — Geri Al" : "Tamamlandı Olarak İşaretle"}

@@ -26,6 +26,8 @@ type SettingItem = {
 };
 
 const SETTINGS_GENERAL: SettingItem[] = [
+  { key: "character", label: "Piksel karakterim", icon: Palette, action: "character" },
+  { key: "intro", label: "DayFrame tanıtımı", icon: Globe, action: "intro" },
   { key: "style", label: "Sanat stilini değiştir", icon: Palette },
   { key: "frequency", label: "Üretim sıklığı", icon: Timer },
   { key: "subscription", label: "Aboneliği yönet", icon: CreditCard, action: "paywall" },
@@ -72,6 +74,8 @@ export default function ProfileScreen() {
   const completionRate = todos.length ? Math.round((completed / todos.length) * 100) : 0;
 
   const handleSettingPress = (action?: string) => {
+    if (action === "character") router.push({pathname:"/(onboarding)/photo",params:{from:"profile"}});
+    if (action === "intro") router.push("/(onboarding)/welcome");
     if (action === "paywall") {
       router.push("/paywall");
     }

@@ -14,7 +14,14 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.arifbeyler.dayframe"
+      "bundleIdentifier": "com.arifbeyler.dayframe",
+      "entitlements": {
+        "keychain-access-groups": [
+          "$(AppIdentifierPrefix)com.arifbeyler.dayframe",
+          "$(AppIdentifierPrefix)com.arifbeyler.dayframe.frame"
+        ]
+      },
+      "appleTeamId": "73ANVUDATZ"
     },
     "android": {
       "adaptiveIcon": {
@@ -36,7 +43,18 @@
       "expo-web-browser",
       "expo-sharing",
       "expo-font",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.0"
+          }
+        }
+      ],
+      "./plugins/with-ios-pod-targets",
+      "./plugins/with-ios-scene",
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true

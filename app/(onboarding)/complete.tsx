@@ -19,15 +19,8 @@ export default function CompleteScreen() {
         {"Harika, " + (profileName || "merhaba") + "!\nHer şey hazır."}
       </Text>
       <Text style={styles.sub}>
-        İlk görevini ekle, DayFrame sana özel günün görselini üretsin.
+        Bugün yapmak istediğin küçük bir şey seç. İlk planını ana sayfadan ekleyebilirsin.
       </Text>
-
-      <View style={styles.hintCard}>
-        <Text style={styles.hintTitle}>Nasıl çalışır?</Text>
-        <Text style={styles.hintText}>
-          3 görev ekle → fotoğrafını yükle → kişisel AI görselin hazırlansın.
-        </Text>
-      </View>
 
       <TouchableOpacity
         style={[styles.button, shadow.soft]}
@@ -66,26 +59,6 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     color: semantic.textSecondary,
     textAlign: "center",
-  },
-  hintCard: {
-    marginTop: spacing.xxl,
-    width: "100%",
-    borderRadius: radius.lg,
-    backgroundColor: semantic.screenSurface,
-    borderWidth: 1,
-    borderColor: semantic.border,
-    padding: spacing.md,
-    gap: spacing.xxs,
-  },
-  hintTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: semantic.textPrimary,
-  },
-  hintText: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: semantic.textSecondary,
   },
   button: {
     marginTop: "auto",

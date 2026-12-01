@@ -123,13 +123,7 @@ export const TaskCard = ({
   };
 
   return (
-    <TouchableOpacity
-      style={styles.pressableWrap}
-      onPress={isInteractionLocked ? undefined : onPress}
-      activeOpacity={0.88}
-      accessibilityRole="button"
-      disabled={isInteractionLocked}
-    >
+    <View style={styles.pressableWrap}>
       <Animated.View
         style={[
           styles.card,
@@ -140,6 +134,8 @@ export const TaskCard = ({
           },
         ]}
       >
+        <TouchableOpacity style={{flex: 1}} activeOpacity={0.88} onPress={onPress}
+          disabled={isInteractionLocked} accessibilityRole="button" accessibilityLabel={title}>
         <Animated.View
           style={[
             styles.leftContentWrap,
@@ -176,7 +172,9 @@ export const TaskCard = ({
             </View>
           </View>
         </Animated.View>
+        </TouchableOpacity>
         <TouchableOpacity
+          accessibilityLabel={title + " görevini tamamla"}
           onPress={handleTogglePress}
           hitSlop={12}
           style={styles.checkArea}
@@ -205,7 +203,7 @@ export const TaskCard = ({
           )}
         </TouchableOpacity>
       </Animated.View>
-    </TouchableOpacity>
+    </View>
   );
 };
 

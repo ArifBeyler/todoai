@@ -33,6 +33,7 @@ export type GenerationEligibility =
 
 type FTUEState = {
   onboardingSlidesCompleted: boolean;
+  pixelTourSeen: boolean;
   accountGateCompleted: boolean;
   isGuestUser: boolean;
 
@@ -76,6 +77,7 @@ export const useFTUEStore = create<FTUEState>()(
   persist(
     (set) => ({
       onboardingSlidesCompleted: false,
+      pixelTourSeen: false,
       accountGateCompleted: false,
       isGuestUser: false,
 
@@ -92,7 +94,7 @@ export const useFTUEStore = create<FTUEState>()(
       taskCountAtLastCheck: 0,
 
       completeSlidesOnboarding: () =>
-        set({ onboardingSlidesCompleted: true }),
+        set({ onboardingSlidesCompleted: true, pixelTourSeen: true }),
 
       completeAccountGate: (isGuest) =>
         set({ accountGateCompleted: true, isGuestUser: isGuest }),
@@ -139,6 +141,7 @@ export const useFTUEStore = create<FTUEState>()(
       resetFTUE: () =>
         set({
           onboardingSlidesCompleted: false,
+      pixelTourSeen: false,
           accountGateCompleted: false,
           isGuestUser: false,
           photoUploadStatus: "not_started",
@@ -155,6 +158,7 @@ export const useFTUEStore = create<FTUEState>()(
     }),
     {
       name: "dayframe-ftue",
+      skipHydration: true,
       storage: createJSONStorage(() => AsyncStorage),
     },
   ),

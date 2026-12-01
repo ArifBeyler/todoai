@@ -10,15 +10,21 @@ import {
   View,
 } from "react-native";
 import { useSessionStore } from "@state/useSessionStore";
+import { useFTUEStore } from "@state/useFTUEStore";
 import { radius, semantic, shadow, spacing } from "@/src/ui/tokens";
 
 export default function NameScreen() {
-  const [name, setName] = useState("");
-  const { setProfileName } = useSessionStore();
+  const { profileName, setProfileName, setAuthenticated } = useSessionStore();
+  const [name, setName] = useState(profileName);
+  const completeAccountGate = useFTUEStore((state) => state.completeAccountGate);
 
   const handleContinue = () => {
     if (!name.trim()) return;
     setProfileName(name.trim());
+    if (!useFTUEStore.getState().accountGateCompleted) {
+      completeAccountGate(true);
+    }
+    setAuthenticated(true);
     router.push("/(onboarding)/complete");
   };
 
@@ -28,15 +34,18 @@ export default function NameScreen() {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <View style={styles.container}>
-        <Text style={styles.title}>{"Size nasıl\nhitap edelim?"}</Text>
+        <Text style={styles.title}>Sana ne diyelim?</Text>
+        <Text style={styles.description}>Misafir olarak başlıyorsun. Bir takma ad seçebilirsin.</Text>
         <TextInput
           value={name}
           onChangeText={setName}
-          placeholder="Adınızı yazın"
+          placeholder="Takma adın"
+          returnKeyType="done"
+          onSubmitEditing={handleContinue}
           placeholderTextColor={semantic.textSecondary}
           autoFocus
           style={styles.input}
-          accessibilityLabel="Adınız"
+          accessibilityLabel="Takma adın"
         />
         <TouchableOpacity
           style={[styles.button, !name.trim() && styles.disabled, shadow.soft]}
@@ -67,6 +76,7 @@ const styles = StyleSheet.create({
     color: semantic.textPrimary,
     letterSpacing: -0.8,
   },
+  description: { marginTop: 12, fontSize: 17, color: "#53574B", lineHeight: 24 },
   input: {
     marginTop: 40,
     borderBottomWidth: 2,

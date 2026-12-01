@@ -1,3 +1,4 @@
+import type { Avatar } from "@/src/pixel/scene";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -10,6 +11,8 @@ type SessionState = {
   isPremium: boolean;
   profileName: string;
   profilePhoto: string | null;
+  pixelAvatar: Avatar | null;
+  setPixelAvatar: (value: Avatar | null) => void;
   stylePreference: string;
   generationFrequency: Frequency;
   trialStartedAt: number | null;
@@ -36,6 +39,7 @@ export const useSessionStore = create<SessionState>()(
       isPremium: false,
       profileName: "",
       profilePhoto: null,
+      pixelAvatar: null,
       stylePreference: "illustration",
       generationFrequency: "daily",
       trialStartedAt: null,
@@ -44,6 +48,7 @@ export const useSessionStore = create<SessionState>()(
       setAuthenticated: (value) => set({ isAuthenticated: value }),
       setPremium: (value) => set({ isPremium: value }),
       setProfileName: (value) => set({ profileName: value }),
+      setPixelAvatar: (pixelAvatar) => set({pixelAvatar}),
       setProfilePhoto: (value) => set({ profilePhoto: value }),
       setStylePreference: (value) => set({ stylePreference: value }),
       setGenerationFrequency: (value) => set({ generationFrequency: value }),
@@ -63,6 +68,7 @@ export const useSessionStore = create<SessionState>()(
           isPremium: false,
           profileName: "",
           profilePhoto: null,
+      pixelAvatar: null,
           stylePreference: "illustration",
           generationFrequency: "daily",
           trialStartedAt: null,
@@ -70,6 +76,7 @@ export const useSessionStore = create<SessionState>()(
     }),
     {
       name: "dayframe-session",
+      skipHydration: true,
       storage: createJSONStorage(() => AsyncStorage),
     },
   ),

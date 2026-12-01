@@ -4,9 +4,9 @@ import { useFTUEStore } from "@state/useFTUEStore";
 
 export default function IndexScreen() {
   const { isAuthenticated, onboardingCompleted } = useSessionStore();
-  const { onboardingSlidesCompleted, accountGateCompleted } = useFTUEStore();
+  const { onboardingSlidesCompleted, pixelTourSeen, accountGateCompleted } = useFTUEStore();
 
-  if (!onboardingSlidesCompleted) {
+  if (!onboardingSlidesCompleted || !pixelTourSeen) {
     return <Redirect href="/(onboarding)/welcome" />;
   }
 

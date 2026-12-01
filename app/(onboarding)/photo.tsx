@@ -1,64 +1,131 @@
 import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
-import { useState } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { Camera } from "phosphor-react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { useMemo, useState } from "react";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useSessionStore } from "@state/useSessionStore";
-import { radius, semantic, shadow, spacing } from "@/src/ui/tokens";
+import { avatarFromPhoto } from "@/src/pixel/avatar";
+import { defaultAvatar, renderScene } from "@/src/pixel/scene";
 
 export default function PhotoScreen() {
-  const [photo, setPhoto] = useState<string | null>(null);
-  const { setProfilePhoto } = useSessionStore();
-
-  const handlePickImage = async () => {
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.9, allowsEditing: true, aspect: [1, 1] });
-    if (!result.canceled) {
-      const uri = result.assets[0]?.uri;
-      if (!uri) return;
-      setPhoto(uri);
-      setProfilePhoto(uri);
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const avatar = useSessionStore((s) => s.pixelAvatar);
+  const setAvatar = useSessionStore((s) => s.setPixelAvatar);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const image = useMemo(
+    () => renderScene("walk", avatar ?? defaultAvatar),
+    [avatar],
+  );
+  async function choose() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.85,
+      });
+      if (!result.canceled)
+        setAvatar(await avatarFromPhoto(result.assets[0].uri));
+    } catch {
+      setError("Fotoğrafı açamadım. Başka bir portre deneyebilirsin.");
+    } finally {
+      setBusy(false);
     }
-  };
-
+  }
+  function next() {
+    if (from === "profile") {
+      router.back();
+      return;
+    }
+    router.replace("/(onboarding)/feature-one");
+  }
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Bir fotoğrafınızı ekleyin</Text>
-      <Text style={styles.sub}>Yapay zekâ görselinizde yüz hatlarınızı korumak için bu fotoğrafı kullanır.</Text>
-
-      <TouchableOpacity style={[styles.photoArea, shadow.card]} onPress={handlePickImage} activeOpacity={0.85}>
-        {photo ? (
-          <Image source={{ uri: photo }} style={styles.photo} />
-        ) : (
-          <View style={styles.placeholder}>
-            <Camera size={34} color={semantic.textSecondary} />
-            <Text style={styles.placeholderText}>Fotoğraf Seç</Text>
-          </View>
+    <SafeAreaView style={s.screen}>
+      <View style={s.content}>
+        <Text accessibilityRole="header" style={s.title}>
+          Karede sen ol.
+        </Text>
+        <Text style={s.body}>
+          Yüzünün ortada olduğu bir fotoğraf seç. Portre ve kıyafet renklerinle
+          piksel karakterin bu cihazda hazırlanır.
+        </Text>
+        <Image
+          style={s.image}
+          source={{ uri: image }}
+          accessibilityLabel="Piksel karakter önizlemesi"
+        />
+        {error ? (
+          <Text accessibilityRole="alert" style={s.body}>
+            {error}
+          </Text>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          style={s.primary}
+          disabled={busy}
+          onPress={choose}
+        >
+          <Text style={s.light}>
+            {busy
+              ? "Karakter hazırlanıyor…"
+              : avatar
+                ? "Fotoğrafı değiştir"
+                : "Fotoğraf seç"}
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={next}
+          style={s.alt}
+        >
+          <Text style={s.link}>
+            {avatar ? "Bu karakterle devam et" : "Örnek karakterle devam et"}
+          </Text>
+        </Pressable>
+        {avatar && from === "profile" && (
+          <Pressable
+            accessibilityRole="button"
+            style={s.alt}
+            onPress={() => setAvatar(null)}
+          >
+            <Text style={s.link}>Kişisel karakteri kaldır</Text>
+          </Pressable>
         )}
-      </TouchableOpacity>
-
-      <View style={styles.actions}>
-        <TouchableOpacity style={[styles.button, !photo && styles.disabled, shadow.soft]} onPress={() => router.push("/(onboarding)/style")} disabled={!photo}>
-          <Text style={styles.buttonText}>Devam Et</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => router.push("/(onboarding)/style")}><Text style={styles.skip}>Şimdilik Atla</Text></TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: semantic.appBackground, paddingHorizontal: spacing.xl, paddingTop: 74, paddingBottom: 50 },
-  title: { fontSize: 36, lineHeight: 40, fontWeight: "700", color: semantic.textPrimary, letterSpacing: -0.7 },
-  sub: { marginTop: spacing.sm, fontSize: 16, lineHeight: 23, color: semantic.textSecondary },
-  photoArea: { marginTop: 34, alignSelf: "center", borderRadius: radius.pill, overflow: "hidden" },
-  photo: { width: 192, height: 192, borderRadius: 96 },
-  placeholder: { width: 192, height: 192, borderRadius: 96, borderWidth: 1, borderStyle: "dashed", borderColor: semantic.border, backgroundColor: semantic.screenSurface, alignItems: "center", justifyContent: "center", gap: spacing.xs },
-  placeholderText: { color: semantic.textSecondary, fontSize: 14 },
-  actions: { marginTop: "auto", gap: spacing.sm },
-  button: { borderRadius: radius.lg, backgroundColor: semantic.heroStart, alignItems: "center", paddingVertical: 17 },
-  buttonText: { color: semantic.textOnDark, fontSize: 16, fontWeight: "700" },
-  skip: { textAlign: "center", color: semantic.textSecondary, fontSize: 14 },
-  disabled: { opacity: 0.5 },
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: "white" },
+  content: {
+    flex: 1,
+    width: "100%",
+    maxWidth: 500,
+    alignSelf: "center",
+    padding: 24,
+    justifyContent: "center",
+    gap: 18,
+  },
+  title: {
+    fontSize: 37,
+    fontWeight: "700",
+    letterSpacing: -1.5,
+    color: "#171720",
+  },
+  body: { fontSize: 16, lineHeight: 23, color: "#555666" },
+  image: { width: "100%", height: "30%", borderRadius: 18 },
+  primary: {
+    backgroundColor: "#242333",
+    padding: 16,
+    borderRadius: 18,
+    alignItems: "center",
+  },
+  light: { fontWeight: "700", fontSize: 16, color: "white" },
+  alt: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  link: { fontSize: 15, fontWeight: "600", color: "#4F467E" },
 });

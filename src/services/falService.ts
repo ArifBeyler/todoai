@@ -20,12 +20,6 @@ type PollResponse = {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const generateMockImage = async (prompt: string, style: string) => {
-  const seed = encodeURIComponent(`${style}-${prompt}-${Date.now()}`);
-  await sleep(600);
-  return `https://picsum.photos/seed/${seed}/1024/1024`;
-};
-
 export const generateVisual = async ({
   prompt,
   style,
@@ -33,6 +27,9 @@ export const generateVisual = async ({
   todoIds = [],
   jobType = "daily_scene",
 }: GenerateVisualInput): Promise<string> => {
+  if (!process.env.EXPO_PUBLIC_SUPABASE_URL || !process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY) {
+    throw new Error("Görsel üretim servisi bağlı değil.");
+  }
   const { data: queueData, error: queueError } = await supabase.functions.invoke("generate-visual", {
     body: {
       jobType,
@@ -43,7 +40,7 @@ export const generateVisual = async ({
   });
 
   if (queueError || !queueData?.job?.id) {
-    return generateMockImage(prompt, style);
+    throw new Error("Görsel hazırlanamadı.");
   }
 
   const jobId = String(queueData.job.id);
@@ -67,5 +64,5 @@ export const generateVisual = async ({
     await sleep(parsed?.recommendedPollAfterMs ?? 3000);
   }
 
-  return generateMockImage(prompt, style);
+  throw new Error("Görsel hazırlanamadı.");
 };
