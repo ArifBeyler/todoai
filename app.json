@@ -21,7 +21,10 @@
           "$(AppIdentifierPrefix)com.arifbeyler.dayframe.frame"
         ]
       },
-      "appleTeamId": "73ANVUDATZ"
+      "appleTeamId": "73ANVUDATZ",
+      "infoPlist": {
+        "CFBundleDisplayName": "Dayko"
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -40,8 +43,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "DayFrame, seçtiğin fotoğrafı piksel karaktere çevirmek için galerine erişir. Fotoğrafın kendisi paylaşılmaz.",
-          "cameraPermission": "DayFrame, çektiğin fotoğrafı piksel karaktere çevirmek için kamerayı kullanır. Fotoğrafın kendisi paylaşılmaz.",
+          "photosPermission": "Dayko, seçtiğin fotoğrafı piksel karaktere çevirmek için galerine erişir. Fotoğrafın kendisi paylaşılmaz.",
+          "cameraPermission": "Dayko, çektiğin fotoğrafı piksel karaktere çevirmek için kamerayı kullanır. Fotoğrafın kendisi paylaşılmaz.",
           "microphonePermission": false
         }
       ],

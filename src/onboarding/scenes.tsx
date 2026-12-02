@@ -17,6 +17,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { frame } from "@/src/ui/frame";
 import { EASE_OUT, Enter, useTimeline } from "./Enter";
+import { APP_NAME } from "@/src/brand";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const IMG = {
@@ -82,7 +83,7 @@ const ORBIT = [
 
 export function WelcomeScene({ active }: SceneProps) {
   return (
-    <View style={s.stage} accessible accessibilityLabel="DayFrame logosu, etrafında piksel kareler">
+    <View style={s.stage} accessible accessibilityLabel={`${APP_NAME} logosu, etrafında piksel kareler`}>
       {ORBIT.map((o, i) => (
         <Enter
           key={i}
@@ -399,7 +400,7 @@ export function WidgetScene({ active }: SceneProps) {
               </View>
             </Animated.View>
           </View>
-          <Text style={s.widgetName}>DayFrame</Text>
+          <Text style={s.widgetName}>{APP_NAME}</Text>
           <View style={s.icons}>
             {[0, 1, 2, 3].map((k) => (
               <View key={k} style={s.icon} />

@@ -27,6 +27,7 @@ import { useSettingsStore, type Settings } from "@/src/state/useSettingsStore";
 import { useSessionStore, type Frequency } from "@state/useSessionStore";
 import { Caption, FrameScreen, Inset, Paper, Row, frame } from "@/src/ui/frame";
 import { Appear, haptic } from "@/src/ui/motion";
+import { APP_NAME } from "@/src/brand";
 
 const FREQUENCIES: { key: Frequency; label: string }[] = [
   { key: "daily", label: "Her gün" },
@@ -131,7 +132,7 @@ export default function SettingsScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
-              premium.isPremium ? "Aboneliği yönet" : "DayFrame Pro planlarını gör"
+              premium.isPremium ? "Aboneliği yönet" : `${APP_NAME} Pro planlarını gör`
             }
             onPress={() => router.push("/paywall")}
           >
@@ -140,7 +141,7 @@ export default function SettingsScreen() {
                 <Crown size={20} color={frame.accent} weight="fill" />
                 <View style={{ flex: 1 }}>
                   <Text style={s.proTitle}>
-                    {premium.isPremium ? "DayFrame Pro aktif" : "DayFrame Pro"}
+                    {premium.isPremium ? `${APP_NAME} Pro aktif` : `${APP_NAME} Pro`}
                   </Text>
                   <Text style={s.proSub}>
                     {premium.isPremium
@@ -229,7 +230,7 @@ export default function SettingsScreen() {
             <Row icon={Globe} label="Dil" trailing={<Text style={s.value}>Türkçe</Text>} />
             <Row
               icon={Sparkle}
-              label="DayFrame tanıtımı"
+              label={`${APP_NAME} tanıtımı`}
               onPress={() => router.push("/(onboarding)/welcome")}
               last
             />
@@ -245,7 +246,7 @@ export default function SettingsScreen() {
             />
           </Inset>
 
-          <Text style={s.footer}>DayFrame pilot · Veriler bu cihazda tutulur</Text>
+          <Text style={s.footer}>{APP_NAME} pilot · Veriler bu cihazda tutulur</Text>
         </Paper>
       </Appear>
     </FrameScreen>

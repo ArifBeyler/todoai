@@ -35,6 +35,7 @@ import {
   WelcomeScene,
   WidgetScene,
 } from "./scenes";
+import { APP_NAME } from "@/src/brand";
 
 const PAGES = [
   {
@@ -189,7 +190,7 @@ export function IntroPager() {
       <View style={[s.nav, { paddingTop: insets.top + 6 }]}>
         <View style={s.brand}>
           <SquaresFour size={20} color={frame.onCanvas} weight="fill" />
-          <Text style={s.brandText}>DayFrame</Text>
+          <Text style={s.brandText}>{APP_NAME}</Text>
         </View>
         <CanvasLink label={onboarded ? "Kapat" : "Geç"} onPress={finish} />
       </View>

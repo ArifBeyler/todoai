@@ -20,6 +20,7 @@ import { defaultAvatar, renderScene } from "@/src/pixel/scene";
 import { DEFAULT_PLAN, LIMITS, PLANS, PREMIUM_FEATURES, type Plan, type PlanId } from "@/src/premium/plan";
 import { Appear, PressScale, haptic } from "@/src/ui/motion";
 import { FrameScreen, IconButton, frame } from "@/src/ui/frame";
+import { APP_NAME } from "@/src/brand";
 
 const LOOP_MS = 3000;
 
@@ -140,7 +141,7 @@ export default function PaywallScreen() {
     try {
       const result = await restorePurchases();
       if (result.success) router.back();
-      else Alert.alert("Geri yüklenecek satın alım yok", "Bu Apple hesabında etkin bir DayFrame Pro aboneliği bulunamadı.");
+      else Alert.alert("Geri yüklenecek satın alım yok", `Bu Apple hesabında etkin bir ${APP_NAME} Pro aboneliği bulunamadı.`);
     } finally {
       setBusy(null);
     }
@@ -155,7 +156,7 @@ export default function PaywallScreen() {
 
   return (
     <FrameScreen
-      title="DayFrame Pro"
+      title={`${APP_NAME} Pro`}
       right={<IconButton icon={X} label="Kapat" onPress={handleDismiss} />}
       contentStyle={s.content}
     >
