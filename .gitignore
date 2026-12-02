@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Personal pixel frames (the owner’s face). Never commit.
+assets/images/samples/
+assets/images/local/

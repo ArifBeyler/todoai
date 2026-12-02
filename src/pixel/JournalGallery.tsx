@@ -16,6 +16,7 @@ import { useSessionStore } from "@/src/state/useSessionStore";
 import { useTodoStore } from "@/src/state/useTodoStore";
 import { useActiveStory } from "@/src/stories/useStoryStore";
 import { defaultAvatar, renderScene, sceneFor } from "./scene";
+import { localFrame, localFrameTitle } from "./localFrame";
 
 const COLLAPSED_KEY = "dayframe:home:friendsCollapsed";
 // One timing curve drives the whole collapse (strip height, photo height, caret,
@@ -25,6 +26,8 @@ const COLLAPSE = {
   easing: Easing.bezier(0.2, 0, 0, 1),
   reduceMotion: ReduceMotion.System,
 };
+// Strip height before it is measured: 6 top + 60 thumb + 5 gap + ~16 name + 12 bottom.
+const STRIP_FALLBACK = 100;
 const WIDE = 1 / 1.37; // photo height / width when friends are shown
 const TALL = 1 / 0.95; // … and when they are hidden
 
@@ -33,6 +36,8 @@ type Entry = {
   label: string;
   title: string;
   image: string;
+  /** Bundled image (require id); wins over `image` when set. */
+  asset?: number;
   /** Own completed task id, if the frame belongs to one. */
   taskId?: string;
   /** Friend id for the message action. */
@@ -62,10 +67,12 @@ export function JournalGallery({ children }: { children: ReactNode }) {
 
   const stripStyle = useAnimatedStyle(() => {
     const p = progress.value;
-    // Natural height until measured, so the first frame never clips.
-    if (!stripHeight.value) return p === 1 ? { height: 0, opacity: 0 } : {};
+    // Always an explicit height: returning {} would leave a stale height on
+    // native (Reanimated keeps the last value), which clipped the strip after
+    // starting collapsed. Until measured, use the designed height.
+    const full = stripHeight.value || STRIP_FALLBACK;
     return {
-      height: stripHeight.value * (1 - p),
+      height: full * (1 - p),
       opacity: 1 - Math.min(1, p * 1.6),
       transform: [{ translateY: -8 * p }],
     };
@@ -91,6 +98,14 @@ export function JournalGallery({ children }: { children: ReactNode }) {
         title: story.caption,
         image: story.image,
         date: story.createdAt,
+      };
+    if (localFrame != null)
+      return {
+        id: "me",
+        label: "Sen",
+        title: localFrameTitle,
+        image: "",
+        asset: localFrame,
       };
     const latest = todos
       .filter((t) => t.isCompleted)
@@ -219,7 +234,7 @@ export function JournalGallery({ children }: { children: ReactNode }) {
               >
                 <View style={[s.thumb, selected && s.selected]}>
                   <Image
-                    source={{ uri: item.image }}
+                    source={item.asset ?? { uri: item.image }}
                     style={[s.thumbImage, !selected && s.muted]}
                   />
                 </View>
@@ -241,7 +256,7 @@ export function JournalGallery({ children }: { children: ReactNode }) {
             style={StyleSheet.absoluteFill}
           >
             <Image
-              source={{ uri: entry.image }}
+              source={entry.asset ?? { uri: entry.image }}
               style={StyleSheet.absoluteFill}
               resizeMode="cover"
             />
