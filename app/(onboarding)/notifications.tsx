@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
-import { Bell, BellSlash } from "phosphor-react-native";
+import { Bell, BellSlash, ChatCircleDots, ImageSquare, type Icon } from "phosphor-react-native";
 import { usePushNotifications } from "@/src/hooks/usePushNotifications";
 import { frame, frameText, Inset, Paper, PillButton, Row } from "@/src/ui/frame";
 import {
@@ -10,10 +10,10 @@ import {
   ProgressDots,
 } from "@/src/components/OnboardingFrame";
 
-const BENEFITS = [
-  "Görev hatırlatmaları",
-  "Günlük alışkanlık bildirimleri",
-  "Görsel hazır bildirim",
+const BENEFITS: { label: string; icon: Icon }[] = [
+  { label: "Görev hatırlatmaları", icon: Bell },
+  { label: "Partnerinden yeni kare", icon: ImageSquare },
+  { label: "Arkadaşlık istekleri ve mesajlar", icon: ChatCircleDots },
 ];
 
 export default function NotificationsScreen() {
@@ -27,17 +27,17 @@ export default function NotificationsScreen() {
       await requestPermissions();
     } finally {
       setIsRequesting(false);
-      router.push("/(onboarding)/complete");
+      router.replace("/(onboarding)/complete");
     }
   };
 
   const handleSkip = () => {
-    router.push("/(onboarding)/complete");
+    router.replace("/(onboarding)/complete");
   };
 
   return (
     <OnboardingScreen
-      top={<ProgressDots count={4} index={2} />}
+      top={<ProgressDots count={3} index={2} />}
       footer={
         <>
           <PillButton
@@ -60,19 +60,19 @@ export default function NotificationsScreen() {
           <Bell size={40} color={frame.ink} weight="duotone" />
         </View>
         <Text accessibilityRole="header" style={[frameText.display, s.title]}>
-          {"Bildirimleri\naçmak ister misin?"}
+          {"Hiçbir kareyi\nkaçırma."}
         </Text>
         <Text style={[frameText.body, s.center]}>
-          Görev ve alışkanlık hatırlatmalarını zamanında alabilmen için bildirim
-          iznine ihtiyacımız var.
+          Görevlerini hatırlatalım, partnerin yeni bir kare gönderdiğinde
+          haber verelim. İstediğin zaman Ayarlar'dan kapatabilirsin.
         </Text>
       </Paper>
       <Paper>
         <Inset>
-          {BENEFITS.map((label, i) => (
+          {BENEFITS.map(({ label, icon }, i) => (
             <Row
               key={label}
-              icon={Bell}
+              icon={icon}
               label={label}
               last={i === BENEFITS.length - 1}
             />

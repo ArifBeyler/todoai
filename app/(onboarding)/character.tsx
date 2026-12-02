@@ -107,7 +107,7 @@ export default function CharacterScreen() {
 
   function leave() {
     if (from === "profile") router.back();
-    else router.replace("/(onboarding)/complete");
+    else router.replace("/(onboarding)/notifications");
   }
 
   function accept() {
@@ -156,7 +156,7 @@ export default function CharacterScreen() {
 
   return (
     <OnboardingScreen
-      top={from === "profile" ? undefined : <ProgressDots count={2} index={1} />}
+      top={from === "profile" ? undefined : <ProgressDots count={3} index={1} />}
       footer={footer}
     >
       {phase.kind === "done" ? (

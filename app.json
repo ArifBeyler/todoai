@@ -8,9 +8,9 @@
     "scheme": "dayframe",
     "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/splash-blank.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#0D0F13"
     },
     "ios": {
       "supportsTablet": false,

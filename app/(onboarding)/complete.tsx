@@ -1,12 +1,17 @@
 import { router } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
-import { CheckCircle } from "phosphor-react-native";
+import { useMemo, useState } from "react";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { useSessionStore } from "@state/useSessionStore";
+import { CompletionDots } from "@/src/pixel/DotMatrix";
+import { defaultAvatar, renderScene } from "@/src/pixel/scene";
 import { frame, frameText, Paper, PillButton } from "@/src/ui/frame";
 import { OnboardingScreen } from "@/src/components/OnboardingFrame";
 
 export default function CompleteScreen() {
-  const { profileName, completeOnboarding } = useSessionStore();
+  const { profileName, pixelAvatar, completeOnboarding } = useSessionStore();
+  // The user's own character in a first scene; the dot check plays over it once.
+  const scene = useMemo(() => renderScene("day", pixelAvatar ?? defaultAvatar), [pixelAvatar]);
+  const [checking, setChecking] = useState(true);
 
   const handleFinish = () => {
     completeOnboarding();
@@ -16,20 +21,24 @@ export default function CompleteScreen() {
   return (
     <OnboardingScreen
       centered
-      footer={
-        <PillButton tone="light" label="Başlayalım" onPress={handleFinish} />
-      }
+      footer={<PillButton tone="light" label="Başlayalım" onPress={handleFinish} />}
     >
       <Paper style={s.card}>
-        <View style={s.badge}>
-          <CheckCircle size={44} color={frame.success} weight="fill" />
+        <View style={s.frame}>
+          <Image
+            source={{ uri: scene }}
+            style={StyleSheet.absoluteFill}
+            resizeMode="cover"
+            accessibilityLabel="Piksel karakterinin ilk karesi"
+          />
+          {checking ? <CompletionDots onDone={() => setChecking(false)} /> : null}
         </View>
         <Text accessibilityRole="header" style={s.title}>
-          {"Harika, " + (profileName || "merhaba") + "!\nHer şey hazır."}
+          {`Harika${profileName ? `, ${profileName}` : ""}!\nİlk karen hazır.`}
         </Text>
         <Text style={[frameText.body, s.sub]}>
-          Bugün yapmak istediğin küçük bir şey seç. İlk planını ana sayfadan
-          ekleyebilirsin.
+          Bir görev ekle ve tamamla. Karakterin o anı yaşasın, günün kare kare
+          biriksin.
         </Text>
       </Paper>
     </OnboardingScreen>
@@ -37,15 +46,14 @@ export default function CompleteScreen() {
 }
 
 const s = StyleSheet.create({
-  card: { alignItems: "center", paddingVertical: 32, paddingHorizontal: 22 },
-  badge: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: frame.successSoft,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 18,
+  card: { alignItems: "center", paddingTop: 12, paddingBottom: 26, paddingHorizontal: 12 },
+  frame: {
+    width: "100%",
+    aspectRatio: 112 / 80,
+    borderRadius: 22,
+    overflow: "hidden",
+    backgroundColor: "#1B1D21",
+    marginBottom: 20,
   },
   title: {
     fontSize: 28,

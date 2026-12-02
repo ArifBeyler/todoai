@@ -14,7 +14,12 @@ final class DayFrameSceneDelegate: UIResponder, UIWindowSceneDelegate {
     let window = UIWindow(windowScene: windowScene)
     self.window = window
     app.window = window
+    // Same dark as the launch screen and the JS dot splash, so no white flash
+    // while the bundle loads.
+    let canvas = UIColor(red: 13 / 255, green: 15 / 255, blue: 19 / 255, alpha: 1)
+    window.backgroundColor = canvas
     app.reactNativeFactory?.startReactNative(withModuleName: "main", in: window, launchOptions: launchOptions)
+    window.rootViewController?.view.backgroundColor = canvas
     app.pendingLaunchOptions = nil
   }
 

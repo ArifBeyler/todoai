@@ -29,7 +29,7 @@ export default function NameScreen() {
   return (
     <OnboardingScreen
       keyboard
-      top={<ProgressDots count={2} index={0} />}
+      top={<ProgressDots count={3} index={0} />}
       footer={
         <PillButton
           tone="light"

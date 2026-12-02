@@ -6,6 +6,7 @@ import { useFTUEStore } from "@state/useFTUEStore";
 import { useTodoStore } from "@state/useTodoStore";
 import { Stack } from "expo-router";
 import { frame } from "@/src/ui/frame";
+import { DotSplash } from "@/src/pixel/DotSplash";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -16,6 +17,8 @@ const queryClient = new QueryClient();
 
 export default function RootLayout() {
   const [restored, setRestored] = useState(false);
+  // The dot splash plays once per cold launch, over the app as it loads.
+  const [splash, setSplash] = useState(true);
   useEffect(() => {
     let mounted = true;
     Promise.allSettled([
@@ -26,47 +29,49 @@ export default function RootLayout() {
     return () => { mounted = false; };
   }, []);
 
-  if (!restored) return null;
-
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <I18nProvider>
-            <WidgetSync />
-            <TogetherPilot />
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                // Native iOS push with parallax; swipe back from anywhere on the screen.
-                animation: "default",
-                gestureEnabled: true,
-                fullScreenGestureEnabled: true,
-                // Canvas behind every screen so transitions never flash white.
-                contentStyle: { backgroundColor: frame.canvas },
-              }}
-            >
-              <Stack.Screen name="index" options={{ animation: "fade" }} />
-              <Stack.Screen name="auth" options={{ animation: "fade" }} />
-              <Stack.Screen
-                name="ai-assistant"
-                options={{ animation: "slide_from_bottom", fullScreenGestureEnabled: false }}
-              />
-              <Stack.Screen name="paywall" options={{ presentation: "modal" }} />
-              <Stack.Screen name="(onboarding)" options={{ animation: "fade" }} />
-              <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
-              <Stack.Screen name="todo" />
-              <Stack.Screen name="visual" options={{ presentation: "modal" }} />
-              <Stack.Screen name="stats" />
-              <Stack.Screen name="profile" />
-              <Stack.Screen name="settings" />
-              <Stack.Screen name="notifications" />
-              <Stack.Screen name="messages" />
-              <Stack.Screen name="story" options={{ presentation: "modal" }} />
-            </Stack>
-          </I18nProvider>
-        </QueryClientProvider>
-      </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: frame.canvas }}>
+      {restored ? (
+        <SafeAreaProvider>
+          <QueryClientProvider client={queryClient}>
+            <I18nProvider>
+              <WidgetSync />
+              <TogetherPilot />
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  // Native iOS push with parallax; swipe back from anywhere on the screen.
+                  animation: "default",
+                  gestureEnabled: true,
+                  fullScreenGestureEnabled: true,
+                  // Canvas behind every screen so transitions never flash white.
+                  contentStyle: { backgroundColor: frame.canvas },
+                }}
+              >
+                <Stack.Screen name="index" options={{ animation: "fade" }} />
+                <Stack.Screen name="auth" options={{ animation: "fade" }} />
+                <Stack.Screen
+                  name="ai-assistant"
+                  options={{ animation: "slide_from_bottom", fullScreenGestureEnabled: false }}
+                />
+                <Stack.Screen name="paywall" options={{ presentation: "modal" }} />
+                <Stack.Screen name="(onboarding)" options={{ animation: "fade" }} />
+                <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+                <Stack.Screen name="todo" />
+                <Stack.Screen name="visual" options={{ presentation: "modal" }} />
+                <Stack.Screen name="stats" />
+                <Stack.Screen name="profile" />
+                <Stack.Screen name="settings" />
+                <Stack.Screen name="notifications" />
+                <Stack.Screen name="messages" />
+                <Stack.Screen name="story" options={{ presentation: "modal" }} />
+              </Stack>
+            </I18nProvider>
+          </QueryClientProvider>
+        </SafeAreaProvider>
+      ) : null}
+      {/* Same spot in both states, so it never restarts when stores restore. */}
+      {splash ? <DotSplash onDone={() => setSplash(false)} /> : null}
     </GestureHandlerRootView>
   );
 }
