@@ -1,10 +1,9 @@
 import { router } from "expo-router";
-import { MapPin } from "phosphor-react-native";
+import { Check, Checks, Heart, MapPin } from "phosphor-react-native";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useInbox, timeLabel } from "@/src/messages/conversations";
+import { previewText, timeLabel, useInbox } from "@/src/messages/conversations";
 import {
   CanvasChip,
-  EmptyNote,
   frame,
   FrameScreen,
   Paper,
@@ -12,8 +11,8 @@ import {
 } from "@/src/ui/frame";
 
 export default function MessagesScreen() {
-  const { data, isPending, isError, refetch } = useInbox();
-  const unread = data?.filter((c) => c.unread).length ?? 0;
+  const data = useInbox();
+  const unread = data.filter((c) => c.unread).length;
 
   return (
     <FrameScreen
@@ -33,7 +32,7 @@ export default function MessagesScreen() {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={s.strip}
       >
-        {(data ?? []).map((c) => (
+        {data.map((c) => (
           <Pressable
             key={c.person.id}
             accessibilityRole="button"
@@ -41,9 +40,14 @@ export default function MessagesScreen() {
             onPress={() => router.push(`/messages/${c.person.id}`)}
           >
             <View style={s.person}>
-              <View style={[s.ring, c.unread && s.ringOn]}>
-                <Image source={{ uri: c.person.image }} style={s.personImage} />
+              <View style={[s.ring, c.unread && s.ringOn, c.person.partner && s.ringPartner]}>
+                <Image source={c.person.image} style={s.personImage} />
               </View>
+              {c.person.partner ? (
+                <View style={s.heart}>
+                  <Heart size={10} weight="fill" color={frame.accentInk} />
+                </View>
+              ) : null}
               <Text style={s.personName}>{c.person.name}</Text>
             </View>
           </Pressable>
@@ -56,21 +60,10 @@ export default function MessagesScreen() {
           <Text style={s.badge}>{unread ? `${unread} yeni` : ""}</Text>
         }
       >
-        {isError ? (
-          <EmptyNote
-            title="Mesajlar açılamadı"
-            action={
-              <Pressable onPress={() => refetch()} accessibilityRole="button">
-                <Text style={s.retry}>Tekrar dene</Text>
-              </Pressable>
-            }
-          />
-        ) : isPending ? (
-          <Text style={s.muted}>Yükleniyor…</Text>
-        ) : (
+        {(
           <View style={s.list}>
             {data.map((c, i) => {
-              const last = c.messages[c.messages.length - 1];
+              const last = c.last;
               return (
                 <Pressable
                   key={c.person.id}
@@ -79,7 +72,7 @@ export default function MessagesScreen() {
                     c.person.name +
                     (c.unread ? ", okunmamış mesaj" : "") +
                     ": " +
-                    (last?.text ?? "")
+                    previewText(last)
                   }
                   onPress={() => router.push(`/messages/${c.person.id}`)}
                 >
@@ -91,20 +84,31 @@ export default function MessagesScreen() {
                         pressed && { opacity: 0.6 },
                       ]}
                     >
-                      <Image source={{ uri: c.person.image }} style={s.avatar} />
+                      <Image source={c.person.image} style={s.avatar} />
                       <View style={{ flex: 1, gap: 2 }}>
                         <View style={s.rowTop}>
                           <Text style={s.name}>{c.person.name}</Text>
-                          <Text style={s.area}>· {c.person.area}</Text>
+                          {c.person.partner ? (
+                            <Heart size={12} weight="fill" color="#E0607E" />
+                          ) : null}
+                          <Text numberOfLines={1} style={s.area}>· {c.person.sub}</Text>
                           <Text style={s.time}>{last ? timeLabel(last.at) : ""}</Text>
                         </View>
-                        <Text
-                          numberOfLines={1}
-                          style={[s.preview, c.unread && s.previewOn]}
-                        >
-                          {last?.from === "me" ? "Sen: " : ""}
-                          {last?.text}
-                        </Text>
+                        <View style={s.previewRow}>
+                          {last?.from === "me" ? (
+                            last.seenAt ? (
+                              <Checks size={14} color="#3D8B5A" weight="bold" />
+                            ) : (
+                              <Check size={14} color={frame.faint} weight="bold" />
+                            )
+                          ) : null}
+                          <Text
+                            numberOfLines={1}
+                            style={[s.preview, c.unread && s.previewOn]}
+                          >
+                            {previewText(last)}
+                          </Text>
+                        </View>
                       </View>
                       {c.unread ? <View style={s.dot} /> : null}
                     </View>
@@ -130,6 +134,21 @@ const s = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.18)",
   },
   ringOn: { borderColor: "#F2C14E" },
+  ringPartner: { borderColor: frame.accent },
+  heart: {
+    position: "absolute",
+    top: 44,
+    right: 4,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: frame.accent,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: frame.canvas,
+  },
+  previewRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   personImage: { width: 56, height: 56, borderRadius: 28, backgroundColor: "#202329" },
   personName: { color: frame.onCanvasMuted, fontSize: 12, fontWeight: "600" },
   badge: { fontSize: 15, color: "#595B60", fontVariant: ["tabular-nums"] },
@@ -150,7 +169,7 @@ const s = StyleSheet.create({
   name: { fontSize: 16, fontWeight: "700", color: frame.ink },
   area: { fontSize: 13, color: frame.muted, flex: 1 },
   time: { fontSize: 12, color: frame.faint, fontVariant: ["tabular-nums"] },
-  preview: { fontSize: 14, color: frame.muted },
+  preview: { flex: 1, fontSize: 14, color: frame.muted },
   previewOn: { color: frame.ink, fontWeight: "600" },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: frame.ink },
   muted: { color: frame.muted, fontSize: 14 },

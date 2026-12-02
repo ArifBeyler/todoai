@@ -1,10 +1,24 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { ArrowLeft, ArrowUp, MapPin } from "phosphor-react-native";
+import {
+  ArrowLeft,
+  ArrowUp,
+  Camera,
+  Check,
+  Checks,
+  Heart,
+  ImageSquare,
+  LockSimple,
+  MapPin,
+  Plus,
+  X,
+} from "phosphor-react-native";
 import { useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Image,
   Keyboard,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -13,24 +27,102 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { timeLabel, useConversation } from "@/src/messages/conversations";
+import {
+  clock,
+  timeLabel,
+  useChat,
+  type ChatPhoto,
+  type Message,
+} from "@/src/messages/conversations";
+import {
+  chatPhotoUri,
+  keepPartnerPhoto,
+  pickChatPhoto,
+  pixelChatPhoto,
+  type Picked,
+} from "@/src/messages/chatPhoto";
+import { PermissionError } from "@/src/pixel/convert";
 import { EmptyNote, frame, IconButton, PillButton } from "@/src/ui/frame";
+import { haptic } from "@/src/ui/motion";
+
+/** Messages closer than this from the same person read as one group. */
+const GROUP_MS = 3 * 60_000;
+
+function Dot({ delay }: { delay: number }) {
+  const v: SharedValue<number> = useSharedValue(0.3);
+  useEffect(() => {
+    v.value = withDelay(
+      delay,
+      withRepeat(withSequence(withTiming(1, { duration: 320 }), withTiming(0.3, { duration: 320 })), -1),
+    );
+  }, [v, delay]);
+  const style = useAnimatedStyle(() => ({
+    opacity: v.value,
+    transform: [{ translateY: (1 - v.value) * 2 }],
+  }));
+  return <Animated.View style={[s.dot, style]} />;
+}
+
+function PhotoBubble({ photo, mine, onOpen }: { photo: ChatPhoto; mine: boolean; onOpen: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="imagebutton"
+      accessibilityLabel={photo.kind === "real" ? "Fotoğraf, büyütmek için dokun" : "Piksel kare, büyütmek için dokun"}
+      onPress={onOpen}
+    >
+      <Image
+        source={{ uri: chatPhotoUri(photo) }}
+        style={[
+          s.photo,
+          { aspectRatio: Math.min(Math.max(photo.aspect, 0.6), 1.6) },
+          mine ? s.photoMine : s.photoTheirs,
+        ]}
+        resizeMode="cover"
+      />
+      <View style={s.photoTag}>
+        {photo.kind === "real" ? (
+          <LockSimple size={11} color="white" weight="fill" />
+        ) : (
+          <Text style={s.photoTagText}>👾</Text>
+        )}
+        <Text style={s.photoTagText}>{photo.kind === "real" ? "Yalnızca ikiniz" : "Piksel"}</Text>
+      </View>
+    </Pressable>
+  );
+}
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
-  const { person, query, send } = useConversation(id ?? "");
+  const { person, messages, typing, send } = useChat(id ?? "");
   const [text, setText] = useState("");
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [tray, setTray] = useState(false);
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [asPixel, setAsPixel] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<ChatPhoto | null>(null);
   const scroller = useRef<ScrollView>(null);
-  const count = query.data?.messages.length ?? 0;
+  const partner = !!person?.partner;
 
   useEffect(() => {
     const t = setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 50);
     return () => clearTimeout(t);
-  }, [count]);
+  }, [messages.length, typing]);
 
   // The keyboard shrinks the thread; keep the latest message above it.
   useEffect(() => {
@@ -62,10 +154,99 @@ export default function ChatScreen() {
     );
   }
 
-  const submit = () => {
-    if (!text.trim() || send.isPending) return;
-    send.mutate(text);
+  const choose = async (source: "camera" | "gallery") => {
+    setTray(false);
+    setError(null);
+    try {
+      const p = await pickChatPhoto(source);
+      if (p) {
+        setPicked(p);
+        // Only your partner can get the real photo; everyone else gets pixel art.
+        setAsPixel(!partner);
+      }
+    } catch (e) {
+      setError(
+        e instanceof PermissionError
+          ? "Kamera izni gerekli. Ayarlar’dan açabilirsin."
+          : "Fotoğraf açılamadı.",
+      );
+    }
+  };
+
+  const canSend = !!text.trim() || !!picked;
+  const submit = async () => {
+    if (!canSend || busy) return;
+    setError(null);
+    let photo: ChatPhoto | undefined;
+    if (picked) {
+      setBusy(true);
+      try {
+        photo = asPixel || !partner ? await pixelChatPhoto(picked) : await keepPartnerPhoto(picked);
+      } catch {
+        setBusy(false);
+        setError("Fotoğraf hazırlanamadı. Tekrar dene.");
+        return;
+      }
+      setBusy(false);
+    }
+    send(person.id, { text, photo });
+    haptic("light");
     setText("");
+    setPicked(null);
+  };
+
+  // Receipt under your newest message.
+  const lastMine = [...messages].reverse().find((m) => m.from === "me");
+  const lastIndex = messages.length - 1;
+
+  const renderMessage = (m: Message, i: number, all: Message[]) => {
+    const mine = m.from === "me";
+    const prev = all[i - 1];
+    const next = all[i + 1];
+    const showTime = !prev || timeLabel(prev.at) !== timeLabel(m.at);
+    const joinsPrev =
+      !!prev && !showTime && prev.from === m.from && Date.parse(m.at) - Date.parse(prev.at) < GROUP_MS;
+    const joinsNext =
+      !!next && next.from === m.from && Date.parse(next.at) - Date.parse(m.at) < GROUP_MS;
+    const corner = mine
+      ? { borderTopRightRadius: joinsPrev ? 8 : 22, borderBottomRightRadius: joinsNext ? 8 : 22 }
+      : { borderTopLeftRadius: joinsPrev ? 8 : 22, borderBottomLeftRadius: joinsNext ? 8 : 22 };
+    return (
+      <Animated.View
+        key={m.id}
+        entering={i === lastIndex ? FadeInDown.duration(220) : undefined}
+        style={{ marginTop: joinsPrev ? 2 : 8 }}
+      >
+        {showTime ? <Text style={s.system}>{timeLabel(m.at)}</Text> : null}
+        <View style={[s.side, mine ? s.sideMine : s.sideTheirs]}>
+          {m.photo ? (
+            <PhotoBubble photo={m.photo} mine={mine} onOpen={() => setViewing(m.photo!)} />
+          ) : null}
+          {m.text ? (
+            <View style={[s.bubble, mine ? s.mine : s.theirs, corner, m.photo && { marginTop: 4 }]}>
+              <Text style={[s.bubbleText, mine && s.mineText]}>{m.text}</Text>
+            </View>
+          ) : null}
+          {mine && m.id === lastMine?.id && i === lastIndex ? (
+            <Animated.View
+              key={m.seenAt ? "seen" : "sent"}
+              entering={FadeIn.duration(200)}
+              style={s.receipt}
+              accessibilityLiveRegion="polite"
+            >
+              {m.seenAt ? (
+                <Checks size={13} color={frame.accent} weight="bold" />
+              ) : (
+                <Check size={13} color={frame.onCanvasMuted} weight="bold" />
+              )}
+              <Text style={[s.receiptText, m.seenAt && { color: frame.onCanvas }]}>
+                {m.seenAt ? `Görüldü ${clock(m.seenAt)}` : "Gönderildi"}
+              </Text>
+            </Animated.View>
+          ) : null}
+        </View>
+      </Animated.View>
+    );
   };
 
   return (
@@ -76,12 +257,20 @@ export default function ChatScreen() {
       <StatusBar style="light" />
       <View style={[s.header, { paddingTop: insets.top + 8 }]}>
         <IconButton icon={ArrowLeft} label="Geri" onPress={goBack} />
-        <Image source={{ uri: person.image }} style={s.headerAvatar} />
+        <View>
+          <Image source={person.image} style={s.headerAvatar} />
+          {partner ? <View style={s.online} /> : null}
+        </View>
         <View style={{ flex: 1 }}>
-          <Text style={s.headerName} accessibilityRole="header">
-            {person.name}
+          <View style={s.nameRow}>
+            <Text style={s.headerName} accessibilityRole="header">
+              {person.name}
+            </Text>
+            {partner ? <Heart size={14} weight="fill" color={frame.accent} /> : null}
+          </View>
+          <Text style={[s.headerSub, typing && { color: frame.accent }]} accessibilityLiveRegion="polite">
+            {typing ? "yazıyor…" : partner ? "Partnerin · çevrimiçi" : person.sub}
           </Text>
-          <Text style={s.headerSub}>{person.area} · Kadıköy</Text>
         </View>
       </View>
 
@@ -93,45 +282,120 @@ export default function ChatScreen() {
         onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: true })}
         showsVerticalScrollIndicator={false}
       >
-        {/* Their latest frame opens the conversation, like a shared photo */}
-        <View style={s.frameCard}>
-          <Image source={{ uri: person.image }} style={s.frameImage} resizeMode="cover" />
-          <View style={s.frameLocation}>
-            <MapPin size={13} color="white" />
-            <Text style={s.frameLocationText}>{person.area}</Text>
-          </View>
-          <Text style={s.frameTitle}>{person.activity}</Text>
-        </View>
-
-        {query.isError ? (
-          <Text style={s.system}>Mesajlar yüklenemedi.</Text>
-        ) : null}
-        {query.data?.messages.map((m, i, all) => {
-          const mine = m.from === "me";
-          const prev = all[i - 1];
-          const showTime = !prev || timeLabel(prev.at) !== timeLabel(m.at);
-          return (
-            <View key={m.id}>
-              {showTime ? <Text style={s.system}>{timeLabel(m.at)}</Text> : null}
-              <View style={[s.bubble, mine ? s.mine : s.theirs]}>
-                <Text style={[s.bubbleText, mine && s.mineText]}>{m.text}</Text>
-              </View>
+        {person.frame ? (
+          // Their latest frame opens the conversation, like a shared photo
+          <View style={s.frameCard}>
+            <Image source={person.image} style={s.frameImage} resizeMode="cover" />
+            <View style={s.frameLocation}>
+              <MapPin size={13} color="white" />
+              <Text style={s.frameLocationText}>{person.frame.area}</Text>
             </View>
-          );
-        })}
-        {send.isError ? (
-          <Text style={[s.system, { color: "#E8907F" }]}>
-            Mesaj gönderilemedi. Tekrar dene.
-          </Text>
+            <Text style={s.frameTitle}>{person.frame.activity}</Text>
+          </View>
+        ) : (
+          <View style={s.privateNote}>
+            <LockSimple size={14} color={frame.onCanvasMuted} weight="fill" />
+            <Text style={s.privateText}>
+              Gerçek fotoğraflarınız yalnızca bu sohbette kalır. Keşfet’te herkes piksel karenizi görür.
+            </Text>
+          </View>
+        )}
+
+        {messages.map(renderMessage)}
+
+        {typing ? (
+          <Animated.View
+            entering={FadeInDown.duration(200)}
+            style={[s.bubble, s.theirs, s.typing]}
+            accessibilityLabel={`${person.name} yazıyor`}
+          >
+            <View style={s.dots}>
+              <Dot delay={0} />
+              <Dot delay={160} />
+              <Dot delay={320} />
+            </View>
+          </Animated.View>
         ) : null}
       </ScrollView>
 
+      {picked ? (
+        <Animated.View entering={FadeInDown.duration(200)} style={s.preview}>
+          <Image source={{ uri: picked.uri }} style={s.previewImage} />
+          <View style={{ flex: 1, gap: 8 }}>
+            {partner ? (
+              <View style={s.segment} accessibilityRole="radiogroup">
+                {(
+                  [
+                    { pixel: false, label: "Gerçek fotoğraf" },
+                    { pixel: true, label: "Piksel kare" },
+                  ] as const
+                ).map((o) => {
+                  const on = asPixel === o.pixel;
+                  return (
+                    <Pressable
+                      key={o.label}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on }}
+                      onPress={() => setAsPixel(o.pixel)}
+                      style={[s.segmentItem, on && s.segmentOn]}
+                    >
+                      <Text style={[s.segmentText, on && s.segmentTextOn]}>{o.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+            <Text style={s.previewNote}>
+              {partner
+                ? asPixel
+                  ? "Karakterinle çizilmiş piksel kare gider."
+                  : `Yalnızca ${person.name} görür. Başka yerde paylaşılmaz.`
+                : "Gerçek fotoğraf yalnızca partnerine gider. Burada piksel karen paylaşılır."}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Fotoğrafı kaldır"
+            onPress={() => setPicked(null)}
+            hitSlop={8}
+            style={s.previewClose}
+          >
+            <X size={14} color={frame.onCanvas} weight="bold" />
+          </Pressable>
+        </Animated.View>
+      ) : null}
+
+      {tray ? (
+        <Animated.View entering={FadeInDown.duration(180)} style={s.tray}>
+          <Pressable accessibilityRole="button" onPress={() => choose("camera")} style={s.trayItem}>
+            <Camera size={20} color={frame.onCanvas} />
+            <Text style={s.trayText}>Fotoğraf çek</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => choose("gallery")} style={s.trayItem}>
+            <ImageSquare size={20} color={frame.onCanvas} />
+            <Text style={s.trayText}>Galeriden seç</Text>
+          </Pressable>
+        </Animated.View>
+      ) : null}
+
+      {error ? <Text style={[s.system, { color: "#E8907F" }]}>{error}</Text> : null}
+
       <View style={[s.composer, { paddingBottom: keyboardOpen ? 8 : Math.max(insets.bottom, 10) }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={partner ? "Fotoğraf gönder" : "Piksel kare gönder"}
+          accessibilityState={{ expanded: tray }}
+          onPress={() => setTray((v) => !v)}
+          style={[s.attach, tray && s.attachOn]}
+        >
+          <Plus size={20} color={tray ? frame.accentInk : frame.onCanvas} weight="bold" />
+        </Pressable>
         <View style={s.inputWrap}>
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder={person.name + "’e yaz…"}
+            onFocus={() => setTray(false)}
+            placeholder={picked ? "Bir not ekle…" : person.name + "’e yaz…"}
             placeholderTextColor={frame.faint}
             style={s.input}
             multiline
@@ -141,16 +405,40 @@ export default function ChatScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Gönder"
-            accessibilityState={{ disabled: !text.trim() }}
-            disabled={!text.trim()}
+            accessibilityState={{ disabled: !canSend || busy, busy }}
+            disabled={!canSend || busy}
             onPress={submit}
           >
-            <View style={[s.send, !text.trim() && { opacity: 0.35 }]}>
-              <ArrowUp size={18} color="white" weight="bold" />
+            <View style={[s.send, !canSend && { opacity: 0.35 }]}>
+              {busy ? (
+                <ActivityIndicator size="small" color="white" />
+              ) : (
+                <ArrowUp size={18} color="white" weight="bold" />
+              )}
             </View>
           </Pressable>
         </View>
       </View>
+
+      <Modal visible={!!viewing} transparent animationType="fade" onRequestClose={() => setViewing(null)}>
+        <Pressable
+          style={s.viewer}
+          accessibilityRole="button"
+          accessibilityLabel="Kapat"
+          onPress={() => setViewing(null)}
+        >
+          {viewing ? (
+            <Image
+              source={{ uri: chatPhotoUri(viewing) }}
+              style={{ width: "100%", aspectRatio: viewing.aspect }}
+              resizeMode="contain"
+            />
+          ) : null}
+          <View style={[s.viewerClose, { top: insets.top + 12 }]}>
+            <X size={18} color="white" weight="bold" />
+          </View>
+        </Pressable>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -163,11 +451,25 @@ const s = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 14,
     paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: frame.lineOnCanvas,
   },
   headerAvatar: { width: 40, height: 40, borderRadius: 14, backgroundColor: "#202329" },
+  online: {
+    position: "absolute",
+    right: -2,
+    bottom: -2,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: frame.accent,
+    borderWidth: 2,
+    borderColor: frame.canvas,
+  },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   headerName: { color: frame.onCanvas, fontSize: 18, fontWeight: "700", letterSpacing: -0.4 },
   headerSub: { color: frame.onCanvasMuted, fontSize: 13 },
-  thread: { paddingHorizontal: 12, paddingBottom: 16, gap: 6 },
+  thread: { paddingHorizontal: 12, paddingTop: 6, paddingBottom: 16 },
   frameCard: {
     alignSelf: "center",
     width: "78%",
@@ -200,6 +502,19 @@ const s = StyleSheet.create({
     letterSpacing: -0.3,
     paddingHorizontal: 10,
   },
+  privateNote: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    alignSelf: "center",
+    maxWidth: 320,
+    marginVertical: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: frame.canvasRaised,
+  },
+  privateText: { flex: 1, color: frame.onCanvasMuted, fontSize: 12.5, lineHeight: 17 },
   system: {
     alignSelf: "center",
     color: "#7C7F84",
@@ -207,18 +522,97 @@ const s = StyleSheet.create({
     fontWeight: "600",
     marginVertical: 6,
   },
-  bubble: {
-    maxWidth: "78%",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 22,
-  },
-  theirs: { alignSelf: "flex-start", backgroundColor: "#24262B", borderBottomLeftRadius: 8 },
-  mine: { alignSelf: "flex-end", backgroundColor: frame.paper, borderBottomRightRadius: 8 },
+  side: { maxWidth: "78%" },
+  sideMine: { alignSelf: "flex-end", alignItems: "flex-end" },
+  sideTheirs: { alignSelf: "flex-start", alignItems: "flex-start" },
+  bubble: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 22 },
+  theirs: { backgroundColor: "#24262B" },
+  mine: { backgroundColor: frame.paper },
   bubbleText: { color: frame.onCanvas, fontSize: 16, lineHeight: 21 },
   mineText: { color: frame.ink },
-  composer: { paddingHorizontal: 10, paddingTop: 8 },
+  photo: { width: 230, borderRadius: 22, backgroundColor: "#202329" },
+  photoMine: { borderBottomRightRadius: 8 },
+  photoTheirs: { borderBottomLeftRadius: 8 },
+  photoTag: {
+    position: "absolute",
+    left: 10,
+    bottom: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "rgba(18,20,22,0.7)",
+  },
+  photoTagText: { color: "white", fontSize: 11, fontWeight: "700" },
+  receipt: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4, marginRight: 4 },
+  receiptText: { color: frame.onCanvasMuted, fontSize: 11.5, fontWeight: "600" },
+  typing: { alignSelf: "flex-start", marginTop: 8, paddingVertical: 14 },
+  dots: { flexDirection: "row", gap: 5 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: frame.onCanvasMuted },
+  preview: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginHorizontal: 10,
+    marginBottom: 6,
+    padding: 8,
+    borderRadius: 20,
+    backgroundColor: frame.canvasRaised,
+    borderWidth: 1,
+    borderColor: frame.lineOnCanvas,
+  },
+  previewImage: { width: 56, height: 72, borderRadius: 12, backgroundColor: "#202329" },
+  previewNote: { color: frame.onCanvasMuted, fontSize: 12, lineHeight: 16 },
+  previewClose: {
+    alignSelf: "flex-start",
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  segment: {
+    flexDirection: "row",
+    padding: 3,
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.06)",
+  },
+  segmentItem: { flex: 1, height: 30, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  segmentOn: { backgroundColor: frame.paper },
+  segmentText: { color: frame.onCanvasMuted, fontSize: 12.5, fontWeight: "600" },
+  segmentTextOn: { color: frame.ink },
+  tray: { flexDirection: "row", gap: 8, marginHorizontal: 10, marginBottom: 6 },
+  trayItem: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: frame.canvasRaised,
+    borderWidth: 1,
+    borderColor: frame.lineOnCanvas,
+  },
+  trayText: { color: frame.onCanvas, fontSize: 14, fontWeight: "600" },
+  composer: { flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: 10, paddingTop: 8 },
+  attach: {
+    width: 44,
+    height: 44,
+    marginBottom: 4,
+    borderRadius: 22,
+    backgroundColor: frame.canvasRaised,
+    borderWidth: 1,
+    borderColor: frame.lineOnCanvas,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  attachOn: { backgroundColor: frame.accent, borderColor: frame.accent },
   inputWrap: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "flex-end",
     gap: 8,
@@ -241,6 +635,22 @@ const s = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     backgroundColor: "#191A1C",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  viewer: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.94)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  viewerClose: {
+    position: "absolute",
+    right: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.14)",
     alignItems: "center",
     justifyContent: "center",
   },

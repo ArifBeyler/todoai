@@ -1,32 +1,86 @@
-// Pilot inbox: one phone, sample people from the Kadıköy map. Messages you send are
-// stored per person in AsyncStorage; nothing leaves the device.
+// Pilot inbox: one phone. Your partner (Ceren, from the "Birlikte" pilot) is pinned
+// first; the sample people from the Kadıköy map follow. Everything stays on this
+// device (AsyncStorage). The pilot plays the other side: your messages are "seen"
+// a moment later and your partner types back. With the server this becomes realtime
+// rows + read receipts (docs/BIRLIKTE-PLANI.md); the screens stay the same.
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import type { ImageSourcePropType } from "react-native";
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 import { kadikoyFrames, type SharedFrame } from "@/src/discovery/frames";
+import { dropImage, PILOT_FRIENDS } from "@/src/together/pilot";
+
+export type ChatPhoto = {
+  uri: string;
+  /** "real" photos exist only in the partner chat; everyone else gets pixel art. */
+  kind: "real" | "pixel";
+  /** width / height */
+  aspect: number;
+};
 
 export type Message = {
   id: string;
   from: "me" | "them";
-  text: string;
+  text?: string;
+  photo?: ChatPhoto;
   at: string;
+  /** When the other side opened it (your messages only). */
+  seenAt?: string;
 };
 
-export type Conversation = {
-  person: SharedFrame;
+export type ChatPerson = {
+  id: string;
+  name: string;
+  image: ImageSourcePropType;
+  sub: string;
+  partner?: boolean;
+  /** The map frame a Kadıköy chat started from. */
+  frame?: SharedFrame;
+};
+
+export type ChatSummary = {
+  person: ChatPerson;
   messages: Message[];
+  last?: Message;
   unread: boolean;
 };
+
+const partnerFriend = PILOT_FRIENDS.find((f) => f.partner)!;
+
+export const CHAT_PEOPLE: ChatPerson[] = [
+  {
+    id: partnerFriend.id,
+    name: partnerFriend.name,
+    image: dropImage("cafe"),
+    sub: "Partnerin",
+    partner: true,
+  },
+  ...kadikoyFrames.map((f) => ({
+    id: f.id,
+    name: f.name,
+    image: { uri: f.image },
+    sub: `${f.area} · Kadıköy`,
+    frame: f,
+  })),
+];
+
+export const chatPerson = (id: string) => CHAT_PEOPLE.find((p) => p.id === id);
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 
 // Seeds are built once per app launch so their times stay stable while open.
 const SEEDS: Record<string, Message[]> = {
+  [partnerFriend.id]: [
+    { id: "c1", from: "them", text: "Bugün sporu birlikte bitirdik sonunda 💪", at: minutesAgo(40) },
+    { id: "c2", from: "them", text: "Akşam ne yapıyoruz?", at: minutesAgo(39) },
+  ],
   deniz: [
     { id: "d1", from: "them", text: "Selam! Haritada karemi görmüşsün 👋", at: minutesAgo(52) },
     { id: "d2", from: "them", text: "Moda sahili bu saatte çok güzel, köpeğim de bayıldı.", at: minutesAgo(50) },
   ],
   ece: [
-    { id: "e1", from: "me", text: "Kitabını bitirmişsin, nasıldı?", at: minutesAgo(180) },
+    { id: "e1", from: "me", text: "Kitabını bitirmişsin, nasıldı?", at: minutesAgo(180), seenAt: minutesAgo(175) },
     { id: "e2", from: "them", text: "Son bölüm harikaydı, sana da öneririm 📚", at: minutesAgo(170) },
   ],
   mert: [
@@ -34,77 +88,185 @@ const SEEDS: Record<string, Message[]> = {
   ],
 };
 
-const sentKey = (id: string) => "dayframe:pilot:messages:" + id;
-const readKey = (id: string) => "dayframe:pilot:read:" + id;
+/** How long the pilot's other side takes to open your message, then to type back. */
+const SEEN_MS = 2200;
+const TYPING_MS = 1700;
 
-async function load(person: SharedFrame): Promise<Conversation> {
-  const [sent, read] = await Promise.all([
-    AsyncStorage.getItem(sentKey(person.id)),
-    AsyncStorage.getItem(readKey(person.id)),
-  ]);
-  const mine: Message[] = sent ? JSON.parse(sent) : [];
-  const messages = [...(SEEDS[person.id] ?? []), ...mine].sort((a, b) =>
+type ChatState = {
+  /** Messages written on this phone (yours + the pilot's replies), per person. */
+  threads: Record<string, Message[]>;
+  readAt: Record<string, string>;
+  typing: Record<string, boolean>;
+  legacyImported: boolean;
+  send: (id: string, body: { text?: string; photo?: ChatPhoto }) => void;
+  markRead: (id: string) => void;
+  markSeen: (id: string) => void;
+  reply: (id: string, text: string) => void;
+  setTyping: (id: string, on: boolean) => void;
+};
+
+const now = () => new Date().toISOString();
+const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+const timers: Record<string, ReturnType<typeof setTimeout>[]> = {};
+
+function pickReply(mine: Message, count: number) {
+  const pool = mine.photo
+    ? mine.photo.kind === "real"
+      ? ["Çok güzel çıkmışsın 😍", "Bunu saklıyorum 🫶", "Keşke yanında olsaydım"]
+      : ["Pikselin çok tatlı olmuş 👾", "Karakterin sana çok benziyor 😄"]
+    : ["Hahah 😄", "Aynen öyle", "Akşam görüşürüz 💛", "Seni özledim", "Tamamdır 👍"];
+  return pool[count % pool.length];
+}
+
+function playOtherSide(id: string) {
+  (timers[id] ?? []).forEach(clearTimeout);
+  const partner = chatPerson(id)?.partner;
+  const seen = setTimeout(() => {
+    const st = useChatStore.getState();
+    st.markSeen(id);
+    if (!partner) return;
+    st.setTyping(id, true);
+    const typed = setTimeout(() => {
+      const s2 = useChatStore.getState();
+      const mine = [...(s2.threads[id] ?? [])].reverse().find((m) => m.from === "me");
+      s2.setTyping(id, false);
+      if (mine) s2.reply(id, pickReply(mine, (s2.threads[id] ?? []).length));
+    }, TYPING_MS);
+    timers[id] = [typed];
+  }, SEEN_MS);
+  timers[id] = [seen];
+}
+
+export const useChatStore = create<ChatState>()(
+  persist(
+    (set) => ({
+      threads: {},
+      readAt: {},
+      typing: {},
+      legacyImported: false,
+      send: (id, body) => {
+        const message: Message = {
+          id: newId(),
+          from: "me",
+          text: body.text?.trim() || undefined,
+          photo: body.photo,
+          at: now(),
+        };
+        set((s) => ({ threads: { ...s.threads, [id]: [...(s.threads[id] ?? []), message] } }));
+        playOtherSide(id);
+      },
+      markRead: (id) => set((s) => ({ readAt: { ...s.readAt, [id]: now() } })),
+      markSeen: (id) =>
+        set((s) => ({
+          threads: {
+            ...s.threads,
+            [id]: (s.threads[id] ?? []).map((m) =>
+              m.from === "me" && !m.seenAt ? { ...m, seenAt: now() } : m,
+            ),
+          },
+        })),
+      reply: (id, text) =>
+        set((s) => ({
+          threads: {
+            ...s.threads,
+            [id]: [...(s.threads[id] ?? []), { id: newId(), from: "them", text, at: now() }],
+          },
+        })),
+      setTyping: (id, on) => set((s) => ({ typing: { ...s.typing, [id]: on } })),
+    }),
+    {
+      name: "dayframe-chats",
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: ({ threads, readAt, legacyImported }) => ({ threads, readAt, legacyImported }),
+      // A message left unseen when the app closed was read in the meantime.
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        const cutoff = Date.now() - SEEN_MS;
+        for (const [id, list] of Object.entries(state.threads)) {
+          if (list.some((m) => m.from === "me" && !m.seenAt && Date.parse(m.at) < cutoff))
+            state.markSeen(id);
+        }
+      },
+    },
+  ),
+);
+
+// Messages sent with the earlier pilot (one AsyncStorage key per person) move here once.
+async function importLegacy() {
+  const st = useChatStore.getState();
+  if (st.legacyImported) return;
+  const threads = { ...st.threads };
+  const readAt = { ...st.readAt };
+  for (const f of kadikoyFrames) {
+    const [sent, read] = await Promise.all([
+      AsyncStorage.getItem("dayframe:pilot:messages:" + f.id),
+      AsyncStorage.getItem("dayframe:pilot:read:" + f.id),
+    ]);
+    if (sent && !threads[f.id]?.length) {
+      const old: { id: string; from: "me"; text: string; at: string }[] = JSON.parse(sent);
+      threads[f.id] = old.map((m) => ({ ...m, seenAt: m.at }));
+    }
+    if (read && !readAt[f.id]) readAt[f.id] = read;
+  }
+  useChatStore.setState({ threads, readAt, legacyImported: true });
+}
+
+function summarize(person: ChatPerson, threads: ChatState["threads"], readAt: ChatState["readAt"]): ChatSummary {
+  const messages = [...(SEEDS[person.id] ?? []), ...(threads[person.id] ?? [])].sort((a, b) =>
     a.at.localeCompare(b.at),
   );
   const last = messages[messages.length - 1];
+  const read = readAt[person.id];
   const unread = !!last && last.from === "them" && (!read || read < last.at);
-  return { person, messages, unread };
+  return { person, messages, last, unread };
 }
 
-export function useInbox() {
-  return useQuery({
-    queryKey: ["pilot-inbox"],
-    queryFn: async () => {
-      const all = await Promise.all(kadikoyFrames.map(load));
-      return all.sort((a, b) =>
-        (b.messages.at(-1)?.at ?? "").localeCompare(a.messages.at(-1)?.at ?? ""),
-      );
-    },
+export function useInbox(): ChatSummary[] {
+  const threads = useChatStore((s) => s.threads);
+  const readAt = useChatStore((s) => s.readAt);
+  useEffect(() => {
+    void importLegacy();
+  }, []);
+  return CHAT_PEOPLE.map((p) => summarize(p, threads, readAt)).sort((a, b) => {
+    if (a.person.partner !== b.person.partner) return a.person.partner ? -1 : 1;
+    return (b.last?.at ?? "").localeCompare(a.last?.at ?? "");
   });
 }
 
-export function useConversation(id: string) {
-  const client = useQueryClient();
-  const person = kadikoyFrames.find((f) => f.id === id);
-  const query = useQuery({
-    queryKey: ["pilot-conversation", id],
-    enabled: !!person,
-    queryFn: async () => {
-      const convo = await load(person!);
-      await AsyncStorage.setItem(readKey(id), new Date().toISOString());
-      void client.invalidateQueries({ queryKey: ["pilot-inbox"] });
-      return convo;
-    },
-  });
-  const send = useMutation({
-    mutationFn: async (text: string) => {
-      const message: Message = {
-        id: Date.now().toString(36),
-        from: "me",
-        text: text.trim(),
-        at: new Date().toISOString(),
-      };
-      const raw = await AsyncStorage.getItem(sentKey(id));
-      const mine: Message[] = raw ? JSON.parse(raw) : [];
-      await AsyncStorage.setItem(sentKey(id), JSON.stringify([...mine, message]));
-      return message;
-    },
-    onSuccess: (message) => {
-      client.setQueryData<Conversation>(["pilot-conversation", id], (old) =>
-        old ? { ...old, messages: [...old.messages, message] } : old,
-      );
-      void client.invalidateQueries({ queryKey: ["pilot-inbox"] });
-    },
-  });
-  return { person, query, send };
+export function useChat(id: string) {
+  const person = chatPerson(id);
+  const threads = useChatStore((s) => s.threads);
+  const readAt = useChatStore((s) => s.readAt);
+  const typing = useChatStore((s) => !!s.typing[id]);
+  const send = useChatStore((s) => s.send);
+  const markRead = useChatStore((s) => s.markRead);
+  const summary = person ? summarize(person, threads, readAt) : undefined;
+  const count = summary?.messages.length ?? 0;
+  // Opening the chat (and anything arriving while it is open) counts as read.
+  useEffect(() => {
+    void importLegacy();
+    if (person) markRead(id);
+  }, [id, person, count, markRead]);
+  return { person, messages: summary?.messages ?? [], typing, send };
+}
+
+/** Short preview line for the inbox. */
+export function previewText(m?: Message) {
+  if (!m) return "";
+  if (m.photo) return (m.photo.kind === "real" ? "📷 Fotoğraf" : "👾 Piksel kare") + (m.text ? ` · ${m.text}` : "");
+  return m.text ?? "";
+}
+
+export function clock(iso: string) {
+  return new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
 }
 
 export function timeLabel(iso: string) {
   const d = new Date(iso);
-  const now = new Date();
-  if (d.toDateString() === now.toDateString())
-    return d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-  const diff = (now.getTime() - d.getTime()) / 86_400_000;
+  const today = new Date();
+  if (d.toDateString() === today.toDateString()) return clock(iso);
+  const diff = (today.getTime() - d.getTime()) / 86_400_000;
   if (diff < 2) return "Dün";
   return d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
 }
