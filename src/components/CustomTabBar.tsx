@@ -3,6 +3,7 @@
 // destinations, Mesajlar in the middle; new tasks come from the + in the home header.
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { GlassBlur } from "@/src/ui/GlassBlur";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   ChatCircleDots,
   House,
@@ -128,7 +129,17 @@ export function CustomTabBar({ state, descriptors, navigation, insets }: BottomT
   const bottom = Math.max(12, insets.bottom + 2);
   const visible = state.routes.filter((r) => tabs[r.name]);
 
+  const barHeight = slot + PAD * 2;
   return (
+    <>
+      {/* Content fades to the canvas under the pill, so light cards scrolling
+          behind never show as white slivers beside or through the glass. */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={["rgba(13,15,19,0)", "rgba(13,15,19,0.82)", frame.canvas]}
+        locations={[0, 0.45, 1]}
+        style={[styles.fade, { height: bottom + barHeight + 36 }]}
+      />
     <View pointerEvents="box-none" style={[styles.row, { bottom }]}>
       <View
         accessibilityRole="tablist"
@@ -168,10 +179,12 @@ export function CustomTabBar({ state, descriptors, navigation, insets }: BottomT
         })}
       </View>
     </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
+  fade: { position: "absolute", left: 0, right: 0, bottom: 0 },
   row: {
     position: "absolute",
     alignSelf: "center",
