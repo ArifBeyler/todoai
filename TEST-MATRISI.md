@@ -57,6 +57,8 @@
 | Abonelik ekranı ve test denemesi | Mobil boyutta Chrome | Geçti. Yıllık 2.499,99 TL seçili, 3 gün ücretsiz. Test satın alması Pro’yu açtı (gerçek ödeme yok). |
 | Pro ile hareketli kare paylaşma | Mobil boyutta Chrome | Geçti. Günlük hak 2’den 1’e düştü (`dayframe-usage`), Keşfet kartında “Hareketli” rozeti ve döngülü yakınlaşma hareketi göründü. |
 | Yazarak görev ekleme: “Cuma 10da toplantı, yarın akşam 7de annemi ara” | Mobil boyutta Chrome, yerel ayrıştırıcı | Geçti. Yazıyor göstergesi, iki kart: Cuma 10:00 “Toplantı”, yarın 19:00 “Annemi ara”. |
+| iOS Release derlemesi ve simülatörde açılış (iOS 27, DayFrame Günlük) | Mac, Xcode | Geçti. Bugün, Keşfet, Harita (koyu Apple Haritalar) ve Profil ekranları açıldı. |
+| iOS Debug derlemesi | Mac, Xcode | Kaldı. `RNWorklets` Hermes inspector sembolünde bağlama hatası. JS değişikliğiyle ilgili değil, Pods yeniden kurulunca tekrar denenmeli. |
 
 Bilinen eksikler:
 
