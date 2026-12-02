@@ -4,7 +4,6 @@ import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import {
-  ArrowLeft,
   Crown,
   Fire,
   Gear,
@@ -162,11 +161,8 @@ export default function ProfileScreen() {
           />
 
           <View style={[s.topBar, { top: insets.top + 8 }]}>
-            {router.canGoBack() ? (
-              <GlassCircle icon={ArrowLeft} label="Geri" size={44} onPress={() => router.back()} />
-            ) : (
-              <View style={{ width: 44 }} />
-            )}
+            {/* Profil is a navbar tab now, so no back button. */}
+            <View style={{ width: 44 }} />
             <GlassCircle
               icon={PencilSimple}
               label="Karakterimi düzenle"

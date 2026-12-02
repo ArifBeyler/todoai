@@ -1,7 +1,6 @@
-// Floating glass navbar: a frosted pill with four round buttons. The selected
-// one fills with the lime accent and pops; the others stay frosted. Profile is
-// reached from the avatar buttons in screen headers, and new tasks from the +
-// in the home header, so the pill holds only the four destinations.
+// Floating glass navbar: a frosted pill of round buttons. The selected
+// one fills with the lime accent and pops; the others stay frosted. Five
+// destinations, Mesajlar in the middle; new tasks come from the + in the home header.
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { GlassBlur } from "@/src/ui/GlassBlur";
 import {
@@ -9,6 +8,7 @@ import {
   House,
   ImagesSquare,
   MapTrifold,
+  UserCircle,
   type Icon as PhosphorIcon,
 } from "phosphor-react-native";
 import { useEffect } from "react";
@@ -30,6 +30,7 @@ const tabs: Record<string, { icon: PhosphorIcon; label: string }> = {
   explore: { icon: ImagesSquare, label: "Keşfet" },
   map: { icon: MapTrifold, label: "Harita" },
   messages: { icon: ChatCircleDots, label: "Mesajlar" },
+  profile: { icon: UserCircle, label: "Profil" },
 };
 
 const PAD = 8;
@@ -40,7 +41,8 @@ export const TAB_BAR_HEIGHT = 56 + PAD * 2;
 
 function useSlot() {
   const { width } = useWindowDimensions();
-  return width < 360 ? 50 : 56;
+  // Five buttons: keep the pill inside a 320pt screen with side margins.
+  return width < 360 ? 46 : 54;
 }
 
 function TabItem({
