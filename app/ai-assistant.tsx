@@ -29,6 +29,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTodoStore } from "@state/useTodoStore";
 import { usePushNotifications } from "@/src/hooks/usePushNotifications";
 import { scheduleLocalNotification } from "@/src/services/pushNotifications";
+import { useSettingsStore } from "@/src/state/useSettingsStore";
 import { parseTodos, type TodoDraft } from "@/src/todos/parseTodo";
 import { CanvasChip, frame, IconButton } from "@/src/ui/frame";
 import Animated from "react-native-reanimated";
@@ -197,7 +198,11 @@ export default function AiAssistantScreen() {
       recurrence: draft.recurrence,
     });
     let notificationId: string | undefined;
-    if (draft.remindAt && new Date(draft.remindAt) > new Date()) {
+    if (
+      draft.remindAt &&
+      new Date(draft.remindAt) > new Date() &&
+      useSettingsStore.getState().notifyReminders
+    ) {
       try {
         if (await requestPermissions()) {
           notificationId = await scheduleLocalNotification(

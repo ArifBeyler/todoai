@@ -1,9 +1,15 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
-import { ArrowUpRight, CaretDown, CaretUp, Plus } from "phosphor-react-native";
+import { ArrowUpRight, CaretUp, Plus } from "phosphor-react-native";
 import { router } from "expo-router";
 import { kadikoyFrames } from "@/src/discovery/frames";
 import { useSessionStore } from "@/src/state/useSessionStore";
@@ -12,7 +18,15 @@ import { useActiveStory } from "@/src/stories/useStoryStore";
 import { defaultAvatar, renderScene, sceneFor } from "./scene";
 
 const COLLAPSED_KEY = "dayframe:home:friendsCollapsed";
-const motion = LinearTransition.springify().damping(22).stiffness(180);
+// One timing curve drives the whole collapse (strip height, photo height, caret,
+// mini avatars) so the pieces move as one and never overshoot.
+const COLLAPSE = {
+  duration: 260,
+  easing: Easing.bezier(0.2, 0, 0, 1),
+  reduceMotion: ReduceMotion.System,
+};
+const WIDE = 1 / 1.37; // photo height / width when friends are shown
+const TALL = 1 / 0.95; // … and when they are hidden
 
 type Entry = {
   id: string;
@@ -32,12 +46,41 @@ export function JournalGallery({ children }: { children: ReactNode }) {
   const story = useActiveStory();
   const [selectedId, setSelectedId] = useState("me");
   const [collapsed, setCollapsed] = useState(false);
+  // 0 = friends shown, 1 = hidden.
+  const progress = useSharedValue(0);
+  const stripHeight = useSharedValue(0);
 
   useEffect(() => {
     AsyncStorage.getItem(COLLAPSED_KEY)
-      .then((v) => v === "1" && setCollapsed(true))
+      .then((v) => {
+        if (v !== "1") return;
+        progress.value = 1;
+        setCollapsed(true);
+      })
       .catch(() => {});
-  }, []);
+  }, [progress]);
+
+  const stripStyle = useAnimatedStyle(() => {
+    const p = progress.value;
+    // Natural height until measured, so the first frame never clips.
+    if (!stripHeight.value) return p === 1 ? { height: 0, opacity: 0 } : {};
+    return {
+      height: stripHeight.value * (1 - p),
+      opacity: 1 - Math.min(1, p * 1.6),
+      transform: [{ translateY: -8 * p }],
+    };
+  });
+  const photoStyle = useAnimatedStyle(() => ({
+    // Interpolate height/width, so the photo's height grows linearly with the strip.
+    aspectRatio: 1 / (WIDE + (TALL - WIDE) * progress.value),
+  }));
+  const caretStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${180 * progress.value}deg` }],
+  }));
+  const miniStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateX: 6 * (1 - progress.value) }],
+  }));
 
   const mine = useMemo<Entry>(() => {
     // A live story (24 h) takes the "Sen" slot; otherwise the latest task frame.
@@ -85,6 +128,7 @@ export function JournalGallery({ children }: { children: ReactNode }) {
 
   const toggle = () => {
     const next = !collapsed;
+    progress.value = withTiming(next ? 1 : 0, COLLAPSE);
     setCollapsed(next);
     if (next) setSelectedId("me");
     AsyncStorage.setItem(COLLAPSED_KEY, next ? "1" : "0").catch(() => {});
@@ -116,30 +160,37 @@ export function JournalGallery({ children }: { children: ReactNode }) {
         {({ pressed }) => (
           <View style={[s.toggle, pressed && { opacity: 0.6 }]}>
             <Text style={s.toggleText}>Arkadaşların</Text>
-            {collapsed ? (
-              <View style={s.miniStack}>
-                {kadikoyFrames.map((f, i) => (
-                  <Image
-                    key={f.id}
-                    source={{ uri: f.image }}
-                    style={[s.mini, { marginLeft: i ? -8 : 0 }]}
-                  />
-                ))}
-              </View>
-            ) : null}
+            <Animated.View style={[s.miniStack, miniStyle]} pointerEvents="none">
+              {kadikoyFrames.map((f, i) => (
+                <Image
+                  key={f.id}
+                  source={{ uri: f.image }}
+                  style={[s.mini, { marginLeft: i ? -8 : 0 }]}
+                />
+              ))}
+            </Animated.View>
             <View style={s.toggleIcon}>
-              {collapsed ? (
-                <CaretDown size={14} color="#E6E7E9" weight="bold" />
-              ) : (
+              <Animated.View style={caretStyle}>
                 <CaretUp size={14} color="#E6E7E9" weight="bold" />
-              )}
+              </Animated.View>
             </View>
           </View>
         )}
       </Pressable>
 
-      {!collapsed ? (
-        <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={s.strip}>
+      <Animated.View
+        style={[s.stripClip, stripStyle]}
+        pointerEvents={collapsed ? "none" : "auto"}
+        accessibilityElementsHidden={collapsed}
+        importantForAccessibility={collapsed ? "no-hide-descendants" : "auto"}
+      >
+        <View
+          style={s.strip}
+          onLayout={(e) => {
+            const h = e.nativeEvent.layout.height;
+            if (h > 0) stripHeight.value = h;
+          }}
+        >
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Hikâye ya da Keşfet paylaşımı ekle"
@@ -178,11 +229,11 @@ export function JournalGallery({ children }: { children: ReactNode }) {
               </Pressable>
             );
           })}
-        </Animated.View>
-      ) : null}
+        </View>
+      </Animated.View>
 
-      <Animated.View layout={motion} style={s.paper}>
-        <Animated.View layout={motion} style={[s.photo, collapsed && s.photoTall]}>
+      <View style={s.paper}>
+        <Animated.View style={[s.photo, photoStyle]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${entry.title}. ${actionLabel}`}
@@ -214,7 +265,7 @@ export function JournalGallery({ children }: { children: ReactNode }) {
         </Animated.View>
         <Text style={s.title}>{entry.title}</Text>
         {children}
-      </Animated.View>
+      </View>
     </>
   );
 }
@@ -245,7 +296,10 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  stripClip: { overflow: "hidden" },
+  // flexShrink 0 keeps the natural height measurable while the clip shrinks.
   strip: {
+    flexShrink: 0,
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "flex-start",
@@ -295,7 +349,6 @@ const s = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "#b7cabd",
   },
-  photoTall: { aspectRatio: 0.95 },
   date: {
     position: "absolute",
     alignSelf: "center",

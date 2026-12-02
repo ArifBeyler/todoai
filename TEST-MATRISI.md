@@ -65,3 +65,13 @@ Bilinen eksikler:
 - Bu Mac’te CocoaPods kurulu olmadığı için `expo-blur` iOS derlemesine eklenemedi. Uygulama bunu algılayıp bulanıklık olmadan yarı saydam cama düşüyor. `pod install` sonrası bulanıklık kendiliğinden gelir.
 - `npx expo prebuild --platform ios` mevcut `ios` klasöründe `ios.xcodeProjectBeta2` adımında hata veriyor (`removeFromProject`). Mevcut Xcode projesi kullanıldı.
 - Hareketli kare şimdilik istemci tarafı döngülü hareket. Gerçek kısa video üretimi (`animate-frame` fonksiyonu, fal) ve sunucu tarafı kota henüz yok. Ayrıntı `docs/PREMIUM-PLANI.md` içinde.
+
+## Sabah turu · 2 Aralık 2026
+
+| Alan | Kontrol | Sonuç |
+| --- | --- | --- |
+| Navbar | Sıra Bugün · Harita · Mesajlar · Keşfet | Web 375×812 ✅ |
+| Arkadaş şeridi | Gizle/göster tek zamanlayıcıyla (260 ms, aşmasız eğri); şerit, fotoğraf ve alttaki panel birlikte hareket ediyor | Web son durumlar ✅, cihazda his testi bekliyor |
+| Ayarlar | Hesap, Gizlilik, Bildirimler, Kare üretimi, Uygulama, Çıkış onayı | Web ✅ |
+| Ayar bağlantıları | Keşfette görün → kendi paylaşımlar harita/akıştan çıkar; Titreşim → `haptic()`; Görev hatırlatmaları → yeni görevde bildirim planlanmaz | Kod ✅ |
+| Henüz kayıt amaçlı | Arkadaşlık isteği kimden, istek/mesaj bildirimleri | Sunucu tarafı gelince bağlanacak |

@@ -1,18 +1,32 @@
+// Ayarlar: profile header, Pro status, then grouped preferences (account,
+// privacy, notifications, frames, app) and sign-out. Same language as Profili
+// düzenle: dark canvas, light paper, inset groups. Prefs live in useSettingsStore.
 import { router } from "expo-router";
 import { useMemo } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import {
   ArrowRight,
   Bell,
+  BellRinging,
+  ChatCircleDots,
   Crown,
+  Eye,
   Globe,
+  PencilSimple,
   SignOut,
   Sparkle,
+  UserCirclePlus,
+  UserFocus,
+  Vibrate,
 } from "phosphor-react-native";
 import { SegmentedControl } from "@/src/components/SegmentedControl";
 import { defaultAvatar, renderScene } from "@/src/pixel/scene";
+import { usePremium } from "@/src/premium/usePremium";
+import { handleFor } from "@/src/profile/profileModel";
+import { useSettingsStore, type Settings } from "@/src/state/useSettingsStore";
 import { useSessionStore, type Frequency } from "@state/useSessionStore";
 import { Caption, FrameScreen, Inset, Paper, Row, frame } from "@/src/ui/frame";
+import { Appear, haptic } from "@/src/ui/motion";
 
 const FREQUENCIES: { key: Frequency; label: string }[] = [
   { key: "daily", label: "Her gün" },
@@ -20,112 +34,226 @@ const FREQUENCIES: { key: Frequency; label: string }[] = [
   { key: "weekly", label: "Haftalık" },
 ];
 
+const REQUESTS_FROM: { key: Settings["requestsFrom"]; label: string }[] = [
+  { key: "everyone", label: "Herkes" },
+  { key: "mutuals", label: "Ortak arkadaş" },
+  { key: "nobody", label: "Kimse" },
+];
+
+const TRACK_OFF = "#D3D2CF";
+
+type BoolKey = {
+  [K in keyof Settings]: Settings[K] extends boolean ? K : never;
+}[keyof Settings];
+
+function Toggle({ k, label }: { k: BoolKey; label: string }) {
+  const value = useSettingsStore((st) => st[k]);
+  const set = useSettingsStore((st) => st.set);
+  return (
+    <Switch
+      accessibilityLabel={label}
+      value={value}
+      onValueChange={(v) => {
+        set(k, v);
+        haptic("select");
+      }}
+      trackColor={{ true: frame.accentDeep, false: TRACK_OFF }}
+      thumbColor={value ? frame.accent : "#FFFFFF"}
+      ios_backgroundColor={TRACK_OFF}
+      // react-native-web colours the "on" thumb separately.
+      {...({ activeThumbColor: frame.accent } as object)}
+    />
+  );
+}
+
+function confirmSignOut(onConfirm: () => void) {
+  const title = "Çıkış yapılsın mı?";
+  const body = "Görevlerin ve karelerin bu telefonda kalır.";
+  if (Platform.OS === "web") {
+    if (typeof window !== "undefined" && window.confirm(`${title}\n\n${body}`)) onConfirm();
+    return;
+  }
+  Alert.alert(title, body, [
+    { text: "Vazgeç", style: "cancel" },
+    { text: "Çıkış yap", style: "destructive", onPress: onConfirm },
+  ]);
+}
+
 export default function SettingsScreen() {
   const {
-    isPremium,
     profileName,
+    handle,
     pixelAvatar,
     generationFrequency,
     setGenerationFrequency,
     signOut,
   } = useSessionStore();
+  const premium = usePremium();
+  const requestsFrom = useSettingsStore((st) => st.requestsFrom);
+  const setSetting = useSettingsStore((st) => st.set);
   const portrait = useMemo(
     () => renderScene("day", pixelAvatar ?? defaultAvatar),
     [pixelAvatar],
   );
   const name = profileName?.trim() || "Misafir";
+  const editProfile = () => router.push("/profile/edit");
   const openCharacter = () =>
     router.push({ pathname: "/(onboarding)/character", params: { from: "profile" } });
+  const motionLeft = Math.max(0, premium.remaining("motionPhoto"));
 
   return (
     <FrameScreen title="Ayarlar" back>
-      <Paper style={s.paper}>
-        {/* Who you are: the same portrait the profile shows */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Piksel karakterini yeniden oluştur"
-          onPress={openCharacter}
-        >
-          {({ pressed }) => (
-            <View style={[s.me, pressed && { opacity: 0.7 }]}>
-              <Image source={{ uri: portrait }} style={s.portrait} />
-              <View style={{ flex: 1 }}>
-                <Text style={s.name}>{name}</Text>
-                <Text style={s.meSub}>Karakteri fotoğraftan yenile</Text>
-              </View>
-              <View style={s.meArrow}>
-                <ArrowRight size={16} color={frame.ink} />
-              </View>
-            </View>
-          )}
-        </Pressable>
-
-        {!isPremium ? (
+      <Appear index={0}>
+        <Paper style={s.paper}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="DayFrame Pro planlarını gör"
+            accessibilityLabel={`${name}, profili düzenle`}
+            onPress={editProfile}
+          >
+            {({ pressed }) => (
+              <View style={[s.me, pressed && { opacity: 0.7 }]}>
+                <Image source={{ uri: portrait }} style={s.portrait} />
+                <View style={{ flex: 1 }}>
+                  <Text style={s.name} numberOfLines={1}>
+                    {name}
+                  </Text>
+                  <Text style={s.meSub} numberOfLines={1}>
+                    @{handleFor(handle ?? "", name)} · Profili düzenle
+                  </Text>
+                </View>
+                <View style={s.meArrow}>
+                  <ArrowRight size={16} color={frame.ink} />
+                </View>
+              </View>
+            )}
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              premium.isPremium ? "Aboneliği yönet" : "DayFrame Pro planlarını gör"
+            }
             onPress={() => router.push("/paywall")}
           >
             {({ pressed }) => (
               <View style={[s.pro, pressed && { opacity: 0.85 }]}>
-                <Crown size={20} color="#F2C14E" weight="fill" />
+                <Crown size={20} color={frame.accent} weight="fill" />
                 <View style={{ flex: 1 }}>
-                  <Text style={s.proTitle}>DayFrame Pro</Text>
-                  <Text style={s.proSub}>Sınırsız kare ve tüm sanat stilleri</Text>
+                  <Text style={s.proTitle}>
+                    {premium.isPremium ? "DayFrame Pro aktif" : "DayFrame Pro"}
+                  </Text>
+                  <Text style={s.proSub}>
+                    {premium.isPremium
+                      ? `Bugün ${motionLeft} hareketli kare hakkın var`
+                      : "Hareketli kareler ve tüm sanat stilleri"}
+                  </Text>
                 </View>
-                <Text style={s.proCta}>Dene</Text>
+                <Text style={s.proCta}>{premium.isPremium ? "Yönet" : "Dene"}</Text>
               </View>
             )}
           </Pressable>
-        ) : null}
+        </Paper>
+      </Appear>
 
-        <Caption style={s.caption}>Kare üretimi</Caption>
-        <SegmentedControl
-          segments={FREQUENCIES}
-          activeKey={generationFrequency}
-          onSelect={(key) => setGenerationFrequency(key as Frequency)}
-        />
-
-        <Caption style={s.caption}>Uygulama</Caption>
-        <Inset>
-          <Row
-            icon={Bell}
-            label="Bildirimler"
-            onPress={() => router.push("/(onboarding)/notifications")}
-          />
-          {isPremium ? (
+      <Appear index={1}>
+        <Paper style={s.paper}>
+          <Caption style={s.firstCaption}>Hesap</Caption>
+          <Inset>
             <Row
-              icon={Crown}
-              label="Abonelik"
-              detail="DayFrame Pro"
-              onPress={() => router.push("/paywall")}
+              icon={PencilSimple}
+              label="Profili düzenle"
+              detail="Ad, kullanıcı adı, biyografi, ilgi alanları"
+              onPress={editProfile}
             />
-          ) : null}
-          <Row
-            icon={Globe}
-            label="Dil"
-            trailing={<Text style={s.value}>Türkçe</Text>}
-          />
-          <Row
-            icon={Sparkle}
-            label="DayFrame tanıtımı"
-            onPress={() => router.push("/(onboarding)/welcome")}
-            last
-          />
-        </Inset>
+            <Row
+              icon={UserFocus}
+              label="Piksel karakter"
+              detail="Fotoğraftan yeniden oluştur"
+              onPress={openCharacter}
+              last
+            />
+          </Inset>
 
-        <Inset style={{ marginTop: 12 }}>
-          <Row icon={SignOut} label="Çıkış yap" destructive onPress={signOut} last />
-        </Inset>
+          <Caption style={s.caption}>Gizlilik</Caption>
+          <Inset>
+            <Row
+              icon={Eye}
+              label="Keşfette görün"
+              detail="Kapalıyken paylaşımların harita ve akışta çıkmaz"
+              trailing={<Toggle k="discoverable" label="Keşfette görün" />}
+              last
+            />
+          </Inset>
+          <Text style={s.groupLabel}>Arkadaşlık isteği gönderebilir</Text>
+          <SegmentedControl
+            segments={REQUESTS_FROM}
+            activeKey={requestsFrom}
+            onSelect={(key) => setSetting("requestsFrom", key as Settings["requestsFrom"])}
+          />
 
-        <Text style={s.footer}>DayFrame pilot · Veriler bu cihazda tutulur</Text>
-      </Paper>
+          <Caption style={s.caption}>Bildirimler</Caption>
+          <Inset>
+            <Row
+              icon={BellRinging}
+              label="Görev hatırlatmaları"
+              trailing={<Toggle k="notifyReminders" label="Görev hatırlatmaları" />}
+            />
+            <Row
+              icon={UserCirclePlus}
+              label="Arkadaşlık istekleri"
+              trailing={<Toggle k="notifyRequests" label="Arkadaşlık isteği bildirimleri" />}
+            />
+            <Row
+              icon={ChatCircleDots}
+              label="Mesajlar"
+              trailing={<Toggle k="notifyMessages" label="Mesaj bildirimleri" />}
+            />
+            <Row
+              icon={Bell}
+              label="Bildirim izni"
+              onPress={() => router.push("/(onboarding)/notifications")}
+              last
+            />
+          </Inset>
+
+          <Caption style={s.caption}>Kare üretimi</Caption>
+          <SegmentedControl
+            segments={FREQUENCIES}
+            activeKey={generationFrequency}
+            onSelect={(key) => setGenerationFrequency(key as Frequency)}
+          />
+
+          <Caption style={s.caption}>Uygulama</Caption>
+          <Inset>
+            <Row icon={Vibrate} label="Titreşim" trailing={<Toggle k="haptics" label="Titreşim" />} />
+            <Row icon={Globe} label="Dil" trailing={<Text style={s.value}>Türkçe</Text>} />
+            <Row
+              icon={Sparkle}
+              label="DayFrame tanıtımı"
+              onPress={() => router.push("/(onboarding)/welcome")}
+              last
+            />
+          </Inset>
+
+          <Inset style={{ marginTop: 12 }}>
+            <Row
+              icon={SignOut}
+              label="Çıkış yap"
+              destructive
+              onPress={() => confirmSignOut(signOut)}
+              last
+            />
+          </Inset>
+
+          <Text style={s.footer}>DayFrame pilot · Veriler bu cihazda tutulur</Text>
+        </Paper>
+      </Appear>
     </FrameScreen>
   );
 }
 
 const s = StyleSheet.create({
-  paper: { padding: 14, paddingBottom: 18 },
+  paper: { padding: 14, paddingBottom: 18, marginBottom: 10 },
   me: {
     flexDirection: "row",
     alignItems: "center",
@@ -137,12 +265,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: frame.line,
   },
-  portrait: {
-    width: 64,
-    height: 64,
-    borderRadius: 18,
-    backgroundColor: "#B7CABD",
-  },
+  portrait: { width: 64, height: 64, borderRadius: 18, backgroundColor: "#B7CABD" },
   name: { fontSize: 20, fontWeight: "700", letterSpacing: -0.5, color: frame.ink },
   meSub: { fontSize: 13, color: frame.muted, marginTop: 2 },
   meArrow: {
@@ -165,8 +288,8 @@ const s = StyleSheet.create({
   proTitle: { color: "white", fontSize: 16, fontWeight: "700" },
   proSub: { color: "#A9ABAF", fontSize: 13, marginTop: 2 },
   proCta: {
-    color: frame.ink,
-    backgroundColor: "white",
+    color: frame.accentInk,
+    backgroundColor: frame.accent,
     fontWeight: "700",
     fontSize: 13,
     paddingHorizontal: 14,
@@ -174,12 +297,9 @@ const s = StyleSheet.create({
     borderRadius: 99,
     overflow: "hidden",
   },
+  firstCaption: { marginTop: 4 },
   caption: { marginTop: 20 },
+  groupLabel: { fontSize: 13, color: frame.muted, marginTop: 12, marginBottom: 8, marginLeft: 4 },
   value: { fontSize: 15, color: frame.muted },
-  footer: {
-    textAlign: "center",
-    fontSize: 12,
-    color: frame.faint,
-    marginTop: 16,
-  },
+  footer: { textAlign: "center", fontSize: 12, color: frame.faint, marginTop: 16 },
 });

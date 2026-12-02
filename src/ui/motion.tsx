@@ -8,6 +8,7 @@
 //   <Skeleton width={120} height={16} />         loading placeholder
 //   <TypingDots /> / <Typewriter text="…" />     assistant typing
 import * as Haptics from "expo-haptics";
+import { useSettingsStore } from "@/src/state/useSettingsStore";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Platform,
@@ -83,7 +84,7 @@ export function Appear({
 }
 
 export function haptic(kind: "select" | "light" | "success" = "select") {
-  if (Platform.OS === "web") return;
+  if (Platform.OS === "web" || !useSettingsStore.getState().haptics) return;
   if (kind === "select") void Haptics.selectionAsync();
   else if (kind === "light") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   else void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

@@ -55,12 +55,13 @@ export default function TabsLayout() {
         }}
       >
         <Tabs.Screen name="home" options={{ title: "Bugün" }} />
-        <Tabs.Screen name="explore" options={{ title: "Keşfet" }} />
+        {/* Navbar order: Bugün · Harita · Mesajlar · Keşfet */}
         <Tabs.Screen
           name="map"
           options={{ title: "Harita", sceneStyle: { backgroundColor: "transparent" } }}
         />
         <Tabs.Screen name="messages" options={{ title: "Mesajlar" }} />
+        <Tabs.Screen name="explore" options={{ title: "Keşfet" }} />
         <Tabs.Screen name="profile" options={{ title: "Profil" }} />
       </Tabs>
     </HomeMapScroll.Provider>

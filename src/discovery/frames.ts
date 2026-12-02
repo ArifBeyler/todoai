@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useSettingsStore } from "@/src/state/useSettingsStore";
 import { renderScene, type Avatar, type Scene } from "@/src/pixel/scene";
 import { useExplorePosts } from "@/src/stories/useStoryStore";
 
@@ -88,9 +89,12 @@ const OWN_ORIGIN = { latitude: 40.9905, longitude: 29.0262 };
 
 /** Sample neighbors plus the user's own Keşfet posts (newest first). */
 export function useDiscoverFrames(): SharedFrame[] {
-  const posts = useExplorePosts();
-  return useMemo(
-    () => [
+  const all = useExplorePosts();
+  // "Keşfette görün" off: keep my posts on this phone, off the map and feed.
+  const discoverable = useSettingsStore((s) => s.discoverable);
+  return useMemo(() => {
+    const posts = discoverable ? all : [];
+    return [
       ...posts.slice(0, 8).map((p, i) => ({
         id: `own-${p.id}`,
         name: "Sen",
@@ -103,7 +107,6 @@ export function useDiscoverFrames(): SharedFrame[] {
         motion: p.motion,
       })),
       ...kadikoyFrames,
-    ],
-    [posts],
-  );
+    ];
+  }, [all, discoverable]);
 }
