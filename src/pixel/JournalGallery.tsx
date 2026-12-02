@@ -203,7 +203,7 @@ export function JournalGallery({ children }: { children: ReactNode }) {
           style={s.strip}
           onLayout={(e) => {
             const h = e.nativeEvent.layout.height;
-            if (h > 0) stripHeight.value = h;
+            if (h > 40) stripHeight.value = h;
           }}
         >
           <Pressable
@@ -313,9 +313,13 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   stripClip: { overflow: "hidden" },
-  // flexShrink 0 keeps the natural height measurable while the clip shrinks.
+  // Absolute, so the shrinking clip never squeezes it: onLayout always reports
+  // the full height (in-flow it shrank with the clip and later re-opened at ~12pt).
   strip: {
-    flexShrink: 0,
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "flex-start",
