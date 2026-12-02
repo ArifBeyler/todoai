@@ -1,177 +1,244 @@
-import { useMemo, useState, type ReactNode } from "react";
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
-import { ArrowUpRight } from "phosphor-react-native";
+import { ArrowUpRight, CaretDown, CaretUp } from "phosphor-react-native";
 import { router } from "expo-router";
+import { kadikoyFrames } from "@/src/discovery/frames";
 import { useSessionStore } from "@/src/state/useSessionStore";
 import { useTodoStore } from "@/src/state/useTodoStore";
-import { defaultAvatar, renderScene, sceneFor, type Scene } from "./scene";
+import { defaultAvatar, renderScene, sceneFor } from "./scene";
 
-type Entry = { id: string; title: string; scene: Scene; completed?: string };
-const samples: Entry[] = [
-  { id: "sample-walk", title: "Köpeğimle yürüyüş", scene: "walk" },
-  { id: "sample-bed", title: "Yatağımı toplamak", scene: "bed" },
-  { id: "sample-read", title: "Kitap molası", scene: "read" },
-  { id: "sample-feed", title: "Mahallenin kedileri", scene: "feed" },
-  { id: "sample-shop", title: "Mama alışverişi", scene: "shop" },
-];
+const COLLAPSED_KEY = "dayframe:home:friendsCollapsed";
+const motion = LinearTransition.springify().damping(22).stiffness(180);
+
+type Entry = {
+  id: string;
+  label: string;
+  title: string;
+  image: string;
+  /** Own completed task id, if the frame belongs to one. */
+  taskId?: string;
+  /** Friend id for the message action. */
+  friendId?: string;
+  date?: string;
+};
 
 export function JournalGallery({ children }: { children: ReactNode }) {
-  const avatar = useSessionStore((s) => s.pixelAvatar);
-  const todos = useTodoStore((s) => s.todos);
-  const [choice, setChoice] = useState<{ id: string; latest: string }>();
-  const entries = useMemo(() => {
-    const recent = todos
+  const avatar = useSessionStore((st) => st.pixelAvatar);
+  const todos = useTodoStore((st) => st.todos);
+  const [selectedId, setSelectedId] = useState("me");
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(COLLAPSED_KEY)
+      .then((v) => v === "1" && setCollapsed(true))
+      .catch(() => {});
+  }, []);
+
+  const mine = useMemo<Entry>(() => {
+    const latest = todos
       .filter((t) => t.isCompleted)
       .sort((a, b) =>
-        (b.completedAt ?? b.createdAt).localeCompare(
-          a.completedAt ?? a.createdAt,
-        ),
-      )
-      .slice(0, 5)
-      .map((t) => ({
-        id: t.id,
-        title: t.title,
-        scene: sceneFor(t.title),
-        completed: t.completedAt ?? t.createdAt,
-      }));
-    const used = new Set(recent.map((item) => item.scene));
-    return [
-      ...recent,
-      ...samples.filter((item) => !used.has(item.scene)),
-    ].slice(0, 5);
-  }, [todos]);
-  const images = useMemo(() => {
-    const scenes = new Map<Scene, string>();
-    for (const item of entries)
-      if (!scenes.has(item.scene))
-        scenes.set(
-          item.scene,
-          renderScene(item.scene, avatar ?? defaultAvatar),
-        );
-    return scenes;
-  }, [entries, avatar]);
-  const latest = entries[0].id;
-  const entry =
-    entries.find(
-      (item) => choice?.latest === latest && item.id === choice.id,
-    ) ?? entries[0];
-  const date = entry.completed ? new Date(entry.completed) : new Date();
+        (b.completedAt ?? b.createdAt).localeCompare(a.completedAt ?? a.createdAt),
+      )[0];
+    return {
+      id: "me",
+      label: "Sen",
+      title: latest?.title ?? "Köpeğimle yürüyüş",
+      image: renderScene(latest ? sceneFor(latest.title) : "walk", avatar ?? defaultAvatar),
+      taskId: latest?.id,
+      date: latest ? (latest.completedAt ?? latest.createdAt) : undefined,
+    };
+  }, [todos, avatar]);
+
+  const entries: Entry[] = useMemo(
+    () => [
+      mine,
+      ...kadikoyFrames.map((f) => ({
+        id: f.id,
+        label: f.name,
+        title: f.activity,
+        image: f.image,
+        friendId: f.id,
+      })),
+    ],
+    [mine],
+  );
+
+  const entry = (!collapsed && entries.find((e) => e.id === selectedId)) || mine;
+  const date = entry.date ? new Date(entry.date) : new Date();
   const month = date.toLocaleDateString("tr-TR", { month: "long" });
   const weekday = date.toLocaleDateString("tr-TR", { weekday: "long" });
 
+  const toggle = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    if (next) setSelectedId("me");
+    AsyncStorage.setItem(COLLAPSED_KEY, next ? "1" : "0").catch(() => {});
+  };
+
+  const open = () => {
+    if (entry.friendId) router.push(`/messages/${entry.friendId}`);
+    else if (entry.taskId) router.push(`/todo/${entry.taskId}`);
+    else router.push({ pathname: "/(onboarding)/photo", params: { from: "profile" } });
+  };
+  const actionLabel = entry.friendId
+    ? `${entry.label}’e yaz`
+    : entry.taskId
+      ? "Görevi aç"
+      : "Karakterim";
+
   return (
     <>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={s.strip}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={collapsed ? "Arkadaş karelerini göster" : "Arkadaş karelerini gizle"}
+        accessibilityState={{ expanded: !collapsed }}
+        onPress={toggle}
+        hitSlop={6}
       >
-        {entries.map((item) => {
-          const selected = item.id === entry.id;
-          return (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              accessibilityLabel={item.title + " karesini göster"}
-              accessibilityState={{ selected }}
-              onPress={() => setChoice({ id: item.id, latest })}
-              style={[s.thumb, selected && s.selected]}
-            >
-              <Image
-                source={{ uri: images.get(item.scene) }}
-                style={[s.thumbImage, !selected && s.muted]}
-              />
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-      <View style={s.paper}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            entry.completed ? entry.title + " sahnesi" : "Karakterimi düzenle"
-          }
-          onPress={() =>
-            entry.completed
-              ? router.push(`/todo/${entry.id}`)
-              : router.push({
-                  pathname: "/(onboarding)/photo",
-                  params: { from: "profile" },
-                })
-          }
-          style={s.photo}
-        >
-          <Image
-            source={{ uri: images.get(entry.scene) }}
-            style={StyleSheet.absoluteFill}
-            resizeMode="cover"
-          />
-          <LinearGradient
-            pointerEvents="none"
-            colors={["rgba(0,0,0,.10)", "transparent", "rgba(13,15,19,.37)"]}
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={s.date}>
-            <Text style={s.day}>{String(date.getDate()).padStart(2, "0")}</Text>
-            <View>
-              <Text style={s.month}>{month}</Text>
-              <Text style={s.weekday}>{weekday}</Text>
+        {({ pressed }) => (
+          <View style={[s.toggle, pressed && { opacity: 0.6 }]}>
+            <Text style={s.toggleText}>Arkadaşların</Text>
+            {collapsed ? (
+              <View style={s.miniStack}>
+                {kadikoyFrames.map((f, i) => (
+                  <Image
+                    key={f.id}
+                    source={{ uri: f.image }}
+                    style={[s.mini, { marginLeft: i ? -8 : 0 }]}
+                  />
+                ))}
+              </View>
+            ) : null}
+            <View style={s.toggleIcon}>
+              {collapsed ? (
+                <CaretDown size={14} color="#E6E7E9" weight="bold" />
+              ) : (
+                <CaretUp size={14} color="#E6E7E9" weight="bold" />
+              )}
             </View>
           </View>
-          <View style={s.action}>
-            <Text style={s.actionText}>
-              {entry.completed ? "Görevi aç" : "Karakterim"}
-            </Text>
-            <ArrowUpRight size={14} color="white" />
-          </View>
-        </Pressable>
-        <View style={s.dots}>
-          {entries.map((item) => (
-            <View
-              key={item.id}
-              style={[s.dot, item.id === entry.id && s.longDot]}
+        )}
+      </Pressable>
+
+      {!collapsed ? (
+        <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={s.strip}>
+          {entries.map((item) => {
+            const selected = item.id === entry.id;
+            return (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.label}: ${item.title}`}
+                accessibilityState={{ selected }}
+                onPress={() => setSelectedId(item.id)}
+                style={s.person}
+              >
+                <View style={[s.thumb, selected && s.selected]}>
+                  <Image
+                    source={{ uri: item.image }}
+                    style={[s.thumbImage, !selected && s.muted]}
+                  />
+                </View>
+                <Text style={[s.personName, selected && s.personNameOn]} numberOfLines={1}>
+                  {item.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </Animated.View>
+      ) : null}
+
+      <Animated.View layout={motion} style={s.paper}>
+        <Animated.View layout={motion} style={[s.photo, collapsed && s.photoTall]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${entry.title}. ${actionLabel}`}
+            onPress={open}
+            style={StyleSheet.absoluteFill}
+          >
+            <Image
+              source={{ uri: entry.image }}
+              style={StyleSheet.absoluteFill}
+              resizeMode="cover"
             />
-          ))}
-        </View>
+            <LinearGradient
+              pointerEvents="none"
+              colors={["rgba(0,0,0,.10)", "transparent", "rgba(13,15,19,.37)"]}
+              style={StyleSheet.absoluteFill}
+            />
+            <View style={s.date}>
+              <Text style={s.day}>{String(date.getDate()).padStart(2, "0")}</Text>
+              <View>
+                <Text style={s.month}>{month}</Text>
+                <Text style={s.weekday}>{weekday}</Text>
+              </View>
+            </View>
+            <View style={s.action}>
+              <Text style={s.actionText}>{actionLabel}</Text>
+              <ArrowUpRight size={14} color="white" />
+            </View>
+          </Pressable>
+        </Animated.View>
         <Text style={s.title}>{entry.title}</Text>
-        <Text style={s.subtitle}>
-          {entry.completed ? "Tamamladığın görev" : "Örnek piksel karesi"}
-        </Text>
         {children}
-      </View>
+      </Animated.View>
     </>
   );
 }
 
 const s = StyleSheet.create({
-  strip: {
-    flexGrow: 1,
-    justifyContent: "center",
+  toggle: {
+    flexDirection: "row",
     alignItems: "center",
-    gap: 9,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    minHeight: 84,
+    gap: 8,
+    marginHorizontal: 14,
+    marginTop: 14,
+    minHeight: 32,
   },
+  toggleText: { color: "#A9ABAF", fontSize: 13, fontWeight: "600", flex: 1 },
+  miniStack: { flexDirection: "row" },
+  mini: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: "#0D0F13",
+  },
+  toggleIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "#24262B",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  strip: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "flex-start",
+    gap: 12,
+    paddingHorizontal: 12,
+    paddingTop: 6,
+    paddingBottom: 12,
+  },
+  person: { alignItems: "center", gap: 5, width: 62 },
+  personName: { color: "#7C7F84", fontSize: 12, fontWeight: "600" },
+  personNameOn: { color: "#F2F2F2" },
   thumb: {
-    width: 46,
-    height: 46,
-    borderRadius: 13,
+    width: 52,
+    height: 52,
+    borderRadius: 15,
     overflow: "hidden",
     backgroundColor: "#202329",
   },
   selected: {
-    width: 62,
-    height: 62,
-    borderRadius: 17,
+    width: 60,
+    height: 60,
+    borderRadius: 18,
     borderWidth: 3,
     borderColor: "#92999B",
   },
@@ -191,6 +258,7 @@ const s = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: "#b7cabd",
   },
+  photoTall: { aspectRatio: 0.95 },
   date: {
     position: "absolute",
     alignSelf: "center",
@@ -226,14 +294,6 @@ const s = StyleSheet.create({
     paddingVertical: 6,
   },
   actionText: { color: "white", fontSize: 12, fontWeight: "600" },
-  dots: {
-    flexDirection: "row",
-    gap: 3,
-    alignSelf: "center",
-    marginVertical: 10,
-  },
-  dot: { width: 4, height: 4, borderRadius: 4, backgroundColor: "#BDBBB9" },
-  longDot: { width: 14, backgroundColor: "#767779" },
   title: {
     fontSize: 22,
     letterSpacing: -0.65,
@@ -241,11 +301,6 @@ const s = StyleSheet.create({
     color: "#191A1C",
     textAlign: "center",
     paddingHorizontal: 12,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: "#626367",
-    textAlign: "center",
-    marginTop: 3,
+    marginTop: 14,
   },
 });

@@ -1,9 +1,20 @@
 import { useState } from "react";
 import { router } from "expo-router";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Bell, BellSlash } from "phosphor-react-native";
 import { usePushNotifications } from "@/src/hooks/usePushNotifications";
-import { radius, semantic, shadow, spacing } from "@/src/ui/tokens";
+import { frame, frameText, Inset, Paper, PillButton, Row } from "@/src/ui/frame";
+import {
+  CanvasLink,
+  OnboardingScreen,
+  ProgressDots,
+} from "@/src/components/OnboardingFrame";
+
+const BENEFITS = [
+  "Görev hatırlatmaları",
+  "Günlük alışkanlık bildirimleri",
+  "Görsel hazır bildirim",
+];
 
 export default function NotificationsScreen() {
   const { requestPermissions } = usePushNotifications();
@@ -25,136 +36,64 @@ export default function NotificationsScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.iconWrap}>
-        <Bell size={64} color={semantic.heroStart} weight="duotone" />
-      </View>
-
-      <Text style={styles.title}>{"Bildirimleri\naçmak ister misin?"}</Text>
-      <Text style={styles.sub}>
-        Görev ve alışkanlık hatırlatmalarını zamanında alabilmen için bildirim iznine ihtiyacımız var.
-      </Text>
-
-      <View style={styles.benefitList}>
-        <View style={styles.benefitRow}>
-          <Bell size={18} color={semantic.heroStart} weight="fill" />
-          <Text style={styles.benefitText}>Görev hatırlatmaları</Text>
+    <OnboardingScreen
+      top={<ProgressDots count={4} index={2} />}
+      footer={
+        <>
+          <PillButton
+            tone="light"
+            label={isRequesting ? "İzin isteniyor…" : "İzin Ver"}
+            onPress={handleAllow}
+            disabled={isRequesting}
+          />
+          <CanvasLink
+            icon={BellSlash}
+            label="Şimdilik Atla"
+            accessibilityLabel="Şimdilik atla"
+            onPress={handleSkip}
+          />
+        </>
+      }
+    >
+      <Paper style={s.hero}>
+        <View style={s.badge}>
+          <Bell size={40} color={frame.ink} weight="duotone" />
         </View>
-        <View style={styles.benefitRow}>
-          <Bell size={18} color={semantic.heroStart} weight="fill" />
-          <Text style={styles.benefitText}>Günlük alışkanlık bildirimleri</Text>
-        </View>
-        <View style={styles.benefitRow}>
-          <Bell size={18} color={semantic.heroStart} weight="fill" />
-          <Text style={styles.benefitText}>Görsel hazır bildirim</Text>
-        </View>
-      </View>
-
-      <View style={styles.buttonGroup}>
-        <TouchableOpacity
-          style={[styles.primaryButton, shadow.soft]}
-          onPress={handleAllow}
-          disabled={isRequesting}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel="Bildirimlere izin ver"
-        >
-          <Text style={styles.primaryButtonText}>
-            {isRequesting ? "İzin isteniyor…" : "İzin Ver"}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.skipButton}
-          onPress={handleSkip}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel="Şimdilik atla"
-        >
-          <BellSlash size={16} color={semantic.textSecondary} />
-          <Text style={styles.skipButtonText}>Şimdilik Atla</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+        <Text accessibilityRole="header" style={[frameText.display, s.title]}>
+          {"Bildirimleri\naçmak ister misin?"}
+        </Text>
+        <Text style={[frameText.body, s.center]}>
+          Görev ve alışkanlık hatırlatmalarını zamanında alabilmen için bildirim
+          iznine ihtiyacımız var.
+        </Text>
+      </Paper>
+      <Paper>
+        <Inset>
+          {BENEFITS.map((label, i) => (
+            <Row
+              key={label}
+              icon={Bell}
+              label={label}
+              last={i === BENEFITS.length - 1}
+            />
+          ))}
+        </Inset>
+      </Paper>
+    </OnboardingScreen>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: semantic.appBackground,
-    paddingHorizontal: spacing.xl,
-    paddingTop: 90,
-    paddingBottom: 52,
-  },
-  iconWrap: {
-    width: 100,
-    height: 100,
-    borderRadius: 30,
-    backgroundColor: semantic.accentSoft,
+const s = StyleSheet.create({
+  hero: { alignItems: "center", paddingVertical: 26 },
+  badge: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: frame.inset,
     alignItems: "center",
     justifyContent: "center",
-    alignSelf: "center",
-    marginBottom: spacing.lg,
+    marginBottom: 16,
   },
-  title: {
-    fontSize: 38,
-    lineHeight: 42,
-    fontWeight: "700",
-    color: semantic.textPrimary,
-    letterSpacing: -0.8,
-  },
-  sub: {
-    marginTop: spacing.xs,
-    fontSize: 15,
-    color: semantic.textSecondary,
-    lineHeight: 22,
-  },
-  benefitList: {
-    marginTop: spacing.lg,
-    gap: spacing.sm,
-  },
-  benefitRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: semantic.border,
-    backgroundColor: semantic.screenSurface,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  benefitText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: semantic.textPrimary,
-  },
-  buttonGroup: {
-    marginTop: "auto",
-    gap: spacing.sm,
-  },
-  primaryButton: {
-    borderRadius: radius.lg,
-    backgroundColor: semantic.heroStart,
-    alignItems: "center",
-    paddingVertical: 17,
-  },
-  primaryButtonText: {
-    color: semantic.textOnDark,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  skipButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 14,
-  },
-  skipButtonText: {
-    color: semantic.textSecondary,
-    fontSize: 15,
-    fontWeight: "600",
-  },
+  title: { fontSize: 26, lineHeight: 31, textAlign: "center", marginBottom: 8 },
+  center: { textAlign: "center" },
 });

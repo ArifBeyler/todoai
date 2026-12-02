@@ -1,8 +1,9 @@
 import { router } from "expo-router";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { CheckCircle } from "phosphor-react-native";
 import { useSessionStore } from "@state/useSessionStore";
-import { radius, semantic, shadow, spacing } from "@/src/ui/tokens";
+import { frame, frameText, Paper, PillButton } from "@/src/ui/frame";
+import { OnboardingScreen } from "@/src/components/OnboardingFrame";
 
 export default function CompleteScreen() {
   const { profileName, completeOnboarding } = useSessionStore();
@@ -13,64 +14,46 @@ export default function CompleteScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <CheckCircle size={72} color={semantic.heroStart} weight="fill" />
-      <Text style={styles.title}>
-        {"Harika, " + (profileName || "merhaba") + "!\nHer şey hazır."}
-      </Text>
-      <Text style={styles.sub}>
-        Bugün yapmak istediğin küçük bir şey seç. İlk planını ana sayfadan ekleyebilirsin.
-      </Text>
-
-      <TouchableOpacity
-        style={[styles.button, shadow.soft]}
-        onPress={handleFinish}
-        activeOpacity={0.85}
-        accessibilityRole="button"
-        accessibilityLabel="Ana sayfaya geç"
-      >
-        <Text style={styles.buttonText}>Başlayalım</Text>
-      </TouchableOpacity>
-    </View>
+    <OnboardingScreen
+      centered
+      footer={
+        <PillButton tone="light" label="Başlayalım" onPress={handleFinish} />
+      }
+    >
+      <Paper style={s.card}>
+        <View style={s.badge}>
+          <CheckCircle size={44} color={frame.success} weight="fill" />
+        </View>
+        <Text accessibilityRole="header" style={s.title}>
+          {"Harika, " + (profileName || "merhaba") + "!\nHer şey hazır."}
+        </Text>
+        <Text style={[frameText.body, s.sub]}>
+          Bugün yapmak istediğin küçük bir şey seç. İlk planını ana sayfadan
+          ekleyebilirsin.
+        </Text>
+      </Paper>
+    </OnboardingScreen>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: semantic.appBackground,
-    paddingHorizontal: spacing.xl,
-    paddingTop: 90,
-    paddingBottom: 52,
+const s = StyleSheet.create({
+  card: { alignItems: "center", paddingVertical: 32, paddingHorizontal: 22 },
+  badge: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: frame.successSoft,
     alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 18,
   },
   title: {
-    marginTop: spacing.lg,
-    fontSize: 36,
-    lineHeight: 40,
-    fontWeight: "700",
-    color: semantic.textPrimary,
-    textAlign: "center",
-    letterSpacing: -0.7,
-  },
-  sub: {
-    marginTop: spacing.sm,
-    fontSize: 16,
-    lineHeight: 23,
-    color: semantic.textSecondary,
+    fontSize: 28,
+    lineHeight: 33,
+    fontWeight: "600",
+    letterSpacing: -0.8,
+    color: frame.ink,
     textAlign: "center",
   },
-  button: {
-    marginTop: "auto",
-    width: "100%",
-    borderRadius: radius.lg,
-    backgroundColor: semantic.heroStart,
-    alignItems: "center",
-    paddingVertical: 17,
-  },
-  buttonText: {
-    color: semantic.textOnDark,
-    fontSize: 16,
-    fontWeight: "700",
-  },
+  sub: { marginTop: 10, textAlign: "center", maxWidth: 320 },
 });

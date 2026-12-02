@@ -7,13 +7,22 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { router } from "expo-router";
-import { ArrowLeft, Microphone, PaperPlaneTilt, PencilSimple, Sparkle, X } from "phosphor-react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { radius, shadow, spacing } from "@/src/ui/tokens";
+import {
+  ArrowLeft,
+  Check,
+  Microphone,
+  PaperPlaneTilt,
+  PencilSimple,
+  Sparkle,
+  X,
+  type Icon,
+} from "phosphor-react-native";
+import { StatusBar } from "expo-status-bar";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CanvasChip, frame, IconButton } from "@/src/ui/frame";
 
 type SuggestedTask = {
   title: string;
@@ -67,6 +76,52 @@ const inferMockTask = (source: string): SuggestedTask => {
   };
 };
 
+const SUGGESTION_FIELDS: { key: keyof SuggestedTask; label: string }[] = [
+  { key: "title", label: "Baslik" },
+  { key: "category", label: "Kategori" },
+  { key: "dateTime", label: "Tarih/Saat" },
+  { key: "priority", label: "Oncelik" },
+];
+
+// Small capsule action inside the suggestion card. Visuals live on the inner
+// View because NativeWind drops function-form Pressable styles on iOS.
+const CardAction = ({
+  label,
+  icon: I,
+  tone,
+  onPress,
+}: {
+  label: string;
+  icon?: Icon;
+  tone: "inset" | "ghost" | "dark";
+  onPress: () => void;
+}) => {
+  const fg = tone === "dark" ? "white" : tone === "ghost" ? frame.muted : frame.ink;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={tone === "dark" ? styles.actionPush : null}
+    >
+      {({ pressed }) => (
+        <View
+          style={[
+            styles.action,
+            tone === "inset" && styles.actionInset,
+            tone === "ghost" && styles.actionGhost,
+            tone === "dark" && styles.actionDark,
+            pressed && { opacity: 0.75 },
+          ]}
+        >
+          {I ? <I size={14} color={fg} weight="bold" /> : null}
+          <Text style={[styles.actionText, { color: fg }]}>{label}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+};
+
 const TaskSuggestionCard = ({
   suggestion,
   onApprove,
@@ -81,41 +136,32 @@ const TaskSuggestionCard = ({
   return (
     <View style={styles.suggestionCard}>
       <Text style={styles.suggestionTitle}>Onerilen gorev</Text>
-      <View style={styles.suggestionRow}>
-        <Text style={styles.suggestionLabel}>Baslik</Text>
-        <Text style={styles.suggestionValue}>{suggestion.title}</Text>
-      </View>
-      <View style={styles.suggestionRow}>
-        <Text style={styles.suggestionLabel}>Kategori</Text>
-        <Text style={styles.suggestionValue}>{suggestion.category}</Text>
-      </View>
-      <View style={styles.suggestionRow}>
-        <Text style={styles.suggestionLabel}>Tarih/Saat</Text>
-        <Text style={styles.suggestionValue}>{suggestion.dateTime}</Text>
-      </View>
-      <View style={styles.suggestionRow}>
-        <Text style={styles.suggestionLabel}>Oncelik</Text>
-        <Text style={styles.suggestionValue}>{suggestion.priority}</Text>
+      <View style={styles.suggestionInset}>
+        {SUGGESTION_FIELDS.map((field, i) => (
+          <View
+            key={field.key}
+            style={[
+              styles.suggestionRow,
+              i < SUGGESTION_FIELDS.length - 1 && styles.suggestionRowLine,
+            ]}
+          >
+            <Text style={styles.suggestionLabel}>{field.label}</Text>
+            <Text style={styles.suggestionValue}>{suggestion[field.key]}</Text>
+          </View>
+        ))}
       </View>
 
       <View style={styles.suggestionActions}>
-        <TouchableOpacity style={styles.secondaryAction} onPress={onEdit}>
-          <PencilSimple size={14} color="#5C4F47" weight="bold" />
-          <Text style={styles.secondaryActionText}>Duzenle</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.ghostAction} onPress={onCancel}>
-          <X size={14} color="#8A7569" weight="bold" />
-          <Text style={styles.ghostActionText}>Iptal</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.primaryAction} onPress={onApprove}>
-          <Text style={styles.primaryActionText}>Onayla</Text>
-        </TouchableOpacity>
+        <CardAction label="Duzenle" icon={PencilSimple} tone="inset" onPress={onEdit} />
+        <CardAction label="Iptal" icon={X} tone="ghost" onPress={onCancel} />
+        <CardAction label="Onayla" icon={Check} tone="dark" onPress={onApprove} />
       </View>
     </View>
   );
 };
 
 export default function AiAssistantScreen() {
+  const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
   const [isRecording, setIsRecording] = useState(false);
@@ -169,107 +215,126 @@ export default function AiAssistantScreen() {
   }, [messages]);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={8}
-      >
-        <View style={styles.topBar}>
-          <TouchableOpacity style={styles.iconButton} onPress={() => router.back()}>
-            <ArrowLeft size={20} color="#2E2520" weight="bold" />
-          </TouchableOpacity>
-          <View style={styles.titleWrap}>
-            <Text style={styles.title}>AI Task Assistant</Text>
-            <Text style={styles.subtitle}>Gorevlerini konusarak veya yazarak yonet</Text>
-          </View>
-          <View style={styles.sparkleBadge}>
-            <Sparkle size={15} color="#F7EFE5" weight="fill" />
-          </View>
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      keyboardVerticalOffset={8}
+    >
+      <StatusBar style="light" />
+      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+        <IconButton icon={ArrowLeft} label="Geri" onPress={() => router.back()} />
+        <View style={styles.titleWrap}>
+          <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+            AI Task Assistant
+          </Text>
+          <Text style={styles.subtitle} numberOfLines={1}>
+            Gorevlerini konusarak veya yazarak yonet
+          </Text>
         </View>
+        <View style={styles.sparkleBadge}>
+          <Sparkle size={16} color={frame.ink} weight="fill" />
+        </View>
+      </View>
 
-        <ScrollView style={styles.chatArea} contentContainerStyle={styles.chatContent} showsVerticalScrollIndicator={false}>
-          {messages.length === 0 ? (
-            <View style={styles.emptyState}>
-              <View style={styles.emptyIcon}>
-                <Sparkle size={20} color="#FAF6F0" weight="fill" />
-              </View>
-              <Text style={styles.emptyTitle}>Akilli asistanin hazir</Text>
-              <Text style={styles.emptyText}>
-                Dogal bir cumle yaz, sesinle konus veya hizli onerilerden birini sec. Gorevi senin icin net bir karta donustureyim.
+      <ScrollView
+        style={styles.chatArea}
+        contentContainerStyle={styles.chatContent}
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {messages.length === 0 ? (
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIcon}>
+              <Sparkle size={20} color="white" weight="fill" />
+            </View>
+            <Text style={styles.emptyTitle}>Akilli asistanin hazir</Text>
+            <Text style={styles.emptyText}>
+              Dogal bir cumle yaz, sesinle konus veya hizli onerilerden birini sec. Gorevi senin icin net bir karta donustureyim.
+            </Text>
+          </View>
+        ) : null}
+
+        {messages.map((message) => (
+          <View
+            key={message.id}
+            style={[
+              styles.messageWrap,
+              message.role === "user" ? styles.userMessageWrap : styles.assistantMessageWrap,
+            ]}
+          >
+            <View style={[styles.messageBubble, message.role === "user" ? styles.userBubble : styles.assistantBubble]}>
+              <Text style={[styles.messageText, message.role === "user" ? styles.userText : styles.assistantText]}>
+                {message.text}
               </Text>
             </View>
-          ) : null}
 
-          {messages.map((message) => (
-            <View
-              key={message.id}
-              style={[
-                styles.messageWrap,
-                message.role === "user" ? styles.userMessageWrap : styles.assistantMessageWrap,
-              ]}
-            >
-              <View style={[styles.messageBubble, message.role === "user" ? styles.userBubble : styles.assistantBubble]}>
-                <Text style={[styles.messageText, message.role === "user" ? styles.userText : styles.assistantText]}>
-                  {message.text}
-                </Text>
-              </View>
+            {message.taskSuggestion ? (
+              <TaskSuggestionCard
+                suggestion={message.taskSuggestion}
+                onApprove={() =>
+                  setMessages((prev) => [
+                    ...prev,
+                    { id: randomId(), role: "assistant", text: "Harika, gorevi listene kaydetmeye haziriz (mock)." },
+                  ])
+                }
+                onEdit={() => setInputValue(message.taskSuggestion?.title ?? "")}
+                onCancel={() =>
+                  setMessages((prev) => [
+                    ...prev,
+                    { id: randomId(), role: "assistant", text: "Tamam, bu oneriyi iptal ettim. Yeni bir komut verebilirsin." },
+                  ])
+                }
+              />
+            ) : null}
+          </View>
+        ))}
+      </ScrollView>
 
-              {message.taskSuggestion ? (
-                <TaskSuggestionCard
-                  suggestion={message.taskSuggestion}
-                  onApprove={() =>
-                    setMessages((prev) => [
-                      ...prev,
-                      { id: randomId(), role: "assistant", text: "Harika, gorevi listene kaydetmeye haziriz (mock)." },
-                    ])
-                  }
-                  onEdit={() => setInputValue(message.taskSuggestion?.title ?? "")}
-                  onCancel={() =>
-                    setMessages((prev) => [
-                      ...prev,
-                      { id: randomId(), role: "assistant", text: "Tamam, bu oneriyi iptal ettim. Yeni bir komut verebilirsin." },
-                    ])
-                  }
-                />
-              ) : null}
-            </View>
+      <View style={styles.suggestionsWrap}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.suggestionsContent}
+        >
+          {QUICK_SUGGESTIONS.map((item) => (
+            <CanvasChip key={item} label={item} onPress={() => handleSuggestionPress(item)} />
           ))}
         </ScrollView>
+      </View>
 
-        <View style={styles.suggestionsWrap}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestionsContent}>
-            {QUICK_SUGGESTIONS.map((item) => (
-              <Pressable key={item} style={styles.suggestionChip} onPress={() => handleSuggestionPress(item)}>
-                <Text style={styles.suggestionChipText}>{item}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-
+      <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         <View style={styles.inputBar}>
-          <TouchableOpacity
-            style={[styles.voiceButton, isRecording && styles.voiceButtonActive]}
+          <Pressable
             onPress={handleVoice}
             accessibilityRole="button"
             accessibilityLabel="Sesle gorev ekle"
+            accessibilityState={{ selected: isRecording }}
           >
-            <Microphone size={18} color={isRecording ? "#2B1D16" : "#FAF5EE"} weight="fill" />
-          </TouchableOpacity>
-          <View style={styles.inputWrap}>
-            <TextInput
-              value={inputValue}
-              onChangeText={setInputValue}
-              placeholder="Orn. Yarin sabah spor yapmayi hatirlat"
-              placeholderTextColor="#9B8A7E"
-              style={styles.input}
-              returnKeyType="send"
-              onSubmitEditing={() => handleSend()}
-            />
-          </View>
-          <TouchableOpacity style={styles.sendButton} onPress={() => handleSend()}>
-            <PaperPlaneTilt size={17} color="#FFF7EE" weight="fill" />
-          </TouchableOpacity>
+            <View style={[styles.roundButton, styles.voiceButton, isRecording && styles.voiceButtonActive]}>
+              <Microphone size={18} color={isRecording ? "white" : frame.ink} weight="fill" />
+            </View>
+          </Pressable>
+          <TextInput
+            value={inputValue}
+            onChangeText={setInputValue}
+            placeholder="Orn. Yarin sabah spor yapmayi hatirlat"
+            placeholderTextColor={frame.faint}
+            style={styles.input}
+            returnKeyType="send"
+            onSubmitEditing={() => handleSend()}
+            accessibilityLabel="Asistana yaz"
+          />
+          <Pressable
+            onPress={() => handleSend()}
+            accessibilityRole="button"
+            accessibilityLabel="Gonder"
+          >
+            <View style={[styles.roundButton, styles.sendButton]}>
+              <PaperPlaneTilt size={17} color="white" weight="fill" />
+            </View>
+          </Pressable>
         </View>
 
         {lastAssistantSuggestion ? (
@@ -277,268 +342,175 @@ export default function AiAssistantScreen() {
         ) : (
           <Text style={styles.footerHint}>Asistan gorevlerini daha net ve planli hale getirir.</Text>
         )}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#F8F3EC",
-  },
-  container: {
-    flex: 1,
-    paddingHorizontal: 14,
-  },
+  screen: { flex: 1, backgroundColor: frame.canvas },
   topBar: {
-    paddingTop: 8,
-    paddingBottom: 14,
+    paddingHorizontal: 14,
+    paddingBottom: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
   },
-  iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#EFE7DC",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  titleWrap: {
-    flex: 1,
-  },
+  titleWrap: { flex: 1 },
   title: {
-    fontSize: 19,
-    fontWeight: "700",
-    color: "#2E2520",
+    fontSize: 20,
+    fontWeight: "500",
+    letterSpacing: -0.5,
+    color: frame.onCanvas,
   },
-  subtitle: {
-    marginTop: 2,
-    fontSize: 12,
-    color: "#7B6B60",
-  },
+  subtitle: { marginTop: 2, fontSize: 13, color: frame.onCanvasMuted },
   sparkleBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#2C221C",
+    backgroundColor: frame.paper,
   },
-  chatArea: {
-    flex: 1,
-  },
-  chatContent: {
-    paddingBottom: 14,
-    gap: 10,
-  },
+  chatArea: { flex: 1 },
+  chatContent: { paddingHorizontal: 12, paddingBottom: 14, gap: 8 },
   emptyState: {
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: "#E4D9CE",
-    backgroundColor: "#FFFDF9",
-    padding: spacing.lg,
+    backgroundColor: frame.paper,
+    borderRadius: frame.radiusPaper,
+    marginHorizontal: -6,
+    paddingVertical: 26,
+    paddingHorizontal: 22,
     alignItems: "center",
-    marginTop: 8,
+    marginTop: 4,
   },
   emptyIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#2E2520",
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "#191A1C",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
+    marginBottom: 12,
   },
   emptyTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#342A24",
+    fontSize: 20,
+    fontWeight: "600",
+    letterSpacing: -0.5,
+    color: frame.ink,
   },
   emptyText: {
     marginTop: 6,
-    fontSize: 13,
-    lineHeight: 19,
-    color: "#73645A",
+    fontSize: 15,
+    lineHeight: 21,
+    color: frame.inkSoft,
     textAlign: "center",
   },
-  messageWrap: {
-    gap: 8,
-  },
-  userMessageWrap: {
-    alignItems: "flex-end",
-  },
-  assistantMessageWrap: {
-    alignItems: "flex-start",
-  },
+  messageWrap: { gap: 6 },
+  userMessageWrap: { alignItems: "flex-end" },
+  assistantMessageWrap: { alignItems: "flex-start" },
   messageBubble: {
-    maxWidth: "88%",
-    borderRadius: 18,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    maxWidth: "82%",
+    borderRadius: 22,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
-  userBubble: {
-    borderTopRightRadius: 8,
-    backgroundColor: "#2E2520",
-  },
-  assistantBubble: {
-    borderTopLeftRadius: 8,
-    backgroundColor: "#EEE6DB",
-  },
-  messageText: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  userText: {
-    color: "#FAF5EE",
-  },
-  assistantText: {
-    color: "#44372F",
-  },
+  userBubble: { backgroundColor: frame.paper, borderBottomRightRadius: 8 },
+  assistantBubble: { backgroundColor: "#24262B", borderBottomLeftRadius: 8 },
+  messageText: { fontSize: 16, lineHeight: 21 },
+  userText: { color: frame.ink },
+  assistantText: { color: frame.onCanvas },
   suggestionCard: {
     width: "92%",
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: "#E2D7CC",
-    backgroundColor: "#FFFDF9",
-    padding: spacing.md,
-    ...shadow.card,
+    borderRadius: 28,
+    backgroundColor: frame.paper,
+    padding: 8,
+    paddingTop: 14,
   },
   suggestionTitle: {
     fontSize: 13,
-    fontWeight: "700",
-    color: "#4E4037",
-    marginBottom: 10,
+    fontWeight: "600",
+    color: frame.muted,
+    marginBottom: 8,
+    marginLeft: 8,
+  },
+  suggestionInset: {
+    backgroundColor: frame.paperRaised,
+    borderRadius: frame.radiusInner,
+    borderWidth: 1,
+    borderColor: frame.line,
+    paddingHorizontal: 14,
   },
   suggestionRow: {
+    minHeight: 44,
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
     gap: 10,
-    marginBottom: 7,
+    paddingVertical: 8,
   },
-  suggestionLabel: {
-    fontSize: 12,
-    color: "#85756A",
+  suggestionRowLine: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "rgba(0,0,0,0.12)",
   },
+  suggestionLabel: { fontSize: 14, color: frame.muted },
   suggestionValue: {
     flex: 1,
     textAlign: "right",
-    fontSize: 12,
-    color: "#3B2E27",
+    fontSize: 14,
+    color: frame.ink,
     fontWeight: "600",
   },
   suggestionActions: {
     marginTop: 8,
     flexDirection: "row",
-    gap: 8,
+    gap: 6,
     alignItems: "center",
   },
-  secondaryAction: {
-    borderRadius: 999,
-    backgroundColor: "#EFE5D8",
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  secondaryActionText: {
-    fontSize: 12,
-    color: "#5C4F47",
-    fontWeight: "600",
-  },
-  ghostAction: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#DFD1C2",
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  ghostActionText: {
-    fontSize: 12,
-    color: "#847165",
-    fontWeight: "600",
-  },
-  primaryAction: {
-    marginLeft: "auto",
-    borderRadius: 999,
-    backgroundColor: "#2F251F",
+  actionPush: { marginLeft: "auto" },
+  action: {
+    minHeight: 44,
+    borderRadius: frame.radiusPill,
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
   },
-  primaryActionText: {
-    fontSize: 12,
-    color: "#FAF4EC",
-    fontWeight: "700",
-  },
-  suggestionsWrap: {
-    marginTop: 6,
-    marginBottom: 8,
-  },
-  suggestionsContent: {
-    gap: 8,
-    paddingRight: 14,
-  },
-  suggestionChip: {
-    borderRadius: 999,
-    backgroundColor: "#EEE5D8",
-    borderWidth: 1,
-    borderColor: "#E0D3C5",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  suggestionChipText: {
-    fontSize: 12,
-    color: "#5A4C43",
-    fontWeight: "600",
-  },
+  actionInset: { backgroundColor: frame.inset },
+  actionGhost: { borderWidth: 1, borderColor: "rgba(0,0,0,0.12)" },
+  actionDark: { backgroundColor: "#191A1C", paddingHorizontal: 18 },
+  actionText: { fontSize: 14, fontWeight: "700" },
+  suggestionsWrap: { marginTop: 4, marginBottom: 8 },
+  suggestionsContent: { gap: 8, paddingHorizontal: 12 },
+  composer: { paddingHorizontal: 10, paddingTop: 2 },
   inputBar: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    backgroundColor: frame.paper,
+    borderRadius: 28,
+    padding: 6,
   },
-  voiceButton: {
+  roundButton: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#312722",
     alignItems: "center",
     justifyContent: "center",
   },
-  voiceButtonActive: {
-    backgroundColor: "#EFD9C2",
-  },
-  inputWrap: {
-    flex: 1,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: "#DCCFC2",
-    backgroundColor: "#FFFDF9",
-    paddingHorizontal: 14,
-  },
+  voiceButton: { backgroundColor: frame.inset },
+  voiceButtonActive: { backgroundColor: frame.danger },
   input: {
-    height: 44,
-    fontSize: 14,
-    color: "#392D27",
+    flex: 1,
+    minHeight: 44,
+    fontSize: 16,
+    color: frame.ink,
   },
-  sendButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#2D231E",
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  sendButton: { backgroundColor: "#191A1C" },
   footerHint: {
     marginTop: 8,
-    marginBottom: 4,
-    fontSize: 11,
-    color: "#8C7C70",
+    fontSize: 12,
+    color: frame.onCanvasMuted,
     textAlign: "center",
   },
 });

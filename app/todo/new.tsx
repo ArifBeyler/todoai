@@ -1,27 +1,28 @@
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Animated,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Barbell,
+  Bell,
   BookOpen,
   Briefcase,
-  CaretLeft,
+  CalendarBlank,
   Clock,
   Heartbeat,
   Target,
@@ -29,46 +30,27 @@ import {
 import { useTodoStore } from "@state/useTodoStore";
 import { usePushNotifications } from "@/src/hooks/usePushNotifications";
 import { scheduleLocalNotification } from "@/src/services/pushNotifications";
-import { radius, shadow, spacing } from "@/src/ui/tokens";
 import { resolveTodoIcon } from "@/src/utils/resolveTodoIcon";
+import { SegmentedControl } from "@/src/components/SegmentedControl";
+import {
+  Caption,
+  FrameScreen,
+  Inset,
+  Paper,
+  PillButton,
+  Row,
+  frame,
+} from "@/src/ui/frame";
 
 type CreationMode = "habit" | "task";
 type RepeatOption = "daily" | "weekdays" | "weekly" | "weekend";
 type IconName = "barbell" | "briefcase" | "book" | "heartbeat" | "target";
 type PickerMode = "date" | "time";
 
-const LAYER = {
-  bg: "#F2F2F0",
-  card: "#FAFAF9",
-  inset: "#EDEDEB",
-  border: "rgba(0, 0, 0, 0.04)",
-  borderSelected: "rgba(0, 0, 0, 0.08)",
-  selectedFill: "#E9EEF5",
-} as const;
-
-const CARD_SHADOW = {
-  shadowColor: "rgba(0, 0, 0, 0.06)",
-  shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 1,
-  shadowRadius: 24,
-  elevation: 6,
-} as const;
-
-const INSET_SHADOW = {
-  shadowColor: "rgba(0, 0, 0, 0.04)",
-  shadowOffset: { width: 0, height: 1 },
-  shadowOpacity: 1,
-  shadowRadius: 2,
-  elevation: 0,
-} as const;
-
-const SELECTABLE_SHADOW = {
-  shadowColor: "rgba(0, 0, 0, 0.08)",
-  shadowOffset: { width: 0, height: 4 },
-  shadowOpacity: 1,
-  shadowRadius: 10,
-  elevation: 3,
-} as const;
+const MODE_SEGMENTS = [
+  { key: "task", label: "Görev" },
+  { key: "habit", label: "Alışkanlık" },
+];
 
 const ICON_OPTIONS = [
   { icon: "barbell" as IconName, label: "Spor", category: "sports" },
@@ -121,12 +103,23 @@ const renderIcon = (icon: IconName, color: string, size = 20) => {
   }
 };
 
+// Visual styles live on the inner View: NativeWind's Pressable wrapper drops
+// function-form `style` on iOS, so the press feedback is a spring scale only.
 const BounceTouchable = ({
   onPress,
   style,
   children,
-  ...rest
-}: React.ComponentProps<typeof TouchableOpacity>) => {
+  disabled,
+  accessibilityLabel,
+  accessibilityState,
+}: {
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+  accessibilityState?: { selected?: boolean; disabled?: boolean };
+}) => {
   const scale = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = useCallback(() => {
@@ -149,19 +142,43 @@ const BounceTouchable = ({
 
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
-      <TouchableOpacity
-        style={style}
+      <Pressable
         onPress={onPress}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
-        activeOpacity={1}
-        {...rest}
+        disabled={disabled}
+        hitSlop={2}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ ...accessibilityState, disabled: !!disabled }}
       >
-        {children}
-      </TouchableOpacity>
+        <View style={style}>{children}</View>
+      </Pressable>
     </Animated.View>
   );
 };
+
+/** Small text action used in group headers ("Tümünü Gör"). */
+const TextAction = ({
+  label,
+  accessibilityLabel,
+  onPress,
+}: {
+  label: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+}) => (
+  <Pressable
+    onPress={onPress}
+    accessibilityRole="button"
+    accessibilityLabel={accessibilityLabel}
+    hitSlop={10}
+  >
+    <View style={styles.textAction}>
+      <Text style={styles.textActionLabel}>{label}</Text>
+    </View>
+  </Pressable>
+);
 
 export default function NewTodoScreen() {
   const router = useRouter();
@@ -399,836 +416,577 @@ export default function NewTodoScreen() {
     }
     router.replace("/(tabs)/home");
   };
+  const repeatDisabled = mode === "task";
 
   return (
     <KeyboardAvoidingView
       style={styles.flex}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <View style={styles.container}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[
-            styles.scrollContent,
-            {
-              paddingTop: Math.max(insets.top + spacing.xs, spacing.md),
-              paddingBottom: 190,
-            },
-          ]}
-        >
-          <View style={styles.heroWrap}>
-            <View style={[styles.previewShell, shadow.soft]}>
-              <View style={styles.previewMainCard}>
-                <TouchableOpacity
-                  style={styles.previewBadge}
-                  onPress={() => router.back()}
-                  accessibilityRole="button"
-                  accessibilityLabel="Geri dön"
-                >
-                  <CaretLeft size={16} color="#2E2E31" weight="bold" />
-                  <Text style={styles.previewBadgeText}>Geri</Text>
-                </TouchableOpacity>
-                <Animated.View
-                  style={[
-                    styles.previewIconWrap,
-                    { backgroundColor: hasKeywordMatch ? `${resolvedIcon.color}20` : previewTint },
+      <FrameScreen
+        title={mode === "habit" ? "Yeni alışkanlık" : "Yeni görev"}
+        back
+        bottomPadding={24}
+      >
+        {/* Live preview, the hero card */}
+        <Paper style={styles.previewPaper}>
+          <View style={styles.previewStage}>
+            <Animated.View
+              style={[
+                styles.previewIconWrap,
+                { backgroundColor: hasKeywordMatch ? `${resolvedIcon.color}20` : previewTint },
+                {
+                  opacity: Animated.multiply(
+                    iconMotion.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.6, 1] }),
+                    colorMotion.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.5, 0.85, 1] }),
+                  ),
+                  transform: [
                     {
-                      opacity: Animated.multiply(
-                        iconMotion.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.6, 1] }),
-                        colorMotion.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.5, 0.85, 1] }),
+                      scale: Animated.multiply(
+                        iconMotion.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }),
+                        colorMotion.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }),
                       ),
-                      transform: [
-                        {
-                          scale: Animated.multiply(
-                            iconMotion.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }),
-                            colorMotion.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }),
-                          ),
-                        },
-                        {
-                          rotate: iconMotion.interpolate({
-                            inputRange: [0, 0.5, 1],
-                            outputRange: ["-12deg", "4deg", "0deg"],
-                          }),
-                        },
-                      ],
                     },
-                  ]}
-                >
-                  {hasKeywordMatch ? (
-                    <PreviewIconComponent size={26} color={resolvedIcon.color} weight="duotone" />
-                  ) : (
-                    renderIcon(selectedIcon.icon, "#111111", 26)
-                  )}
-                </Animated.View>
-                <Animated.Text
-                  numberOfLines={1}
-                  style={[
-                    styles.previewTitle,
                     {
-                      opacity: titleMotion.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [0.65, 1],
-                      }),
-                      transform: [
-                        {
-                          translateY: titleMotion.interpolate({
-                            inputRange: [0, 1],
-                            outputRange: [4, 0],
-                          }),
-                        },
-                      ],
-                    },
-                  ]}
-                >
-                  {typingPreviewTitle}
-                </Animated.Text>
-                <Animated.Text
-                  style={[
-                    styles.previewMeta,
-                    {
-                      opacity: metaMotion.interpolate({
+                      rotate: iconMotion.interpolate({
                         inputRange: [0, 0.5, 1],
-                        outputRange: [0, 0.7, 1],
-                      }),
-                      transform: [
-                        {
-                          translateY: metaMotion.interpolate({
-                            inputRange: [0, 1],
-                            outputRange: [6, 0],
-                          }),
-                        },
-                        {
-                          scale: metaMotion.interpolate({
-                            inputRange: [0, 1],
-                            outputRange: [0.92, 1],
-                          }),
-                        },
-                      ],
-                    },
-                  ]}
-                >
-                  {previewMeta}
-                </Animated.Text>
-              </View>
-              <View style={styles.previewMetaCard}>
-                <Text style={styles.previewHelper}>
-                  {reminderEnabled ? "Hatırlatma aktif" : "Hatırlatma kapalı"}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.sheetWrap}>
-            <View style={[styles.mainSheet, shadow.soft]}>
-              <View style={styles.dragHandle} />
-
-              <View style={styles.segmentWrap}>
-                <TouchableOpacity
-                  onPress={() => setMode("task")}
-                  style={[styles.segment, mode === "task" && styles.segmentActive]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: mode === "task" }}
-                  activeOpacity={0.92}
-                >
-                  <Text style={[styles.segmentText, mode === "task" && styles.segmentTextActive]}>
-                    Görev
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => setMode("habit")}
-                  style={[styles.segment, mode === "habit" && styles.segmentActive]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: mode === "habit" }}
-                  activeOpacity={0.92}
-                >
-                  <Text style={[styles.segmentText, mode === "habit" && styles.segmentTextActive]}>
-                    Alışkanlık
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.sectionGroup}>
-                <Animated.Text
-                  style={[
-                    styles.sectionLabel,
-                    {
-                      opacity: titleMotion.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [0.65, 1],
+                        outputRange: ["-12deg", "4deg", "0deg"],
                       }),
                     },
-                  ]}
-                >
-                  {typingFormTitle}
-                </Animated.Text>
-                <TextInput
-                  value={title}
-                  onChangeText={setTitle}
-                  placeholder={typingFormPlaceholder}
-                  placeholderTextColor="rgba(17, 17, 17, 0.42)"
-                  style={styles.nameInput}
-                />
-              </View>
-
-              <View style={styles.sectionGroup}>
-                <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionLabel}>İkon</Text>
-                  {visibleIconCount < ICON_OPTIONS.length ? (
-                    <TouchableOpacity
-                      onPress={() =>
-                        setVisibleIconCount((prev) =>
-                          Math.min(prev + LOAD_MORE_STEP, ICON_OPTIONS.length),
-                        )
-                      }
-                      accessibilityRole="button"
-                      accessibilityLabel="Tüm ikonları gör"
-                    >
-                      <Text style={styles.viewAll}>Tümünü Gör</Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <View style={styles.sideSpacer} />
-                  )}
-                </View>
-                <View style={styles.iconRow}>
-                  {visibleIconIndexes.map((index) => {
-                    const item = ICON_OPTIONS[index];
-                    const selected = index === iconIndex;
-                    return (
-                      <BounceTouchable
-                        key={`${item.label}-${item.icon}`}
-                        style={[styles.iconChip, selected && styles.iconChipActive]}
-                        onPress={() => setIconIndex(index)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${item.label} ikonu`}
-                        accessibilityState={{ selected }}
-                      >
-                        {renderIcon(item.icon, selected ? "#111111" : "rgba(17, 17, 17, 0.62)", 18)}
-                      </BounceTouchable>
-                    );
-                  })}
-                </View>
-                <View style={[styles.sectionHeaderRow, styles.colorHeaderRow]}>
-                  <Text style={styles.inlineLabel}>Renk</Text>
-                  {visibleColorCount < COLOR_OPTIONS.length ? (
-                    <TouchableOpacity
-                      onPress={() =>
-                        setVisibleColorCount((prev) =>
-                          Math.min(prev + LOAD_MORE_STEP, COLOR_OPTIONS.length),
-                        )
-                      }
-                      accessibilityRole="button"
-                      accessibilityLabel="Tüm renkleri gör"
-                    >
-                      <Text style={styles.viewAll}>Tümünü Gör</Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <View style={styles.sideSpacer} />
-                  )}
-                </View>
-                <View style={styles.colorRow}>
-                  {visibleColors.map((item) => {
-                    const selected = color === item;
-                    return (
-                      <BounceTouchable
-                        key={item}
-                        style={[styles.colorChipWrap, selected && styles.colorChipWrapActive]}
-                        onPress={() => setColor(item)}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        accessibilityLabel={item === "rainbow" ? "Özel renk" : `Renk ${item}`}
-                      >
-                        {item === "rainbow" ? (
-                          <LinearGradient
-                            colors={["#ff7a7a", "#ffd48c", "#8ecfb0", "#88b6f0", "#d4a9e5"]}
-                            start={{ x: 0, y: 0 }}
-                            end={{ x: 1, y: 1 }}
-                            style={styles.colorChip}
-                          />
-                        ) : (
-                          <View style={[styles.colorChip, { backgroundColor: item }]} />
-                        )}
-                      </BounceTouchable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <View style={styles.sectionGroup}>
-                <Text style={styles.sectionLabel}>Tekrar</Text>
-                <View style={[styles.repeatSelectorWrap, mode === "task" && styles.repeatRowDisabled]}>
-                  {REPEAT_OPTIONS.map((item) => {
-                    const selected = repeat === item.key;
-                    return (
-                      <BounceTouchable
-                        key={item.key}
-                        style={[styles.repeatOptionTile, selected && styles.repeatOptionTileActive]}
-                        onPress={() => setRepeat(item.key)}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        disabled={mode === "task"}
-                      >
-                        <Text style={[styles.repeatOptionText, selected && styles.repeatOptionTextActive]}>
-                          {item.label}
-                        </Text>
-                      </BounceTouchable>
-                    );
-                  })}
-                </View>
-                <View style={styles.sectionDivider} />
-                <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionLabel}>Tarih ve Saat</Text>
-                  <Clock size={15} color="rgba(17, 17, 17, 0.62)" weight="regular" />
-                </View>
-                <View style={styles.dateTimeActionsRow}>
-                  <TouchableOpacity
-                    style={styles.dateTimeButton}
-                    onPress={() => openPicker("date")}
-                    accessibilityRole="button"
-                    accessibilityLabel="Tarih seç"
-                  >
-                    <Text style={styles.dateTimeLabel}>Tarih</Text>
-                    <Text style={styles.dateTimeValue}>{reminderDateLabel}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.dateTimeButton}
-                    onPress={() => openPicker("time")}
-                    accessibilityRole="button"
-                    accessibilityLabel="Saat seç"
-                  >
-                    <Text style={styles.dateTimeLabel}>Saat</Text>
-                    <Text style={styles.dateTimeValue}>{reminderTimeLabel}</Text>
-                  </TouchableOpacity>
-                </View>
-                <View style={styles.sectionDivider} />
-                <View style={styles.reminderRow}>
-                  <View>
-                    <Text style={styles.sectionLabel}>Hatırlatma</Text>
-                    <Text style={styles.helperText}>
-                      {reminderEnabled
-                        ? "Seçilen saate göre bildirim gönderilir."
-                        : "Hatırlatma şu an kapalı."}
-                    </Text>
-                  </View>
-                  <Switch
-                    value={reminderEnabled}
-                    onValueChange={setReminderEnabled}
-                    trackColor={{ false: "#D8D8DD", true: "#111111" }}
-                    thumbColor="#FFFFFF"
-                    accessibilityLabel="Hatırlatma anahtarı"
-                  />
-                </View>
-                {mode === "task" ? (
-                  <Text style={styles.helperText}>
-                    Tek seferlik görevlerde tekrar otomatik olarak kapalıdır.
-                  </Text>
-                ) : null}
-              </View>
+                  ],
+                },
+              ]}
+            >
+              {hasKeywordMatch ? (
+                <PreviewIconComponent size={30} color={resolvedIcon.color} weight="duotone" />
+              ) : (
+                renderIcon(selectedIcon.icon, frame.ink, 30)
+              )}
+            </Animated.View>
+            <View style={styles.previewChip}>
+              <Bell size={13} color="white" weight={reminderEnabled ? "fill" : "regular"} />
+              <Text style={styles.previewChipText}>
+                {reminderEnabled ? "Hatırlatma aktif" : "Hatırlatma kapalı"}
+              </Text>
             </View>
           </View>
-        </ScrollView>
-
-        <View style={[styles.bottomArea, { paddingBottom: Math.max(insets.bottom + spacing.xs, 18) }]}>
-          <BounceTouchable
-            style={[styles.saveButton, !canSubmit && styles.saveButtonDisabled]}
-            onPress={handleSave}
-            disabled={!canSubmit}
-            accessibilityRole="button"
-            accessibilityLabel="Kaydet"
+          <Animated.Text
+            numberOfLines={1}
+            accessibilityRole="header"
+            style={[
+              styles.previewTitle,
+              {
+                opacity: titleMotion.interpolate({ inputRange: [0, 1], outputRange: [0.65, 1] }),
+                transform: [
+                  {
+                    translateY: titleMotion.interpolate({ inputRange: [0, 1], outputRange: [4, 0] }),
+                  },
+                ],
+              },
+            ]}
           >
-            <Text style={styles.saveButtonText}>Kaydet</Text>
-          </BounceTouchable>
-        </View>
+            {typingPreviewTitle}
+          </Animated.Text>
+          <Animated.Text
+            style={[
+              styles.previewMeta,
+              {
+                opacity: metaMotion.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.7, 1] }),
+                transform: [
+                  {
+                    translateY: metaMotion.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }),
+                  },
+                  {
+                    scale: metaMotion.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }),
+                  },
+                ],
+              },
+            ]}
+          >
+            {previewMeta}
+          </Animated.Text>
+        </Paper>
 
-        {Platform.OS === "android" && isPickerVisible ? (
-          <DateTimePicker
-            value={reminderDate}
-            mode={activePickerMode}
-            display="default"
-            is24Hour
-            onChange={handlePickerChange}
+        {/* Type + name */}
+        <Paper>
+          <SegmentedControl
+            segments={MODE_SEGMENTS}
+            activeKey={mode}
+            onSelect={(key) => setMode(key as CreationMode)}
           />
-        ) : null}
+          <Animated.Text
+            style={[
+              styles.fieldLabel,
+              { opacity: titleMotion.interpolate({ inputRange: [0, 1], outputRange: [0.65, 1] }) },
+            ]}
+          >
+            {typingFormTitle}
+          </Animated.Text>
+          <TextInput
+            value={title}
+            onChangeText={setTitle}
+            placeholder={typingFormPlaceholder}
+            placeholderTextColor={frame.faint}
+            style={styles.nameInput}
+            accessibilityLabel={formTitle}
+            returnKeyType="done"
+            maxLength={120}
+          />
+        </Paper>
 
-        <Modal
-          visible={Platform.OS === "ios" && isPickerVisible}
-          transparent
-          animationType="fade"
-          onRequestClose={closePicker}
-        >
-          <View style={styles.modalRoot}>
-            <Pressable style={styles.modalBackdrop} onPress={closePicker} />
-            <View style={styles.modalCard}>
-              <View style={styles.modalHeader}>
-                <TouchableOpacity
-                  style={styles.modalHeaderAction}
-                  onPress={closePicker}
-                  accessibilityRole="button"
-                  accessibilityLabel="İptal"
+        {/* Icon + colour */}
+        <Paper>
+          <View style={styles.groupHeader}>
+            <Caption style={styles.groupCaption}>İkon</Caption>
+            {visibleIconCount < ICON_OPTIONS.length ? (
+              <TextAction
+                label="Tümünü Gör"
+                accessibilityLabel="Tüm ikonları gör"
+                onPress={() =>
+                  setVisibleIconCount((prev) => Math.min(prev + LOAD_MORE_STEP, ICON_OPTIONS.length))
+                }
+              />
+            ) : null}
+          </View>
+          <View style={styles.choiceRow}>
+            {visibleIconIndexes.map((index) => {
+              const item = ICON_OPTIONS[index];
+              const selected = index === iconIndex;
+              return (
+                <BounceTouchable
+                  key={`${item.label}-${item.icon}`}
+                  style={[styles.choiceTile, selected && styles.choiceTileActive]}
+                  onPress={() => setIconIndex(index)}
+                  accessibilityLabel={`${item.label} ikonu`}
+                  accessibilityState={{ selected }}
                 >
-                  <Text style={styles.modalActionText}>İptal</Text>
-                </TouchableOpacity>
-                <Text style={styles.modalTitle}>
-                  {activePickerMode === "date" ? "Tarih Seç" : "Saat Seç"}
-                </Text>
-                <TouchableOpacity
-                  style={[styles.modalHeaderAction, styles.modalHeaderActionEnd]}
-                  onPress={closePicker}
-                  accessibilityRole="button"
-                  accessibilityLabel="Tamam"
+                  {renderIcon(item.icon, selected ? "#FFFFFF" : frame.inkSoft, 20)}
+                </BounceTouchable>
+              );
+            })}
+          </View>
+
+          <View style={[styles.groupHeader, styles.groupHeaderSpaced]}>
+            <Caption style={styles.groupCaption}>Renk</Caption>
+            {visibleColorCount < COLOR_OPTIONS.length ? (
+              <TextAction
+                label="Tümünü Gör"
+                accessibilityLabel="Tüm renkleri gör"
+                onPress={() =>
+                  setVisibleColorCount((prev) => Math.min(prev + LOAD_MORE_STEP, COLOR_OPTIONS.length))
+                }
+              />
+            ) : null}
+          </View>
+          <View style={styles.choiceRow}>
+            {visibleColors.map((item) => {
+              const selected = color === item;
+              return (
+                <BounceTouchable
+                  key={item}
+                  style={[styles.choiceTile, selected && styles.colorTileActive]}
+                  onPress={() => setColor(item)}
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={item === "rainbow" ? "Özel renk" : `Renk ${item}`}
                 >
-                  <Text style={styles.modalActionText}>Tamam</Text>
-                </TouchableOpacity>
+                  {item === "rainbow" ? (
+                    <LinearGradient
+                      colors={["#ff7a7a", "#ffd48c", "#8ecfb0", "#88b6f0", "#d4a9e5"]}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={styles.colorDot}
+                    />
+                  ) : (
+                    <View style={[styles.colorDot, { backgroundColor: item }]} />
+                  )}
+                </BounceTouchable>
+              );
+            })}
+          </View>
+        </Paper>
+
+        {/* Schedule */}
+        <Paper>
+          <Caption>Tekrar</Caption>
+          <View
+            style={repeatDisabled ? styles.disabled : null}
+            pointerEvents={repeatDisabled ? "none" : "auto"}
+            accessibilityState={{ disabled: repeatDisabled }}
+            importantForAccessibility={repeatDisabled ? "no-hide-descendants" : "auto"}
+            accessibilityElementsHidden={repeatDisabled}
+          >
+            <SegmentedControl
+              segments={REPEAT_OPTIONS}
+              activeKey={repeat}
+              onSelect={(key) => setRepeat(key as RepeatOption)}
+            />
+          </View>
+          {repeatDisabled ? (
+            <Text style={styles.helperText}>
+              Tek seferlik görevlerde tekrar otomatik olarak kapalıdır.
+            </Text>
+          ) : null}
+
+          <Caption style={styles.spacedCaption}>Tarih ve Saat</Caption>
+          <View style={styles.dateTimeRow}>
+            <Pressable
+              style={styles.flex}
+              onPress={() => openPicker("date")}
+              accessibilityRole="button"
+              accessibilityLabel={`Tarih seç, ${reminderDateLabel}`}
+            >
+              <View style={styles.dateTimeField}>
+                <View style={styles.dateTimeIcon}>
+                  <CalendarBlank size={16} color={frame.inkSoft} />
+                </View>
+                <View style={styles.flex}>
+                  <Text style={styles.dateTimeLabel}>Tarih</Text>
+                  <Text style={styles.dateTimeValue} numberOfLines={1}>
+                    {reminderDateLabel}
+                  </Text>
+                </View>
               </View>
+            </Pressable>
+            <Pressable
+              style={styles.timeField}
+              onPress={() => openPicker("time")}
+              accessibilityRole="button"
+              accessibilityLabel={`Saat seç, ${reminderTimeLabel}`}
+            >
+              <View style={styles.dateTimeField}>
+                <View style={styles.dateTimeIcon}>
+                  <Clock size={16} color={frame.inkSoft} />
+                </View>
+                <View style={styles.flex}>
+                  <Text style={styles.dateTimeLabel}>Saat</Text>
+                  <Text style={styles.dateTimeValue}>{reminderTimeLabel}</Text>
+                </View>
+              </View>
+            </Pressable>
+          </View>
+
+          <Inset style={styles.reminderInset}>
+            <Row
+              icon={Bell}
+              label="Hatırlatma"
+              detail={
+                reminderEnabled
+                  ? "Seçilen saate göre bildirim gönderilir."
+                  : "Hatırlatma şu an kapalı."
+              }
+              last
+              trailing={
+                <Switch
+                  value={reminderEnabled}
+                  onValueChange={setReminderEnabled}
+                  trackColor={{ false: frame.inset, true: "#191A1C" }}
+                  thumbColor="#FFFFFF"
+                  ios_backgroundColor={frame.inset}
+                  accessibilityLabel="Hatırlatma anahtarı"
+                />
+              }
+            />
+          </Inset>
+        </Paper>
+      </FrameScreen>
+
+      {/* Pinned save action, rides above the keyboard */}
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 14) }]}>
+        <PillButton label="Kaydet" onPress={handleSave} disabled={!canSubmit} style={styles.saveButton} />
+      </View>
+
+      {Platform.OS === "android" && isPickerVisible ? (
+        <DateTimePicker
+          value={reminderDate}
+          mode={activePickerMode}
+          display="default"
+          is24Hour
+          onChange={handlePickerChange}
+        />
+      ) : null}
+
+      <Modal
+        visible={Platform.OS === "ios" && isPickerVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={closePicker}
+      >
+        <View style={styles.modalRoot}>
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={closePicker}
+            accessibilityRole="button"
+            accessibilityLabel="Kapat"
+          />
+          <View style={[styles.modalCard, { paddingBottom: Math.max(insets.bottom, 18) }]}>
+            <View style={styles.modalHeader}>
+              <Pressable
+                onPress={closePicker}
+                accessibilityRole="button"
+                accessibilityLabel="İptal"
+                hitSlop={8}
+              >
+                <View style={styles.modalAction}>
+                  <Text style={styles.modalActionText}>İptal</Text>
+                </View>
+              </Pressable>
+              <Text style={styles.modalTitle} accessibilityRole="header">
+                {activePickerMode === "date" ? "Tarih Seç" : "Saat Seç"}
+              </Text>
+              <Pressable
+                onPress={closePicker}
+                accessibilityRole="button"
+                accessibilityLabel="Tamam"
+                hitSlop={8}
+              >
+                <View style={[styles.modalAction, styles.modalActionPrimary]}>
+                  <Text style={[styles.modalActionText, styles.modalActionTextPrimary]}>Tamam</Text>
+                </View>
+              </Pressable>
+            </View>
+            <View style={styles.pickerWell}>
               <DateTimePicker
                 value={reminderDate}
                 mode={activePickerMode}
                 display="spinner"
                 onChange={handlePickerChange}
                 is24Hour
+                themeVariant="light"
+                textColor={frame.ink}
                 style={styles.iosPicker}
               />
             </View>
           </View>
-        </Modal>
-      </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: {
-    flex: 1,
-    backgroundColor: LAYER.bg,
-  },
-  scrollContent: {
-    paddingHorizontal: 14,
-  },
-  heroWrap: {
-    zIndex: 1,
-  },
 
-  /* ── Preview shell ── */
-  previewShell: {
-    borderRadius: 32,
-    backgroundColor: LAYER.inset,
-    borderWidth: 1,
-    borderColor: LAYER.border,
-    padding: spacing.xs,
-    ...CARD_SHADOW,
-  },
-  previewMainCard: {
-    borderRadius: 26,
-    backgroundColor: LAYER.card,
-    borderWidth: 1,
-    borderColor: LAYER.border,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-    paddingHorizontal: spacing.lg,
-    alignItems: "center",
-    gap: spacing.xs,
-  },
-  previewMetaCard: {
-    marginTop: spacing.xs,
-    borderRadius: 20,
-    backgroundColor: LAYER.inset,
-    borderWidth: 1,
-    borderColor: LAYER.border,
-    paddingVertical: 10,
-    paddingHorizontal: spacing.md,
+  /* ── Preview ── */
+  previewPaper: {
+    paddingTop: 14,
+    paddingBottom: 22,
     alignItems: "center",
   },
-  previewBadge: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
+  previewStage: {
+    width: "100%",
     alignItems: "center",
-    gap: 4,
-    borderRadius: radius.pill,
-    backgroundColor: LAYER.inset,
-    paddingHorizontal: 13,
-    paddingVertical: 6,
-  },
-  previewBadgeText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#111111",
-    letterSpacing: 0.2,
+    paddingTop: 30,
+    paddingBottom: 6,
   },
   previewIconWrap: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
+    width: 76,
+    height: 76,
+    borderRadius: 26,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 2,
     borderWidth: 1,
-    borderColor: LAYER.border,
+    borderColor: frame.line,
   },
+  previewChip: {
+    position: "absolute",
+    top: 0,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderRadius: 13,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
+    backgroundColor: "#101216",
+  },
+  previewChipText: { color: "#F6F6F4", fontSize: 12, fontWeight: "600" },
   previewTitle: {
-    marginTop: spacing.xs,
-    fontSize: 25,
-    lineHeight: 29,
-    fontWeight: "700",
-    color: "#111111",
-    letterSpacing: -0.45,
+    marginTop: 12,
+    fontSize: 22,
+    letterSpacing: -0.65,
+    fontWeight: "600",
+    color: frame.ink,
+    textAlign: "center",
+    paddingHorizontal: 12,
   },
   previewMeta: {
+    marginTop: 3,
     fontSize: 14,
-    fontWeight: "600",
-    color: "rgba(17, 17, 17, 0.5)",
-  },
-  previewHelper: {
-    fontSize: 12,
-    color: "rgba(17, 17, 17, 0.45)",
-  },
-
-  /* ── Bottom sheet ── */
-  sheetWrap: {
-    marginTop: spacing.md,
-    zIndex: 1,
-  },
-  mainSheet: {
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
-    backgroundColor: LAYER.card,
-    borderWidth: 1,
-    borderColor: LAYER.border,
-    paddingTop: 12,
-    paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.xl,
-    ...CARD_SHADOW,
-  },
-  dragHandle: {
-    alignSelf: "center",
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "#DDDBD7",
-    marginBottom: 10,
-  },
-  sideSpacer: {
-    width: 36,
-  },
-  screenTitle: {
-    fontSize: 29,
-    lineHeight: 33,
-    fontWeight: "700",
-    color: "#111111",
-    letterSpacing: -0.5,
+    color: frame.muted,
     textAlign: "center",
-    maxWidth: "74%",
   },
 
-  /* ── Segment control ── */
-  segmentWrap: {
-    flexDirection: "row",
-    borderRadius: 16,
-    backgroundColor: LAYER.inset,
-    borderWidth: 1,
-    borderColor: LAYER.border,
-    padding: 3,
-    marginBottom: spacing.sm,
-  },
-  segment: {
-    flex: 1,
-    borderRadius: 13,
-    paddingVertical: 9,
-    alignItems: "center",
-  },
-  segmentActive: {
-    backgroundColor: "#111111",
-    ...CARD_SHADOW,
-    shadowRadius: 8,
-  },
-  segmentText: {
+  /* ── Fields ── */
+  fieldLabel: {
     fontSize: 13,
     fontWeight: "600",
-    color: "rgba(17, 17, 17, 0.5)",
+    color: frame.muted,
+    marginTop: 16,
+    marginBottom: 8,
+    marginLeft: 4,
   },
-  segmentTextActive: {
-    color: "#FFFFFF",
-  },
-
-  /* ── Section cards ── */
-  sectionGroup: {
-    borderRadius: radius.md,
+  nameInput: {
+    minHeight: 54,
+    borderRadius: 20,
+    backgroundColor: frame.paperRaised,
     borderWidth: 1,
-    borderColor: LAYER.border,
-    backgroundColor: LAYER.card,
-    padding: spacing.md,
-    marginTop: spacing.md,
-    ...CARD_SHADOW,
+    borderColor: frame.line,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 16,
+    color: frame.ink,
   },
-  sectionHeaderRow: {
+  groupHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: spacing.xs,
+    marginBottom: 8,
+    minHeight: 24,
   },
-  sectionLabel: {
-    fontSize: 15,
-    lineHeight: 19,
-    fontWeight: "700",
-    color: "#111111",
-    letterSpacing: -0.1,
-  },
-  inlineLabel: {
-    marginTop: spacing.sm,
+  groupHeaderSpaced: { marginTop: 16 },
+  groupCaption: { marginBottom: 0 },
+  spacedCaption: { marginTop: 18 },
+  textAction: { paddingHorizontal: 4, minHeight: 24, justifyContent: "center" },
+  textActionLabel: { fontSize: 13, fontWeight: "600", color: frame.muted },
+  helperText: {
+    marginTop: 8,
+    marginLeft: 4,
     fontSize: 13,
-    fontWeight: "600",
-    color: "rgba(17, 17, 17, 0.5)",
+    color: frame.muted,
   },
+  disabled: { opacity: 0.45 },
 
-  /* ── Input ── */
-  nameInput: {
-    borderRadius: radius.sm,
-    backgroundColor: LAYER.inset,
-    borderWidth: 1,
-    borderColor: LAYER.border,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: "#111111",
-    marginTop: spacing.xs,
-    ...SELECTABLE_SHADOW,
-  },
-  viewAll: {
-    fontSize: 13,
-    color: "rgba(17, 17, 17, 0.5)",
-    fontWeight: "600",
-  },
-  colorHeaderRow: {
-    marginTop: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-
-  /* ── Icon chips ── */
-  iconRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.xs,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  iconChip: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    backgroundColor: LAYER.inset,
-    borderWidth: 1,
-    borderColor: LAYER.border,
-    alignItems: "center",
-    justifyContent: "center",
-    ...SELECTABLE_SHADOW,
-  },
-  iconChipActive: {
-    backgroundColor: LAYER.selectedFill,
-    borderColor: LAYER.borderSelected,
-  },
-
-  /* ── Color chips ── */
-  colorRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 9,
-    marginTop: 2,
-  },
-  colorChipWrap: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    backgroundColor: LAYER.inset,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: LAYER.border,
-    ...SELECTABLE_SHADOW,
-  },
-  colorChipWrapActive: {
-    backgroundColor: LAYER.selectedFill,
-    borderColor: LAYER.borderSelected,
-  },
-  colorChip: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-  },
-
-  /* ── Repeat ── */
-  repeatSelectorWrap: {
+  /* ── Icon / colour tiles ── */
+  choiceRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    padding: 6,
-    borderRadius: radius.sm,
-    backgroundColor: LAYER.inset,
-    borderWidth: 1,
-    borderColor: LAYER.border,
   },
-  repeatOptionTile: {
-    minWidth: "47%",
-    flexGrow: 1,
-    borderRadius: radius.pill,
-    backgroundColor: LAYER.card,
+  choiceTile: {
+    width: 52,
+    height: 52,
+    borderRadius: 18,
+    backgroundColor: frame.paperRaised,
     borderWidth: 1,
-    borderColor: LAYER.border,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    borderColor: frame.line,
     alignItems: "center",
     justifyContent: "center",
-    ...CARD_SHADOW,
-    shadowRadius: 10,
   },
-  repeatOptionTileActive: {
-    backgroundColor: "#111111",
-    borderColor: "#111111",
+  choiceTileActive: {
+    backgroundColor: "#191A1C",
+    borderColor: "#191A1C",
   },
-  repeatOptionText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "rgba(17, 17, 17, 0.5)",
+  colorTileActive: {
+    borderWidth: 2,
+    borderColor: "#191A1C",
   },
-  repeatOptionTextActive: {
-    color: "#FFFFFF",
-  },
-  repeatRowDisabled: {
-    opacity: 0.5,
+  colorDot: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
   },
 
-  /* ── Date / Time ── */
-  dateTimeActionsRow: {
+  /* ── Date / time ── */
+  dateTimeRow: {
     flexDirection: "row",
-    gap: spacing.xs,
+    gap: 8,
   },
-  dateTimeButton: {
-    flex: 1,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: LAYER.border,
-    backgroundColor: LAYER.card,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    ...CARD_SHADOW,
-    shadowRadius: 10,
-  },
-  dateTimeLabel: {
-    fontSize: 12,
-    color: "rgba(17, 17, 17, 0.5)",
-    fontWeight: "600",
-  },
-  dateTimeValue: {
-    marginTop: 2,
-    fontSize: 14,
-    color: "#111111",
-    fontWeight: "700",
-  },
-
-  /* ── Reminder & helpers ── */
-  helperText: {
-    marginTop: 8,
-    fontSize: 12,
-    color: "rgba(17, 17, 17, 0.5)",
-  },
-  sectionDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: "rgba(0, 0, 0, 0.06)",
-    marginVertical: spacing.sm,
-  },
-  reminderRow: {
+  timeField: { width: "38%" },
+  dateTimeField: {
+    minHeight: 58,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
+    gap: 10,
+    borderRadius: 20,
+    backgroundColor: frame.paperRaised,
+    borderWidth: 1,
+    borderColor: frame.line,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
+  dateTimeIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: frame.insetSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dateTimeLabel: { fontSize: 12, fontWeight: "600", color: frame.muted },
+  dateTimeValue: {
+    marginTop: 1,
+    fontSize: 15,
+    fontWeight: "600",
+    color: frame.ink,
+    fontVariant: ["tabular-nums"],
+  },
+  reminderInset: { marginTop: 10 },
 
   /* ── Bottom bar ── */
-  bottomArea: {
-    position: "absolute",
-    left: 14,
-    right: 14,
-    bottom: 0,
-    paddingTop: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    backgroundColor: LAYER.card,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: LAYER.border,
-    shadowColor: "rgba(0, 0, 0, 0.08)",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 1,
-    shadowRadius: 16,
-    elevation: 12,
+  bottomBar: {
+    backgroundColor: frame.canvas,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: frame.lineOnCanvas,
   },
-  saveButton: {
-    borderRadius: radius.pill,
-    backgroundColor: "#111111",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 16,
-  },
-  saveButtonDisabled: {
-    backgroundColor: "rgba(17, 17, 17, 0.15)",
-  },
-  saveButtonText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "700",
-  },
+  saveButton: { minHeight: 54 },
 
-  /* ── Modal ── */
+  /* ── iOS picker sheet ── */
   modalRoot: {
     flex: 1,
     justifyContent: "flex-end",
   },
   modalBackdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0, 0, 0, 0.25)",
+    backgroundColor: "rgba(13, 15, 19, 0.55)",
   },
   modalCard: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    backgroundColor: LAYER.card,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: Math.max(spacing.lg, spacing.md),
-    borderWidth: 1,
-    borderColor: LAYER.border,
-    width: "100%",
-    alignSelf: "center",
-    ...CARD_SHADOW,
+    marginHorizontal: 6,
+    marginBottom: 6,
+    borderRadius: frame.radiusPaper,
+    backgroundColor: frame.paper,
+    paddingHorizontal: 14,
+    paddingTop: 14,
   },
   modalHeader: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: spacing.xs,
+    justifyContent: "space-between",
+    marginBottom: 10,
   },
-  modalHeaderAction: {
-    width: 72,
+  modalAction: {
+    minHeight: 44,
+    minWidth: 76,
+    paddingHorizontal: 16,
+    borderRadius: frame.radiusPill,
+    backgroundColor: frame.inset,
+    alignItems: "center",
     justifyContent: "center",
   },
-  modalHeaderActionEnd: {
-    alignItems: "flex-end",
-  },
+  modalActionPrimary: { backgroundColor: "#191A1C" },
   modalActionText: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#111111",
+    color: frame.ink,
   },
+  modalActionTextPrimary: { color: "#FFFFFF", fontWeight: "700" },
   modalTitle: {
     flex: 1,
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#111111",
+    fontSize: 17,
+    fontWeight: "600",
+    letterSpacing: -0.3,
+    color: frame.ink,
     textAlign: "center",
   },
+  pickerWell: {
+    borderRadius: frame.radiusInner,
+    backgroundColor: frame.paperRaised,
+    borderWidth: 1,
+    borderColor: frame.line,
+    overflow: "hidden",
+  },
   iosPicker: {
-    marginTop: -2,
     width: "100%",
     alignSelf: "center",
   },

@@ -13,7 +13,7 @@ function MapAndTabBar(props: BottomTabBarProps) {
 
   return (
     <>
-      {(route === "home" || route === "explore") && (
+      {route === "explore" && (
         <View
           pointerEvents="box-none"
           onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
@@ -48,6 +48,7 @@ export default function TabsLayout() {
           name="home"
           options={{ title: "Ana Sayfa", animation: "fade" }}
         />
+        <Tabs.Screen name="messages" options={{ title: "Mesajlar" }} />
         <Tabs.Screen
           name="explore"
           options={{
@@ -56,7 +57,6 @@ export default function TabsLayout() {
             sceneStyle: { backgroundColor: "transparent" },
           }}
         />
-        <Tabs.Screen name="calendar" options={{ title: "Takvim" }} />
         <Tabs.Screen name="profile" options={{ title: "Profil" }} />
       </Tabs>
     </HomeMapScroll.Provider>

@@ -1,11 +1,17 @@
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { useSessionStore } from "@state/useSessionStore";
 import { avatarFromPhoto } from "@/src/pixel/avatar";
 import { defaultAvatar, renderScene } from "@/src/pixel/scene";
+import { frame, Paper, PillButton } from "@/src/ui/frame";
+import {
+  CanvasHeading,
+  CanvasLink,
+  OnboardingScreen,
+  ProgressDots,
+} from "@/src/components/OnboardingFrame";
 
 export default function PhotoScreen() {
   const { from } = useLocalSearchParams<{ from?: string }>();
@@ -44,88 +50,84 @@ export default function PhotoScreen() {
     router.replace("/(onboarding)/feature-one");
   }
   return (
-    <SafeAreaView style={s.screen}>
-      <View style={s.content}>
-        <Text accessibilityRole="header" style={s.title}>
-          Karede sen ol.
-        </Text>
-        <Text style={s.body}>
-          Yüzünün ortada olduğu bir fotoğraf seç. Portre ve kıyafet renklerinle
-          piksel karakterin bu cihazda hazırlanır.
-        </Text>
+    <OnboardingScreen
+      centered
+      // Character creation is part of the first intro step ("Karakterimi oluştur").
+      top={from === "profile" ? undefined : <ProgressDots count={3} index={0} />}
+      footer={
+        <>
+          <PillButton
+            tone="light"
+            label={
+              busy
+                ? "Karakter hazırlanıyor…"
+                : avatar
+                  ? "Fotoğrafı değiştir"
+                  : "Fotoğraf seç"
+            }
+            disabled={busy}
+            onPress={choose}
+          />
+          <CanvasLink
+            label={avatar ? "Bu karakterle devam et" : "Örnek karakterle devam et"}
+            disabled={busy}
+            onPress={next}
+          />
+          {avatar && from === "profile" && (
+            <CanvasLink
+              label="Kişisel karakteri kaldır"
+              onPress={() => setAvatar(null)}
+            />
+          )}
+        </>
+      }
+    >
+      <CanvasHeading
+        title="Karede sen ol."
+        body="Yüzünün ortada olduğu bir fotoğraf seç. Portre ve kıyafet renklerinle piksel karakterin bu cihazda hazırlanır."
+      />
+      <Paper style={s.card}>
         <Image
           style={s.image}
           source={{ uri: image }}
           accessibilityLabel="Piksel karakter önizlemesi"
         />
+        <Text style={s.caption}>
+          {avatar ? "Senin piksel karakterin" : "Örnek piksel karakter"}
+        </Text>
         {error ? (
-          <Text accessibilityRole="alert" style={s.body}>
+          <Text accessibilityRole="alert" style={s.error}>
             {error}
           </Text>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          style={s.primary}
-          disabled={busy}
-          onPress={choose}
-        >
-          <Text style={s.light}>
-            {busy
-              ? "Karakter hazırlanıyor…"
-              : avatar
-                ? "Fotoğrafı değiştir"
-                : "Fotoğraf seç"}
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          disabled={busy}
-          onPress={next}
-          style={s.alt}
-        >
-          <Text style={s.link}>
-            {avatar ? "Bu karakterle devam et" : "Örnek karakterle devam et"}
-          </Text>
-        </Pressable>
-        {avatar && from === "profile" && (
-          <Pressable
-            accessibilityRole="button"
-            style={s.alt}
-            onPress={() => setAvatar(null)}
-          >
-            <Text style={s.link}>Kişisel karakteri kaldır</Text>
-          </Pressable>
-        )}
-      </View>
-    </SafeAreaView>
+      </Paper>
+    </OnboardingScreen>
   );
 }
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "white" },
-  content: {
-    flex: 1,
+  card: { padding: 6, paddingBottom: 14 },
+  image: {
     width: "100%",
-    maxWidth: 500,
-    alignSelf: "center",
-    padding: 24,
-    justifyContent: "center",
-    gap: 18,
+    aspectRatio: 1.37,
+    borderRadius: 28,
+    backgroundColor: frame.inset,
   },
-  title: {
-    fontSize: 37,
-    fontWeight: "700",
-    letterSpacing: -1.5,
-    color: "#171720",
+  caption: {
+    marginTop: 12,
+    textAlign: "center",
+    fontSize: 15,
+    fontWeight: "600",
+    color: frame.ink,
   },
-  body: { fontSize: 16, lineHeight: 23, color: "#555666" },
-  image: { width: "100%", height: "30%", borderRadius: 18 },
-  primary: {
-    backgroundColor: "#242333",
-    padding: 16,
-    borderRadius: 18,
-    alignItems: "center",
+  error: {
+    marginTop: 10,
+    marginHorizontal: 12,
+    padding: 12,
+    borderRadius: 16,
+    backgroundColor: frame.dangerSoft,
+    color: frame.danger,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
   },
-  light: { fontWeight: "700", fontSize: 16, color: "white" },
-  alt: { minHeight: 44, alignItems: "center", justifyContent: "center" },
-  link: { fontSize: 15, fontWeight: "600", color: "#4F467E" },
 });

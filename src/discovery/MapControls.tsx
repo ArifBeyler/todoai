@@ -16,6 +16,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { kadikoyFrames, type SharedFrame } from "@/src/discovery/frames";
 import { useFriendRequest } from "@/src/discovery/useFriendRequest";
+import { TAB_BAR_HEIGHT } from "@/src/components/CustomTabBar";
 
 function PersonCard({
   frame,
@@ -138,7 +139,10 @@ export function MapControls({
         </View>
       </View>
       <View
-        style={[s.bottom, { bottom: Math.max(12, inset.bottom + 3) + 62 }]}
+        style={[
+          s.bottom,
+          { bottom: Math.max(12, inset.bottom + 3) + TAB_BAR_HEIGHT + 8 },
+        ]}
         pointerEvents="box-none"
       >
         {frame ? (

@@ -1,9 +1,18 @@
 import { router } from "expo-router";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Check, ShieldCheck, X } from "phosphor-react-native";
 import { useRevenueCat } from "@/src/hooks/useRevenueCat";
 import { useFTUEStore } from "@state/useFTUEStore";
-import { palette, radius, semantic, shadow, spacing } from "@/src/ui/tokens";
+import {
+  Caption,
+  FrameScreen,
+  IconButton,
+  Inset,
+  Paper,
+  PillButton,
+  frame,
+  frameText,
+} from "@/src/ui/frame";
 
 const TRIAL_FEATURES = [
   "Kişisel AI görsel üretimi",
@@ -52,315 +61,174 @@ export default function PaywallScreen() {
   };
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={{ paddingBottom: 42 }}
+    <FrameScreen
+      title="DayFrame Pro"
+      right={<IconButton icon={X} label="Kapat" onPress={handleDismiss} />}
     >
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.close}
-          onPress={handleDismiss}
-          accessibilityRole="button"
-          accessibilityLabel="Kapat"
-          hitSlop={12}
-        >
-          <X size={16} color={semantic.textOnDark} weight="bold" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>DayFrame Pro</Text>
-        <Text style={styles.headerSubtitle}>
-          7 gün ücretsiz dene, farkı hisset.
-        </Text>
-      </View>
+      <Text style={[frameText.onCanvas, styles.intro]}>7 gün ücretsiz dene, farkı hisset.</Text>
 
-      <View style={[styles.trialBanner, shadow.card]}>
-        <ShieldCheck size={24} color={semantic.success} weight="fill" />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.trialBannerTitle}>7 gün tamamen ücretsiz</Text>
-          <Text style={styles.trialBannerSub}>
-            Deneme süresi bitene kadar ücret alınmaz. İstediğin an iptal et.
-          </Text>
-        </View>
-      </View>
-
-      <View style={[styles.sectionCard, shadow.card]}>
-        {TRIAL_FEATURES.map((item) => (
-          <View key={item} style={styles.featureRow}>
-            <View style={styles.featureIcon}>
-              <Check
-                size={13}
-                color={semantic.textOnDark}
-                weight="bold"
-              />
-            </View>
-            <Text style={styles.featureText}>{item}</Text>
+      <Paper>
+        <View style={styles.trialBanner}>
+          <ShieldCheck size={26} color={frame.success} weight="fill" />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.trialTitle}>7 gün tamamen ücretsiz</Text>
+            <Text style={styles.trialSub}>
+              Deneme süresi bitene kadar ücret alınmaz. İstediğin an iptal et.
+            </Text>
           </View>
-        ))}
-      </View>
+        </View>
 
-      <View style={styles.planList}>
-        {plans.map((plan) => (
-          <TouchableOpacity
-            key={plan.id}
-            style={[
-              styles.planCard,
-              plan.popular && styles.planCardPopular,
-              shadow.card,
-            ]}
-            onPress={handleStartTrial}
-            activeOpacity={0.86}
+        <Inset style={styles.features}>
+          {TRIAL_FEATURES.map((item) => (
+            <View key={item} style={styles.featureRow}>
+              <View style={styles.featureIcon}>
+                <Check size={13} color="white" weight="bold" />
+              </View>
+              <Text style={styles.featureText}>{item}</Text>
+            </View>
+          ))}
+        </Inset>
+      </Paper>
+
+      <Paper title="Plan seç">
+        <View style={styles.planList}>
+          {plans.map((plan) => {
+            const dark = !!plan.popular;
+            return (
+              <Pressable
+                key={plan.id}
+                onPress={handleStartTrial}
+                accessibilityRole="button"
+                accessibilityLabel={`${plan.title} planını seç`}
+              >
+                {({ pressed }) => (
+                  <View
+                    style={[
+                      styles.planCard,
+                      dark && styles.planCardPopular,
+                      pressed && { opacity: 0.86 },
+                    ]}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.planTitle, dark && styles.onDarkMuted]}>
+                        {plan.title}
+                      </Text>
+                      <Text style={[styles.planPrice, dark && styles.onDark]}>{plan.price}</Text>
+                      <Text style={[styles.planSubtitle, dark && styles.onDarkMuted]}>
+                        {plan.subtitle}
+                      </Text>
+                    </View>
+                    {plan.popular ? (
+                      <View style={[styles.badge, styles.badgeLight]}>
+                        <Text style={[styles.badgeText, { color: frame.ink }]}>En Popüler</Text>
+                      </View>
+                    ) : null}
+                    {plan.save ? (
+                      <View style={[styles.badge, styles.badgeSuccess]}>
+                        <Text style={[styles.badgeText, { color: frame.success }]}>
+                          {plan.save}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={styles.actions}>
+          <PillButton label="7 Gün Ücretsiz Dene" onPress={handleStartTrial} />
+          <PillButton label="Şimdilik Ücretsiz Devam Et" tone="light" onPress={handleDismiss} />
+          <Pressable
+            onPress={restorePurchases}
             accessibilityRole="button"
-            accessibilityLabel={`${plan.title} planını seç`}
+            accessibilityLabel="Satın Alımları Geri Yükle"
           >
-            {plan.popular ? (
-              <View style={styles.popularBadge}>
-                <Text style={styles.popularBadgeText}>En Popüler</Text>
+            {({ pressed }) => (
+              <View style={[styles.restore, pressed && { opacity: 0.6 }]}>
+                <Text style={styles.restoreText}>Satın Alımları Geri Yükle</Text>
               </View>
-            ) : null}
-            {plan.save ? (
-              <View style={styles.saveBadge}>
-                <Text style={styles.saveBadgeText}>{plan.save}</Text>
-              </View>
-            ) : null}
-            <Text
-              style={[
-                styles.planTitle,
-                plan.popular && styles.planTitlePopular,
-              ]}
-            >
-              {plan.title}
-            </Text>
-            <Text
-              style={[
-                styles.planPrice,
-                plan.popular && styles.planPricePopular,
-              ]}
-            >
-              {plan.price}
-            </Text>
-            <Text style={styles.planSubtitle}>{plan.subtitle}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+            )}
+          </Pressable>
+        </View>
 
-      <View style={styles.footer}>
-        <TouchableOpacity
-          style={[styles.subscribeButton, shadow.soft]}
-          onPress={handleStartTrial}
-          accessibilityRole="button"
-          accessibilityLabel="7 gün ücretsiz deneyi başlat"
-        >
-          <Text style={styles.subscribeButtonText}>
-            7 Gün Ücretsiz Dene
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.freeButton}
-          onPress={handleDismiss}
-          accessibilityRole="button"
-          accessibilityLabel="Ücretsiz devam et"
-        >
-          <Text style={styles.freeButtonText}>
-            Şimdilik Ücretsiz Devam Et
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.restoreButton}
-          onPress={restorePurchases}
-          accessibilityRole="button"
-        >
-          <Text style={styles.restoreButtonText}>
-            Satın Alımları Geri Yükle
-          </Text>
-        </TouchableOpacity>
-
-        <Text style={styles.legal}>
-          Abonelik otomatik yenilenir. 7 günlük deneme süresi boyunca ücret
-          alınmaz. Dilediğiniz zaman iptal edebilirsiniz.
-        </Text>
-      </View>
-    </ScrollView>
+        <Caption style={styles.legal}>
+          Abonelik otomatik yenilenir. 7 günlük deneme süresi boyunca ücret alınmaz. Dilediğiniz
+          zaman iptal edebilirsiniz.
+        </Caption>
+      </Paper>
+    </FrameScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: semantic.appBackground },
-  header: {
-    backgroundColor: palette.steelTeal,
-    paddingHorizontal: spacing.xl,
-    paddingTop: 66,
-    paddingBottom: 34,
-    borderBottomLeftRadius: radius.xl,
-    borderBottomRightRadius: radius.xl,
-  },
-  close: {
-    position: "absolute",
-    right: spacing.md,
-    top: spacing.md + 40,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.22)",
-  },
-  headerTitle: {
-    fontSize: 34,
-    lineHeight: 36,
-    fontWeight: "700",
-    color: semantic.textOnDark,
-  },
-  headerSubtitle: {
-    marginTop: spacing.xs,
-    fontSize: 15,
-    color: "rgba(255,247,239,0.88)",
-  },
+  intro: { marginHorizontal: 16, marginTop: -6, marginBottom: 14 },
   trialBanner: {
-    marginTop: spacing.md,
-    marginHorizontal: spacing.xl,
-    borderRadius: radius.lg,
-    backgroundColor: "#E8F5EC",
-    padding: spacing.md,
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
+    gap: 12,
+    borderRadius: frame.radiusInner,
+    backgroundColor: frame.successSoft,
+    padding: 14,
   },
-  trialBannerTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: semantic.textPrimary,
-  },
-  trialBannerSub: {
-    marginTop: 2,
-    fontSize: 13,
-    color: semantic.textSecondary,
-    lineHeight: 18,
-  },
-  sectionCard: {
-    marginTop: spacing.md,
-    marginHorizontal: spacing.xl,
-    borderRadius: radius.lg,
-    backgroundColor: semantic.screenSurface,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  featureRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  trialTitle: { fontSize: 16, fontWeight: "600", color: frame.ink },
+  trialSub: { marginTop: 2, fontSize: 14, lineHeight: 19, color: frame.inkSoft },
+  features: { marginTop: 10, paddingVertical: 14, gap: 12 },
+  featureRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   featureIcon: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: semantic.heroStart,
+    backgroundColor: "#191A1C",
     alignItems: "center",
     justifyContent: "center",
   },
-  featureText: {
-    fontSize: 15,
-    color: semantic.textPrimary,
-    fontWeight: "500",
-  },
-  planList: {
-    marginTop: spacing.lg,
-    marginHorizontal: spacing.xl,
-    gap: spacing.sm,
-  },
+  featureText: { flex: 1, fontSize: 15, color: frame.ink, fontWeight: "500" },
+  planList: { gap: 8 },
   planCard: {
-    borderRadius: radius.lg,
-    backgroundColor: semantic.screenSurface,
-    padding: spacing.md,
+    minHeight: 84,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    borderRadius: frame.radiusInner,
+    backgroundColor: frame.paperRaised,
     borderWidth: 1,
-    borderColor: semantic.border,
+    borderColor: frame.line,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
-  planCardPopular: {
-    borderColor: semantic.heroStart,
-    backgroundColor: "#EAEAEA",
-  },
-  popularBadge: {
-    position: "absolute",
-    right: 0,
-    top: 0,
-    backgroundColor: semantic.heroStart,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderTopRightRadius: radius.lg,
-    borderBottomLeftRadius: radius.sm,
-  },
-  popularBadgeText: {
-    color: semantic.textOnDark,
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  saveBadge: {
-    position: "absolute",
-    top: 10,
-    right: 12,
-    borderRadius: radius.pill,
-    backgroundColor: semantic.success,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  saveBadgeText: {
-    color: semantic.textOnDark,
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  planTitle: {
-    fontSize: 16,
-    color: semantic.textSecondary,
-    fontWeight: "700",
-  },
-  planTitlePopular: { color: semantic.heroStart },
+  planCardPopular: { backgroundColor: "#191A1C", borderColor: "#191A1C" },
+  planTitle: { fontSize: 14, fontWeight: "600", color: frame.muted },
   planPrice: {
-    marginTop: 4,
-    fontSize: 24,
-    fontWeight: "700",
-    color: semantic.textPrimary,
-  },
-  planPricePopular: { color: semantic.heroStart },
-  planSubtitle: {
     marginTop: 2,
-    fontSize: 12,
-    color: semantic.textSecondary,
-  },
-  footer: {
-    marginTop: spacing.lg,
-    marginHorizontal: spacing.xl,
-    gap: spacing.sm,
-  },
-  subscribeButton: {
-    borderRadius: radius.lg,
-    backgroundColor: semantic.heroStart,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 17,
-  },
-  subscribeButtonText: {
-    color: semantic.textOnDark,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  freeButton: {
-    alignItems: "center",
-    paddingVertical: 12,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: semantic.border,
-  },
-  freeButtonText: {
-    color: semantic.textSecondary,
-    fontSize: 15,
+    fontSize: 24,
     fontWeight: "600",
+    letterSpacing: -0.6,
+    color: frame.ink,
+    fontVariant: ["tabular-nums"],
   },
-  restoreButton: { alignItems: "center", paddingVertical: 6 },
-  restoreButtonText: {
-    color: semantic.textSecondary,
-    fontSize: 14,
-    fontWeight: "600",
+  planSubtitle: { marginTop: 1, fontSize: 13, color: frame.muted },
+  onDark: { color: "white" },
+  onDarkMuted: { color: frame.onCanvasMuted },
+  badge: {
+    alignSelf: "flex-start",
+    borderRadius: frame.radiusPill,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
+  badgeLight: { backgroundColor: frame.paper },
+  badgeSuccess: { backgroundColor: frame.successSoft },
+  badgeText: { fontSize: 12, fontWeight: "700" },
+  actions: { marginTop: 16, gap: 8 },
+  restore: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  restoreText: { fontSize: 14, fontWeight: "600", color: frame.inkSoft },
   legal: {
-    fontSize: 12,
-    color: semantic.textSecondary,
+    marginTop: 6,
+    marginLeft: 0,
     textAlign: "center",
-    lineHeight: 18,
+    fontWeight: "400",
+    fontSize: 12,
+    lineHeight: 17,
   },
 });

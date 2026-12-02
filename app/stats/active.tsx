@@ -1,16 +1,17 @@
 import { router } from "expo-router";
 import { CaretRight, CircleIcon } from "phosphor-react-native";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useTodoStore } from "@state/useTodoStore";
 import { calculateMockProductivityInsights } from "@/src/utils/productivityScore";
 import {
-  StatsHeader,
-  STATS_CARD_SHADOW,
-  STATS_LAYER,
-  STATS_RAISED_ITEM_SHADOW,
-} from "@/src/components/StatsHeader";
-import { radius, spacing } from "@/src/ui/tokens";
+  EmptyNote,
+  FrameScreen,
+  Inset,
+  Metric,
+  Paper,
+  frame,
+  frameText,
+} from "@/src/ui/frame";
 
 const getNearestLabel = (createdAt: string) => {
   const parsed = new Date(createdAt);
@@ -39,177 +40,122 @@ export default function ActiveStatsScreen() {
     return Math.abs(now - aTime) - Math.abs(now - bTime);
   });
   const insights = calculateMockProductivityInsights(todos);
+  const priorities = [
+    { key: "low", label: "Düşük", value: insights.activeByPriority.low },
+    { key: "medium", label: "Orta", value: insights.activeByPriority.medium },
+    { key: "high", label: "Yüksek", value: insights.activeByPriority.high },
+  ];
+  const priorityTotal = Math.max(1, priorities.reduce((sum, p) => sum + p.value, 0));
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.safeArea}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <StatsHeader
-          title="Aktif Görevler"
-          subtitle="En yakın zamanda eklediğin aktif todo’lar burada listelenir. Her satırdan detay ekranına gidebilirsin."
-        />
+    <FrameScreen title="Aktif Görevler" back>
+      <Text style={[frameText.onCanvas, styles.intro]}>
+        En yakın zamanda eklediğin aktif todo’lar burada listelenir. Her satırdan detay ekranına
+        gidebilirsin.
+      </Text>
 
+      <Paper>
         <View style={styles.metricsRow}>
-          <View style={styles.metricCard}>
-            <Text style={styles.metricValue}>{activeTodos.length}</Text>
-            <Text style={styles.metricLabel}>Toplam aktif</Text>
-          </View>
-          <View style={styles.metricCard}>
-            <Text style={styles.metricValue}>{insights.activeByPriority.high}</Text>
-            <Text style={styles.metricLabel}>Yüksek öncelik</Text>
-          </View>
+          <Metric value={activeTodos.length} label="Toplam aktif" />
+          <Metric value={insights.activeByPriority.high} label="Yüksek öncelik" />
         </View>
+      </Paper>
 
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Öncelik Dağılımı</Text>
-          <View style={styles.priorityGrid}>
-            <View style={styles.priorityTile}>
-              <Text style={styles.priorityValue}>{insights.activeByPriority.low}</Text>
-              <Text style={styles.priorityLabel}>Düşük</Text>
+      <Paper title="Öncelik dağılımı">
+        <View style={styles.bars}>
+          {priorities.map((p) => (
+            <View key={p.key} style={styles.barRow}>
+              <Text style={styles.barLabel}>{p.label}</Text>
+              <View style={styles.track}>
+                <View style={[styles.fill, { width: `${(p.value / priorityTotal) * 100}%` }]} />
+              </View>
+              <Text style={styles.barValue}>{p.value}</Text>
             </View>
-            <View style={styles.priorityTile}>
-              <Text style={styles.priorityValue}>{insights.activeByPriority.medium}</Text>
-              <Text style={styles.priorityLabel}>Orta</Text>
-            </View>
-            <View style={styles.priorityTile}>
-              <Text style={styles.priorityValue}>{insights.activeByPriority.high}</Text>
-              <Text style={styles.priorityLabel}>Yüksek</Text>
-            </View>
-          </View>
+          ))}
         </View>
+      </Paper>
 
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>En Yakındaki Todo’lar</Text>
-          {nearestTodos.length === 0 ? (
-            <Text style={styles.emptyText}>Aktif görev bulunmuyor.</Text>
-          ) : (
-            nearestTodos.map((todo) => (
-              <TouchableOpacity
+      <Paper title="En yakındaki todo’lar">
+        {nearestTodos.length === 0 ? (
+          <EmptyNote title="Aktif görev bulunmuyor." />
+        ) : (
+          <Inset>
+            {nearestTodos.map((todo, index) => (
+              <Pressable
                 key={todo.id}
-                style={styles.todoRow}
                 onPress={() => router.push(`/todo/${todo.id}`)}
-                activeOpacity={0.9}
                 accessibilityRole="button"
                 accessibilityLabel={`${todo.title} detayını aç`}
               >
-                <CircleIcon size={16} color="rgba(17,17,17,0.45)" />
-                <View style={styles.todoTextWrap}>
-                  <Text style={styles.todoTitle} numberOfLines={1}>
-                    {todo.title}
-                  </Text>
-                  <Text style={styles.todoSub}>
-                    {todo.priority === "high" ? "Yüksek" : todo.priority === "medium" ? "Orta" : "Düşük"} öncelik ·{" "}
-                    {getNearestLabel(todo.createdAt)}
-                  </Text>
-                </View>
-                <CaretRight size={14} color="rgba(17,17,17,0.45)" />
-              </TouchableOpacity>
-            ))
-          )}
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+                {({ pressed }) => (
+                  <View
+                    style={[
+                      styles.todoRow,
+                      index < nearestTodos.length - 1 && styles.todoRowLine,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <CircleIcon size={20} color={frame.faint} />
+                    <View style={styles.todoTextWrap}>
+                      <Text style={styles.todoTitle} numberOfLines={1}>
+                        {todo.title}
+                      </Text>
+                      <Text style={styles.todoSub}>
+                        {todo.priority === "high"
+                          ? "Yüksek"
+                          : todo.priority === "medium"
+                            ? "Orta"
+                            : "Düşük"}{" "}
+                        öncelik · {getNearestLabel(todo.createdAt)}
+                      </Text>
+                    </View>
+                    <CaretRight size={15} color={frame.faint} />
+                  </View>
+                )}
+              </Pressable>
+            ))}
+          </Inset>
+        )}
+      </Paper>
+    </FrameScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: STATS_LAYER.bg,
-  },
-  content: {
-    paddingHorizontal: spacing.xl,
-    paddingBottom: 120,
-    paddingTop: spacing.sm,
-    gap: spacing.sm,
-  },
-  metricsRow: {
-    flexDirection: "row",
-    gap: spacing.sm,
-  },
-  metricCard: {
-    flex: 1,
-    borderRadius: radius.md,
-    backgroundColor: STATS_LAYER.card,
-    borderWidth: 1,
-    borderColor: STATS_LAYER.border,
-    padding: spacing.md,
-    ...STATS_RAISED_ITEM_SHADOW,
-  },
-  metricValue: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: "#111111",
-  },
-  metricLabel: {
-    marginTop: 4,
-    fontSize: 12,
-    color: "rgba(17,17,17,0.55)",
-  },
-  sectionCard: {
-    borderRadius: radius.lg,
-    backgroundColor: STATS_LAYER.card,
-    borderWidth: 1,
-    borderColor: STATS_LAYER.border,
-    padding: spacing.md,
-    ...STATS_CARD_SHADOW,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#111111",
-    marginBottom: spacing.xs,
-  },
-  priorityGrid: {
-    flexDirection: "row",
-    gap: spacing.xs,
-  },
-  priorityTile: {
-    flex: 1,
-    borderRadius: radius.md,
-    backgroundColor: STATS_LAYER.inset,
-    borderWidth: 1,
-    borderColor: STATS_LAYER.border,
-    paddingVertical: spacing.sm,
-    alignItems: "center",
-  },
-  priorityValue: {
-    fontSize: 19,
-    fontWeight: "700",
-    color: "#111111",
-  },
-  priorityLabel: {
-    marginTop: 2,
-    fontSize: 12,
-    color: "rgba(17,17,17,0.55)",
-  },
-  emptyText: {
-    marginTop: spacing.xs,
-    color: "rgba(17,17,17,0.55)",
-    fontSize: 13,
-  },
-  todoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: STATS_LAYER.inset,
-    borderWidth: 1,
-    borderColor: STATS_LAYER.border,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  todoTextWrap: {
-    flex: 1,
-  },
-  todoTitle: {
-    fontSize: 14,
-    color: "#111111",
+  intro: { marginHorizontal: 16, marginBottom: 14, lineHeight: 21 },
+  metricsRow: { flexDirection: "row", gap: 8 },
+  bars: { gap: 12 },
+  barRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  barLabel: { width: 58, fontSize: 15, fontWeight: "600", color: frame.ink },
+  barValue: {
+    minWidth: 24,
+    textAlign: "right",
+    fontSize: 15,
     fontWeight: "600",
+    color: frame.ink,
+    fontVariant: ["tabular-nums"],
   },
-  todoSub: {
-    marginTop: 2,
-    fontSize: 12,
-    color: "rgba(17,17,17,0.5)",
+  track: {
+    flex: 1,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: frame.inset,
+    overflow: "hidden",
   },
+  fill: { height: "100%", borderRadius: 5, backgroundColor: frame.ink },
+  todoRow: {
+    minHeight: 58,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 10,
+  },
+  todoRowLine: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "rgba(0,0,0,0.12)",
+  },
+  pressed: { opacity: 0.6 },
+  todoTextWrap: { flex: 1 },
+  todoTitle: { fontSize: 15, fontWeight: "600", color: frame.ink },
+  todoSub: { marginTop: 2, fontSize: 13, color: frame.muted },
 });

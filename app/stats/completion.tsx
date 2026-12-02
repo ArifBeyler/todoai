@@ -1,31 +1,32 @@
 import { TrendDown, TrendUp } from "phosphor-react-native";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { StyleSheet, Text, View } from "react-native";
 import { useTodoStore } from "@state/useTodoStore";
 import { calculateMockProductivityInsights } from "@/src/utils/productivityScore";
 import {
-  StatsHeader,
-  STATS_CARD_SHADOW,
-  STATS_LAYER,
-  STATS_RAISED_ITEM_SHADOW,
-} from "@/src/components/StatsHeader";
-import { radius, spacing } from "@/src/ui/tokens";
+  EmptyNote,
+  FrameScreen,
+  Inset,
+  Metric,
+  Paper,
+  frame,
+  frameText,
+} from "@/src/ui/frame";
 
 const TrendChip = ({ delta }: { delta: number }) => {
   if (delta > 0) {
     return (
-      <View style={styles.trendChip}>
-        <TrendUp size={14} color="#2F8B68" weight="bold" />
-        <Text style={styles.trendText}>+{delta} haftalık ivme</Text>
+      <View style={[styles.trendChip, { backgroundColor: frame.successSoft }]}>
+        <TrendUp size={14} color={frame.success} weight="bold" />
+        <Text style={[styles.trendText, { color: frame.success }]}>+{delta} haftalık ivme</Text>
       </View>
     );
   }
 
   if (delta < 0) {
     return (
-      <View style={styles.trendChip}>
-        <TrendDown size={14} color="#B5493C" weight="bold" />
-        <Text style={styles.trendText}>{delta} haftalık ivme</Text>
+      <View style={[styles.trendChip, { backgroundColor: frame.dangerSoft }]}>
+        <TrendDown size={14} color={frame.danger} weight="bold" />
+        <Text style={[styles.trendText, { color: frame.danger }]}>{delta} haftalık ivme</Text>
       </View>
     );
   }
@@ -41,63 +42,58 @@ const TrendChip = ({ delta }: { delta: number }) => {
 export default function CompletionStatsScreen() {
   const todos = useTodoStore((state) => state.todos);
   const insights = calculateMockProductivityInsights(todos);
+  const maxCategory = Math.max(1, ...insights.completedByCategory.map((item) => item.completed));
+  const breakdown = [
+    { label: "Görev ekleme puanı", value: insights.pointBreakdown.addedPoints },
+    { label: "Tamamlama puanı", value: insights.pointBreakdown.completedPoints },
+    { label: "Tutarlılık bonusu", value: insights.pointBreakdown.consistencyBonus },
+  ];
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.safeArea}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <StatsHeader
-          title="Tamamlama Analizi"
-          subtitle="Skor mantığını, puan kırılımlarını ve haftalık performansını detaylı inceleyebilirsin."
-        />
+    <FrameScreen title="Tamamlama Analizi" back>
+      <Text style={[frameText.onCanvas, styles.intro]}>
+        Skor mantığını, puan kırılımlarını ve haftalık performansını detaylı inceleyebilirsin.
+      </Text>
 
-        <View style={styles.scoreCard}>
-          <Text style={styles.scoreLabel}>Productivity Skoru</Text>
-          <Text style={styles.scoreValue}>{insights.score}</Text>
-          <TrendChip delta={insights.scoreDeltaWeekly} />
-        </View>
+      <Paper>
+        <Text style={styles.scoreLabel}>Productivity Skoru</Text>
+        <Text
+          style={styles.scoreValue}
+          accessibilityLabel={`Productivity skoru ${insights.score}`}
+        >
+          {insights.score}
+        </Text>
+        <TrendChip delta={insights.scoreDeltaWeekly} />
 
         <View style={styles.metricsGrid}>
-          <View style={styles.metricTile}>
-            <Text style={styles.metricValue}>%{insights.completionRate}</Text>
-            <Text style={styles.metricLabel}>Tamamlama oranı</Text>
+          <View style={styles.metricsRow}>
+            <Metric value={`%${insights.completionRate}`} label="Tamamlama oranı" />
+            <Metric value={`${insights.streakDays} gün`} label="Streak" />
           </View>
-          <View style={styles.metricTile}>
-            <Text style={styles.metricValue}>{insights.streakDays} gün</Text>
-            <Text style={styles.metricLabel}>Streak</Text>
-          </View>
-          <View style={styles.metricTile}>
-            <Text style={styles.metricValue}>{insights.streakLevel}</Text>
-            <Text style={styles.metricLabel}>Seviye</Text>
-          </View>
-          <View style={styles.metricTile}>
-            <Text style={styles.metricValue}>%{insights.onTimeRate}</Text>
-            <Text style={styles.metricLabel}>Zamanında oran</Text>
+          <View style={styles.metricsRow}>
+            <Metric value={insights.streakLevel} label="Seviye" />
+            <Metric value={`%${insights.onTimeRate}`} label="Zamanında oran" />
           </View>
         </View>
+      </Paper>
 
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Puan Kırılımı</Text>
-          <View style={styles.breakdownRow}>
-            <Text style={styles.breakdownLabel}>Görev ekleme puanı</Text>
-            <Text style={styles.breakdownValue}>+{insights.pointBreakdown.addedPoints}</Text>
+      <Paper title="Puan kırılımı">
+        <Inset>
+          {breakdown.map((item) => (
+            <View key={item.label} style={[styles.line, styles.lineDivider]}>
+              <Text style={styles.lineLabel}>{item.label}</Text>
+              <Text style={styles.lineValue}>+{item.value}</Text>
+            </View>
+          ))}
+          <View style={styles.line}>
+            <Text style={styles.totalLabel}>Toplam etki</Text>
+            <Text style={styles.totalValue}>{insights.pointBreakdown.total}</Text>
           </View>
-          <View style={styles.breakdownRow}>
-            <Text style={styles.breakdownLabel}>Tamamlama puanı</Text>
-            <Text style={styles.breakdownValue}>+{insights.pointBreakdown.completedPoints}</Text>
-          </View>
-          <View style={styles.breakdownRow}>
-            <Text style={styles.breakdownLabel}>Tutarlılık bonusu</Text>
-            <Text style={styles.breakdownValue}>+{insights.pointBreakdown.consistencyBonus}</Text>
-          </View>
-          <View style={styles.breakdownDivider} />
-          <View style={styles.breakdownRow}>
-            <Text style={styles.breakdownTotalLabel}>Toplam etki</Text>
-            <Text style={styles.breakdownTotalValue}>{insights.pointBreakdown.total}</Text>
-          </View>
-        </View>
+        </Inset>
+      </Paper>
 
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Kategori Performansı</Text>
+      <Paper title="Kategori performansı">
+        {insights.topCategories.length > 0 ? (
           <View style={styles.chipsWrap}>
             {insights.topCategories.map((item) => (
               <View key={item.category} style={styles.chip}>
@@ -107,201 +103,147 @@ export default function CompletionStatsScreen() {
               </View>
             ))}
           </View>
+        ) : null}
 
-          <View style={styles.categoryList}>
-            {insights.completedByCategory.length === 0 ? (
-              <Text style={styles.emptyText}>Henüz kategori bazlı tamamlanan veri yok.</Text>
-            ) : (
-              insights.completedByCategory.map((item) => (
-                <View key={item.category} style={styles.breakdownRow}>
-                  <Text style={styles.breakdownLabel}>{item.category}</Text>
-                  <Text style={styles.breakdownValue}>{item.completed} görev</Text>
+        {insights.completedByCategory.length === 0 ? (
+          <EmptyNote title="Henüz kategori bazlı tamamlanan veri yok." />
+        ) : (
+          <View style={styles.bars}>
+            {insights.completedByCategory.map((item) => (
+              <View key={item.category} style={styles.barBlock}>
+                <View style={styles.barHead}>
+                  <Text style={styles.barLabel}>{item.category}</Text>
+                  <Text style={styles.barValue}>{item.completed} görev</Text>
                 </View>
-              ))
-            )}
+                <View style={styles.track}>
+                  <View
+                    style={[styles.fill, { width: `${(item.completed / maxCategory) * 100}%` }]}
+                  />
+                </View>
+              </View>
+            ))}
           </View>
-        </View>
+        )}
+      </Paper>
 
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Son 7 Günlük Akış</Text>
-          {insights.last7Days.map((day) => (
-            <View key={day.key} style={styles.breakdownRow}>
-              <Text style={styles.breakdownLabel}>{day.label}</Text>
-              <Text style={styles.breakdownValue}>
-                {day.completed}/{day.total} · {day.points} puan
-              </Text>
-            </View>
-          ))}
+      <Paper title="Son 7 günlük akış">
+        <View style={styles.bars}>
+          {insights.last7Days.map((day) => {
+            const ratio = day.total > 0 ? day.completed / day.total : 0;
+            return (
+              <View
+                key={day.key}
+                style={styles.dayRow}
+                accessible
+                accessibilityLabel={`${day.label}: ${day.completed}/${day.total} görev, ${day.points} puan`}
+              >
+                <Text style={styles.dayLabel} numberOfLines={1}>
+                  {day.label}
+                </Text>
+                <View style={[styles.track, { flex: 1 }]}>
+                  <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
+                </View>
+                <Text style={styles.dayValue}>
+                  {day.completed}/{day.total} · {day.points} puan
+                </Text>
+              </View>
+            );
+          })}
         </View>
+      </Paper>
 
-        <View style={[styles.sectionCard, styles.explanationCard]}>
-          <Text style={styles.sectionTitle}>Skor Neden Bu Seviyede?</Text>
-          <Text style={styles.explanationText}>{insights.explanation}</Text>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+      <Paper title="Skor neden bu seviyede?">
+        <Text style={frameText.body}>{insights.explanation}</Text>
+      </Paper>
+    </FrameScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: STATS_LAYER.bg,
-  },
-  content: {
-    paddingHorizontal: spacing.xl,
-    paddingBottom: 120,
-    paddingTop: spacing.sm,
-    gap: spacing.sm,
-  },
-  scoreCard: {
-    borderRadius: radius.lg,
-    backgroundColor: STATS_LAYER.card,
-    borderWidth: 1,
-    borderColor: STATS_LAYER.borderStrong,
-    padding: spacing.md,
-    ...STATS_CARD_SHADOW,
-  },
-  scoreLabel: {
-    fontSize: 13,
-    color: "rgba(17,17,17,0.55)",
-    fontWeight: "600",
-  },
+  intro: { marginHorizontal: 16, marginBottom: 14, lineHeight: 21 },
+  scoreLabel: { fontSize: 14, fontWeight: "600", color: frame.muted },
   scoreValue: {
-    fontSize: 44,
-    lineHeight: 48,
-    color: "#111111",
-    fontWeight: "700",
-    marginTop: spacing.xxs,
-    letterSpacing: -0.8,
+    marginTop: 2,
+    fontSize: 64,
+    lineHeight: 70,
+    fontWeight: "600",
+    letterSpacing: -2,
+    color: frame.ink,
+    fontVariant: ["tabular-nums"],
   },
   trendChip: {
-    marginTop: spacing.xs,
+    marginTop: 6,
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: STATS_LAYER.inset,
-    borderWidth: 1,
-    borderColor: STATS_LAYER.border,
-    borderRadius: radius.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    backgroundColor: frame.inset,
+    borderRadius: frame.radiusPill,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
-  trendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "rgba(17,17,17,0.45)",
-  },
-  trendText: {
-    fontSize: 12,
-    color: "rgba(17,17,17,0.65)",
-    fontWeight: "600",
-  },
-  metricsGrid: {
+  trendDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: frame.muted },
+  trendText: { fontSize: 13, fontWeight: "600", color: frame.inkSoft },
+  metricsGrid: { marginTop: 16, gap: 8 },
+  metricsRow: { flexDirection: "row", gap: 8 },
+  line: {
+    minHeight: 48,
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-  },
-  metricTile: {
-    width: "48%",
-    borderRadius: radius.md,
-    backgroundColor: STATS_LAYER.card,
-    borderWidth: 1,
-    borderColor: STATS_LAYER.border,
-    padding: spacing.md,
-    ...STATS_RAISED_ITEM_SHADOW,
-  },
-  metricValue: {
-    fontSize: 20,
-    color: "#111111",
-    fontWeight: "700",
-  },
-  metricLabel: {
-    marginTop: 3,
-    fontSize: 12,
-    color: "rgba(17,17,17,0.55)",
-  },
-  sectionCard: {
-    borderRadius: radius.lg,
-    backgroundColor: STATS_LAYER.card,
-    borderWidth: 1,
-    borderColor: STATS_LAYER.border,
-    padding: spacing.md,
-    ...STATS_CARD_SHADOW,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#111111",
-    marginBottom: spacing.xs,
-  },
-  breakdownRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 8,
+    justifyContent: "space-between",
+    paddingVertical: 10,
+  },
+  lineDivider: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: STATS_LAYER.borderStrong,
+    borderBottomColor: "rgba(0,0,0,0.12)",
   },
-  breakdownLabel: {
-    fontSize: 13,
-    color: "rgba(17,17,17,0.6)",
-    fontWeight: "500",
-  },
-  breakdownValue: {
-    fontSize: 13,
-    color: "#111111",
-    fontWeight: "700",
-  },
-  breakdownDivider: {
-    height: 1,
-    backgroundColor: STATS_LAYER.borderStrong,
-    marginTop: spacing.xs,
-  },
-  breakdownTotalLabel: {
-    fontSize: 14,
-    color: "#111111",
-    fontWeight: "700",
-  },
-  breakdownTotalValue: {
+  lineLabel: { fontSize: 15, color: frame.inkSoft },
+  lineValue: {
     fontSize: 15,
-    color: "#111111",
+    fontWeight: "600",
+    color: frame.ink,
+    fontVariant: ["tabular-nums"],
+  },
+  totalLabel: { fontSize: 15, fontWeight: "700", color: frame.ink },
+  totalValue: {
+    fontSize: 20,
     fontWeight: "700",
+    letterSpacing: -0.4,
+    color: frame.ink,
+    fontVariant: ["tabular-nums"],
   },
-  chipsWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: spacing.xs,
-  },
+  chipsWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
   chip: {
-    borderRadius: radius.pill,
-    backgroundColor: STATS_LAYER.inset,
-    borderWidth: 1,
-    borderColor: STATS_LAYER.border,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    borderRadius: frame.radiusPill,
+    backgroundColor: "#191A1C",
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
   chipText: {
-    fontSize: 12,
-    color: "rgba(17,17,17,0.7)",
+    fontSize: 13,
     fontWeight: "600",
+    color: "white",
+    fontVariant: ["tabular-nums"],
   },
-  categoryList: {
-    marginTop: spacing.xs,
+  bars: { gap: 12 },
+  barBlock: { gap: 6 },
+  barHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  barLabel: { fontSize: 15, fontWeight: "600", color: frame.ink },
+  barValue: { fontSize: 14, color: frame.muted, fontVariant: ["tabular-nums"] },
+  track: {
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: frame.inset,
+    overflow: "hidden",
   },
-  emptyText: {
+  fill: { height: "100%", borderRadius: 5, backgroundColor: frame.ink },
+  dayRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  dayLabel: { width: 44, fontSize: 14, fontWeight: "600", color: frame.ink },
+  dayValue: {
+    minWidth: 92,
+    textAlign: "right",
     fontSize: 13,
-    color: "rgba(17,17,17,0.55)",
-  },
-  explanationCard: {
-    backgroundColor: STATS_LAYER.inset,
-  },
-  explanationText: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: "rgba(17,17,17,0.65)",
+    color: frame.muted,
+    fontVariant: ["tabular-nums"],
   },
 });
