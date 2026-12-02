@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { DotLoader } from "@/src/pixel/DotLoader";
+import { BreathingDots, DotLoader } from "@/src/pixel/DotLoader";
 
 export const frame = {
   canvas: "#0D0F13",
@@ -401,6 +401,7 @@ export function EmptyNote({
 }) {
   return (
     <View style={s.empty}>
+      <BreathingDots color={frame.ink} size={38} style={{ marginBottom: 6 }} />
       <Text style={s.emptyTitle}>{title}</Text>
       {body ? <Text style={s.emptyBody}>{body}</Text> : null}
       {action ? <View style={{ marginTop: 8 }}>{action}</View> : null}
