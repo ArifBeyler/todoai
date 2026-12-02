@@ -1,13 +1,13 @@
 // Arkadaşlar: real friends (backend), invite a friend, enter a code.
-// Creating or redeeming an invite needs an Apple-linked account; the Apple
-// card appears inline and the screen carries on once linked.
+// Creating or redeeming an invite needs a connected account (Apple, Google or
+// verified email); the connect card appears inline and the screen carries on.
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, Image, Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { ShareNetwork, UserPlus } from "phosphor-react-native";
 import { backendEnabled } from "@/src/services/supabase";
 import { useAccount, useIsRealAccount } from "@/src/social/account";
-import { AppleConnect } from "@/src/social/AppleConnect";
+import { AccountConnect } from "@/src/social/AccountConnect";
 import {
   createInvite,
   groupCode,
@@ -151,7 +151,10 @@ export default function FriendsScreen() {
       {ready && !real ? (
         <Appear index={1}>
           <Paper style={s.paper}>
-            <AppleConnect reason="Arkadaş davet etmek ve davet kabul etmek için hesabını Apple ile bağla. Profilin ve karelerin aynı kalır." />
+            <AccountConnect
+              returnTo="/invite"
+              reason="Arkadaş davet etmek ve davet kabul etmek için hesabını Apple, Google ya da e-postayla bağla. Profilin ve karelerin aynı kalır."
+            />
           </Paper>
         </Appear>
       ) : null}
@@ -227,7 +230,7 @@ export default function FriendsScreen() {
           trailing={<Text style={s.count}>{friends.length || ""}</Text>}
         >
           {!real ? (
-            <Text style={s.note}>Apple ile bağlandıktan sonra arkadaşların burada görünür.</Text>
+            <Text style={s.note}>Hesabını bağladıktan sonra arkadaşların burada görünür.</Text>
           ) : loading ? (
             <Text style={s.note}>Yükleniyor…</Text>
           ) : failed ? (

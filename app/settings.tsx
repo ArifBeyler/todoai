@@ -1,7 +1,7 @@
 // Ayarlar: profile header, Pro status, then grouped preferences (account,
 // privacy, notifications, frames, app) and sign-out. Same language as Profili
 // düzenle: dark canvas, light paper, inset groups. Prefs live in useSettingsStore.
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import { useMemo } from "react";
 import { Alert, Image, Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import {
@@ -17,6 +17,7 @@ import {
   Sparkle,
   Ticket,
   UserPlus,
+  UserCircle,
   UserCirclePlus,
   UserFocus,
   Vibrate,
@@ -179,9 +180,15 @@ export default function SettingsScreen() {
             {backendEnabled ? (
               <>
                 <Row
+                  icon={UserCircle}
+                  label="Hesap bağlantısı"
+                  detail="Apple, Google ya da e-posta"
+                  onPress={() => router.push("/account" as Href)}
+                />
+                <Row
                   icon={UserPlus}
                   label="Arkadaş davet et"
-                  detail="Link ya da kodla, Apple hesabınla"
+                  detail="Link ya da kodla"
                   onPress={() => router.push("/invite")}
                 />
                 <Row

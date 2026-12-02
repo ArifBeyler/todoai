@@ -106,7 +106,7 @@ export const INVITE_ERROR_TEXT: Record<InviteError, string> = {
   used: "Bu davet zaten kullanılmış. Arkadaşından yeni bir kod iste.",
   own_code: "Bu senin kendi davetin. Kodu arkadaşınla paylaş.",
   rate_limited: "Çok fazla deneme yapıldı. Biraz bekleyip yeniden dene.",
-  not_real_account: "Davetler için önce Apple ile bağlan.",
+  not_real_account: "Davetler için önce hesabını Apple, Google ya da e-postayla bağla.",
   offline: "Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.",
 };
 

@@ -21,6 +21,9 @@ export const supabase = createClient(url ?? "https://example.supabase.co", anonK
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: false,
+    // Email links and Google sign-in return to dayframe://auth-callback with a
+    // one-time code; the verifier for it stays on this phone (AsyncStorage).
+    flowType: "pkce",
   },
 });
 

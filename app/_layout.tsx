@@ -69,6 +69,11 @@ export default function RootLayout() {
                 <Stack.Screen name="notifications" />
                 <Stack.Screen name="messages" />
                 <Stack.Screen name="invite" />
+                <Stack.Screen name="account" />
+                <Stack.Screen
+                  name="auth-callback"
+                  options={{ animation: "fade", gestureEnabled: false }}
+                />
                 <Stack.Screen name="story" options={{ presentation: "modal" }} />
               </Stack>
             </I18nProvider>

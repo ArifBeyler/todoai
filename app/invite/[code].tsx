@@ -1,6 +1,6 @@
 // Invite confirmation, opened by dayframe://invite/KOD (cold start or while
 // running) or by typing a code. The code is kept (usePendingInvite) until it
-// is used or dismissed, so Apple sign-in, onboarding or a restart don't lose
+// is used or dismissed, so sign-in (Apple, Google, email link), onboarding or a restart don't lose
 // it. Nothing is redeemed until the user taps "Daveti kabul et".
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useSessionStore } from "@state/useSessionStore";
@@ -9,7 +9,7 @@ import { Image, StyleSheet, Text, View } from "react-native";
 import { Check, UserPlus } from "phosphor-react-native";
 import { backendEnabled } from "@/src/services/supabase";
 import { useAccount, useIsRealAccount } from "@/src/social/account";
-import { AppleConnect } from "@/src/social/AppleConnect";
+import { AccountConnect } from "@/src/social/AccountConnect";
 import {
   groupCode,
   INVITE_ERROR_TEXT,
@@ -119,7 +119,10 @@ export default function InviteScreen() {
 
           {ready && !real ? (
             <View style={s.apple}>
-              <AppleConnect reason="Daveti kabul etmek için hesabını Apple ile bağla. Davet bu ekranda seni bekler." />
+              <AccountConnect
+                returnTo={`/invite/${code}`}
+                reason="Daveti kabul etmek için hesabını Apple, Google ya da e-postayla bağla. Davet bu ekranda seni bekler."
+              />
             </View>
           ) : null}
 
