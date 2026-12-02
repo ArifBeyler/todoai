@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Check, SquaresFour } from "phosphor-react-native";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Image,
   Pressable,
@@ -9,7 +9,17 @@ import {
   Text,
   View,
 } from "react-native";
-import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  FadeInDown,
+  ReduceMotion,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFTUEStore } from "@state/useFTUEStore";
@@ -26,11 +36,32 @@ import { CanvasLink, ProgressDots } from "@/src/components/OnboardingFrame";
 type Step = "welcome" | "tasks" | "scene";
 const motion = (delay: number) =>
   FadeInDown.delay(delay).duration(400).reduceMotion(ReduceMotion.System);
+/** Slow idle bob so the welcome cards feel alive; off with Reduce Motion. */
+function Float({ delay, children }: { delay: number; children: ReactNode }) {
+  const reduce = useReducedMotion();
+  const y = useSharedValue(0);
+  useEffect(() => {
+    if (reduce) return;
+    y.value = withDelay(
+      delay,
+      withRepeat(
+        withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.sin) }),
+        -1,
+        true,
+      ),
+    );
+  }, [delay, reduce, y]);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: -7 * y.value }, { rotate: `${y.value * 1.2}deg` }],
+  }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
 const copy = {
   welcome: [
     "Kendi gününün karakteri ol.",
     "Fotoğrafından bir piksel karakter yap. Bugün yaptığın küçük şeyler onun dünyasında canlansın.",
-    "Karakterimi oluştur",
+    "Nasıl çalışır?",
   ],
   tasks: [
     "Bir görev, bir kare.",
@@ -64,7 +95,7 @@ export function OnboardingSlide({ step }: { step: Step }) {
     router.replace(onboarded ? "/(tabs)/home" : "/auth");
   }
   function advance() {
-    if (step === "welcome") router.push("/(onboarding)/photo");
+    if (step === "welcome") router.push("/(onboarding)/feature-one");
     else if (step === "tasks" && checked !== null)
       router.push({
         pathname: "/(onboarding)/feature-two",
@@ -113,6 +144,7 @@ export function OnboardingSlide({ step }: { step: Step }) {
                     i === 0 ? s.left : i === 1 ? s.right : s.front,
                   ]}
                 >
+                  <Float delay={i * 520}>
                   <View
                     style={[
                       s.card,
@@ -131,6 +163,7 @@ export function OnboardingSlide({ step }: { step: Step }) {
                       {["Kediye mama", "Yatak toplandı", "Köpek yürüyüşü"][i]}
                     </Text>
                   </View>
+                  </Float>
                 </Animated.View>
               ))}
             </View>
@@ -211,12 +244,6 @@ export function OnboardingSlide({ step }: { step: Step }) {
             disabled={step === "tasks" && checked === null}
             onPress={advance}
           />
-          {step === "welcome" && (
-            <CanvasLink
-              label="Örnek karakterle dene"
-              onPress={() => router.push("/(onboarding)/feature-one")}
-            />
-          )}
         </View>
       </View>
     </SafeAreaView>

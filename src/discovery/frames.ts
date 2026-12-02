@@ -1,4 +1,6 @@
+import { useMemo } from "react";
 import { renderScene, type Avatar, type Scene } from "@/src/pixel/scene";
+import { useExplorePosts } from "@/src/stories/useStoryStore";
 
 export type SharedFrame = {
   id: string;
@@ -8,6 +10,10 @@ export type SharedFrame = {
   latitude: number;
   longitude: number;
   image: string;
+  /** The user's own Keşfet post (no friend request, no messages). */
+  own?: boolean;
+  /** Pro motion frame: plays as a short loop in the feed. */
+  motion?: boolean;
 };
 
 function example(
@@ -75,3 +81,29 @@ export type FrameMapProps = {
   selectedId?: string;
   onSelect?: (id: string) => void;
 };
+
+// Pilot: own posts sit around Kadıköy center (no device location is used),
+// fanned out a little so several posts don't stack on one pin.
+const OWN_ORIGIN = { latitude: 40.9905, longitude: 29.0262 };
+
+/** Sample neighbors plus the user's own Keşfet posts (newest first). */
+export function useDiscoverFrames(): SharedFrame[] {
+  const posts = useExplorePosts();
+  return useMemo(
+    () => [
+      ...posts.slice(0, 8).map((p, i) => ({
+        id: `own-${p.id}`,
+        name: "Sen",
+        area: "Merkez",
+        activity: p.caption,
+        latitude: OWN_ORIGIN.latitude + Math.sin(i * 1.9) * 0.0016 * Math.min(i, 1 + i / 3),
+        longitude: OWN_ORIGIN.longitude + Math.cos(i * 1.9) * 0.0022 * Math.min(i, 1 + i / 3),
+        image: p.image,
+        own: true,
+        motion: p.motion,
+      })),
+      ...kadikoyFrames,
+    ],
+    [posts],
+  );
+}

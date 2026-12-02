@@ -23,7 +23,7 @@ export default function NameScreen() {
       completeAccountGate(true);
     }
     setAuthenticated(true);
-    router.push("/(onboarding)/complete");
+    router.push("/(onboarding)/character");
   };
 
   return (

@@ -14,8 +14,10 @@ import {
 } from "react-native";
 import {
   CheckCircle,
+  Plus,
   Trophy,
 } from "phosphor-react-native";
+import { AvatarButton, GlassButton } from "@/src/components/HeaderButtons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TaskCard } from "@/src/components/TaskCard";
 import { SegmentedControl } from "@/src/components/SegmentedControl";
@@ -82,10 +84,21 @@ export default function HomeScreen() {
         contentContainerStyle={styles.scrollContent}
       >
         <View style={[styles.header, { marginTop: insets.top + 8 }]}>
-          <Text accessibilityRole="header" style={styles.pageTitle}>
-            Günlüğüm
-          </Text>
-          <NotificationBell />
+          <View style={styles.headerSide}>
+            <AvatarButton />
+            <Text accessibilityRole="header" style={styles.pageTitle}>
+              Günlüğüm
+            </Text>
+          </View>
+          <View style={styles.headerSide}>
+            <GlassButton
+              icon={Plus}
+              label="Yeni görev ekle"
+              tone="accent"
+              onPress={() => router.push("/ai-assistant")}
+            />
+            <NotificationBell />
+          </View>
         </View>
         <JournalGallery>
           {todos.length ? (
@@ -149,7 +162,7 @@ export default function HomeScreen() {
                 onPress={() =>
                   activeCount
                     ? setActiveSegment("all")
-                    : router.push("/todo/new")
+                    : router.push("/ai-assistant")
                 }
               >
                 <Text style={styles.emptyActionText}>
@@ -193,6 +206,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  headerSide: { flexDirection: "row", alignItems: "center", gap: 10 },
   pageTitle: {
     fontSize: 23,
     fontWeight: "500",

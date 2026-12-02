@@ -1,61 +1,46 @@
+// Floating glass navbar: a frosted pill with four round buttons. The selected
+// one fills with the lime accent and pops; the others stay frosted. Profile is
+// reached from the avatar buttons in screen headers, and new tasks from the +
+// in the home header, so the pill holds only the four destinations.
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import * as Haptics from "expo-haptics";
-import { router } from "expo-router";
+import { GlassBlur } from "@/src/ui/GlassBlur";
 import {
-  ChatCircle,
-  Compass,
+  ChatCircleDots,
   House,
-  Plus,
-  User,
+  ImagesSquare,
+  MapTrifold,
   type Icon as PhosphorIcon,
 } from "phosphor-react-native";
-import { useEffect, useState } from "react";
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { useEffect } from "react";
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   interpolate,
   interpolateColor,
-  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
+  withSequence,
   withSpring,
+  withTiming,
 } from "react-native-reanimated";
+import { frame } from "@/src/ui/frame";
+import { haptic, springs } from "@/src/ui/motion";
 
 const tabs: Record<string, { icon: PhosphorIcon; label: string }> = {
   home: { icon: House, label: "Bugün" },
-  messages: { icon: ChatCircle, label: "Mesajlar" },
-  explore: { icon: Compass, label: "Keşfet" },
-  profile: { icon: User, label: "Profil" },
+  explore: { icon: ImagesSquare, label: "Keşfet" },
+  map: { icon: MapTrifold, label: "Harita" },
+  messages: { icon: ChatCircleDots, label: "Mesajlar" },
 };
 
-// Spring borrowed from beUI Tabs: settles without overshooting the capsule edge.
-const SPRING = {
-  stiffness: 245,
-  damping: 36,
-  mass: 1.2,
-  reduceMotion: ReduceMotion.System,
-};
-const INSET = 6;
-const GAP = 8;
-const INK = "#141414";
-const MUTED = "#9A9A9A";
-const LABEL_GAP = 6;
+const PAD = 8;
+const GAP = 10;
 
 /** Full height of the floating bar, used by overlays that sit above it. */
-export const TAB_BAR_HEIGHT = 52 + INSET * 2;
+export const TAB_BAR_HEIGHT = 56 + PAD * 2;
 
 function useSlot() {
   const { width } = useWindowDimensions();
-  return width < 360 ? 46 : 52;
-}
-
-function tick() {
-  if (Platform.OS !== "web") void Haptics.selectionAsync();
+  return width < 360 ? 50 : 56;
 }
 
 function TabItem({
@@ -66,7 +51,6 @@ function TabItem({
   onPress,
   onLongPress,
   testID,
-  accessibilityLabel,
 }: {
   icon: PhosphorIcon;
   label: string;
@@ -75,90 +59,96 @@ function TabItem({
   onPress: () => void;
   onLongPress: () => void;
   testID?: string;
-  accessibilityLabel: string;
 }) {
-  const [labelWidth, setLabelWidth] = useState(0);
   const progress = useSharedValue(selected ? 1 : 0);
-  useEffect(() => {
-    progress.value = withSpring(selected ? 1 : 0, SPRING);
-  }, [selected, progress]);
+  const pop = useSharedValue(1);
+  const pressed = useSharedValue(0);
 
-  const pill = useAnimatedStyle(() => ({
-    width: slot + progress.value * (labelWidth + LABEL_GAP + 4),
+  useEffect(() => {
+    progress.value = withSpring(selected ? 1 : 0, springs.tab);
+    if (selected) {
+      pop.value = withSequence(
+        withTiming(0.86, { duration: 90 }),
+        withSpring(1, { ...springs.snappy, damping: 14 }),
+      );
+    }
+  }, [selected, progress, pop]);
+
+  const circle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
       progress.value,
       [0, 1],
-      ["rgba(255,255,255,0)", "#FFFFFF"],
+      [frame.glassButton, frame.accent],
     ),
+    transform: [{ scale: pop.value * (1 - pressed.value * 0.08) }],
   }));
-  const labelStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ translateX: interpolate(progress.value, [0, 1], [-6, 0]) }],
+  // Soft lime halo behind the selected button, like a lit key.
+  const halo = useAnimatedStyle(() => ({
+    opacity: progress.value * 0.32,
+    transform: [{ scale: interpolate(progress.value, [0, 1], [0.7, 1.18]) }],
   }));
 
-  const iconSize = slot > 48 ? 24 : 22;
   return (
     <Pressable
       testID={testID}
       accessibilityRole="tab"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={label}
       accessibilityState={{ selected }}
       onPress={onPress}
       onLongPress={onLongPress}
+      onPressIn={() => {
+        pressed.value = withSpring(1, springs.snappy);
+      }}
+      onPressOut={() => {
+        pressed.value = withSpring(0, springs.snappy);
+      }}
       hitSlop={4}
     >
-      <Animated.View style={[styles.pill, { height: slot }, pill]}>
-        <View style={[styles.iconBox, { width: slot, height: slot }]}>
+      <View style={{ width: slot, height: slot }}>
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.halo, { borderRadius: slot / 2 }, halo]}
+        />
+        <Animated.View style={[styles.circle, { borderRadius: slot / 2 }, circle]}>
           <Icon
-            size={iconSize}
-            color={selected ? INK : MUTED}
+            size={slot > 52 ? 25 : 23}
+            color={selected ? frame.accentInk : "#FFFFFF"}
             weight={selected ? "fill" : "regular"}
           />
-        </View>
-        <Animated.Text
-          numberOfLines={1}
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-          onLayout={(e) => setLabelWidth(e.nativeEvent.layout.width)}
-          style={[styles.label, { left: slot - LABEL_GAP }, labelStyle]}
-        >
-          {label}
-        </Animated.Text>
-      </Animated.View>
+        </Animated.View>
+      </View>
     </Pressable>
   );
 }
 
-export function CustomTabBar({
-  state,
-  descriptors,
-  navigation,
-  insets,
-}: BottomTabBarProps) {
+export function CustomTabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
   const slot = useSlot();
-  const [addPressed, setAddPressed] = useState(false);
-  const bottom = Math.max(12, insets.bottom + 3);
+  const bottom = Math.max(12, insets.bottom + 2);
+  const visible = state.routes.filter((r) => tabs[r.name]);
 
   return (
     <View pointerEvents="box-none" style={[styles.row, { bottom }]}>
       <View
         accessibilityRole="tablist"
-        style={[styles.capsule, { height: slot + INSET * 2 }]}
+        style={[styles.capsule, { height: slot + PAD * 2, borderRadius: (slot + PAD * 2) / 2 }]}
       >
-        {state.routes.map((route, index) => {
+        {Platform.OS === "android" ? null : (
+          <GlassBlur intensity={36} />
+        )}
+        <View style={[StyleSheet.absoluteFill, styles.tint]} />
+        {visible.map((route) => {
           const tab = tabs[route.name];
-          if (!tab) return null;
+          const index = state.routes.indexOf(route);
           const selected = index === state.index;
           const { options } = descriptors[route.key];
           return (
             <TabItem
               key={route.key}
               icon={tab.icon}
-              label={tab.label}
+              label={options.tabBarAccessibilityLabel ?? tab.label}
               selected={selected}
               slot={slot}
-              testID={options.tabBarButtonTestID}
-              accessibilityLabel={options.tabBarAccessibilityLabel ?? tab.label}
+              testID={options.tabBarButtonTestID ?? `tab-${route.name}`}
               onPress={() => {
                 const event = navigation.emit({
                   type: "tabPress",
@@ -166,41 +156,15 @@ export function CustomTabBar({
                   canPreventDefault: true,
                 });
                 if (!selected && !event.defaultPrevented) {
-                  tick();
+                  haptic("select");
                   navigation.navigate(route.name);
                 }
               }}
-              onLongPress={() =>
-                navigation.emit({ type: "tabLongPress", target: route.key })
-              }
+              onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}
             />
           );
         })}
       </View>
-      {/* Static styles on an inner View: NativeWind's Pressable wrapper drops function styles on iOS. */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Yeni görev ekle"
-        onPressIn={() => setAddPressed(true)}
-        onPressOut={() => setAddPressed(false)}
-        onPress={() => {
-          tick();
-          router.push("/todo/new");
-        }}
-      >
-        <View
-          style={[
-            styles.add,
-            {
-              width: slot + INSET * 2,
-              height: slot + INSET * 2,
-              transform: [{ scale: addPressed ? 0.94 : 1 }],
-            },
-          ]}
-        >
-          <Plus size={slot > 48 ? 26 : 24} color={INK} weight="bold" />
-        </View>
-      </Pressable>
     </View>
   );
 }
@@ -211,40 +175,27 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
-    gap: GAP,
   },
   capsule: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: INSET,
-    gap: 2,
-    borderRadius: 99,
-    backgroundColor: "#1D1F24",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.16)",
-    boxShadow: "0px 8px 24px rgba(0,0,0,0.22)",
-  },
-  pill: {
-    borderRadius: 99,
+    paddingHorizontal: PAD,
+    gap: GAP,
     overflow: "hidden",
-    flexDirection: "row",
-    alignItems: "center",
+    borderWidth: 1,
+    borderColor: frame.glassLine,
+    boxShadow: "0px 12px 32px rgba(0,0,0,0.35)",
   },
-  iconBox: { alignItems: "center", justifyContent: "center" },
-  label: {
-    position: "absolute",
-    color: INK,
-    fontSize: 15,
-    fontWeight: "700",
-    letterSpacing: -0.2,
+  tint: { backgroundColor: frame.glass },
+  halo: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: frame.accent,
   },
-  add: {
-    borderRadius: 99,
-    backgroundColor: "#FFFFFF",
+  circle: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.12)",
-    boxShadow: "0px 8px 24px rgba(0,0,0,0.28)",
+    borderColor: "rgba(255,255,255,0.12)",
   },
 });

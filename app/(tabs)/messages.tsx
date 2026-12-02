@@ -21,9 +21,9 @@ export default function MessagesScreen() {
       bottomPadding={TAB_SCROLL_PADDING}
       right={
         <CanvasChip
-          label="Keşfet"
+          label="Harita"
           icon={MapPin}
-          onPress={() => router.navigate("/(tabs)/explore")}
+          onPress={() => router.navigate("/(tabs)/map")}
         />
       }
     >

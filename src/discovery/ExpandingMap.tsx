@@ -22,10 +22,15 @@ type Props = {
   top: number;
   height: number;
   scrollY: SharedValue<number>;
+  /** Frame id to open on arrival (e.g. "Haritada gör" from Keşfet). */
+  focus?: string;
 };
-export function ExpandingMap({ expanded, close, top, height, scrollY }: Props) {
+export function ExpandingMap({ expanded, close, top, height, scrollY, focus }: Props) {
   const { width } = useWindowDimensions();
-  const [selected, setSelected] = useState<string>();
+  const [selected, setSelected] = useState<string | undefined>(focus);
+  useEffect(() => {
+    if (focus) setSelected(focus);
+  }, [focus]);
   const progress = useSharedValue(expanded ? 1 : 0);
   useEffect(() => {
     progress.value = withTiming(expanded ? 1 : 0, {
@@ -77,7 +82,7 @@ const s = StyleSheet.create({
   surface: {
     position: "absolute",
     overflow: "hidden",
-    backgroundColor: "#DFEAE4",
+    backgroundColor: "#1E2023",
   },
   caption: {
     ...StyleSheet.absoluteFillObject,

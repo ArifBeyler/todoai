@@ -34,14 +34,15 @@ type TodoState = {
   latestVisual: VisualModel | null;
   isGenerating: boolean;
   generationError: string | null;
-  addTodo: (payload: AddTodoPayload) => void;
+  /** Returns the new todo's id. */
+  addTodo: (payload: AddTodoPayload) => string;
   removeTodo: (id: string) => void;
   updateTodo: (id: string, patch: Partial<TodoItemModel>) => void;
   toggleTodo: (id: string) => void;
   clearGenerationError: () => void;
   generateVisualForTodo: (id: string) => Promise<void>;
 };
-const randomId = () => `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+const randomId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 export const useTodoStore = create<TodoState>()(
   persist(
     (set, get) => ({
@@ -50,11 +51,12 @@ export const useTodoStore = create<TodoState>()(
       latestVisual: null,
       isGenerating: false,
       generationError: null,
-      addTodo: (payload) =>
+      addTodo: (payload) => {
+        const id = randomId();
         set((state) => ({
           todos: [
             {
-              id: randomId(),
+              id,
               title: payload.title,
               category: payload.category,
               priority: payload.priority,
@@ -64,7 +66,9 @@ export const useTodoStore = create<TodoState>()(
             },
             ...state.todos,
           ],
-        })),
+        }));
+        return id;
+      },
       removeTodo: (id) =>
         set((state) => ({
           todos: state.todos.filter((item) => item.id !== id),

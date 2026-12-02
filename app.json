@@ -37,6 +37,14 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "DayFrame, seçtiğin fotoğrafı piksel karaktere çevirmek için galerine erişir. Fotoğrafın kendisi paylaşılmaz.",
+          "cameraPermission": "DayFrame, çektiğin fotoğrafı piksel karaktere çevirmek için kamerayı kullanır. Fotoğrafın kendisi paylaşılmaz.",
+          "microphonePermission": false
+        }
+      ],
       "expo-apple-authentication",
       "expo-secure-store",
       "expo-localization",

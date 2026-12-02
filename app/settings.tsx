@@ -35,7 +35,7 @@ export default function SettingsScreen() {
   );
   const name = profileName?.trim() || "Misafir";
   const openCharacter = () =>
-    router.push({ pathname: "/(onboarding)/photo", params: { from: "profile" } });
+    router.push({ pathname: "/(onboarding)/character", params: { from: "profile" } });
 
   return (
     <FrameScreen title="Ayarlar" back>

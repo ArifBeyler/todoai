@@ -41,3 +41,25 @@
 | Küçük kareyi seçip büyük sahneyi değiştirme | iOS simülatörü ve Chrome | Geçti. Seçilen sahnenin başlığı ve görseli değişti. |
 | Boş listeden görev oluşturma formunu açma | iOS simülatörü ve Chrome | Geçti. Simülatörde formdan geri dönüldü. Chrome’da bir görev kaydedildi. |
 | Görev filtrelerini değiştirme | iOS simülatörü ve Chrome | Geçti. Chrome’da boş alışkanlık filtresinden tüm görevlere dönüldü, tek seferlik görev Hedefler altında tamamlandı ve piksel karesi açıldı. |
+
+## Gece turu · 2 Aralık 2026 (cam alt bar, ayrı Keşfet ve Harita, profil, Pro)
+
+| Deneme | Ortam | Sonuç |
+| --- | --- | --- |
+| TypeScript denetimi (`npx --no-install tsc --noEmit`) | Mac | Geçti, 0 hata. |
+| Cam alt bar: Bugün, Keşfet, Harita, Mesajlar; seçili sekme lime | Mobil boyutta Chrome (375 × 812) | Geçti. Sekmeler arası geçiş yumuşak solma ile. |
+| Haritayı doğrudan `/map` ile açma | Mobil boyutta Chrome | Geçti. Koyu harita döşemeleri bir iki saniyede yükleniyor, yüklenirken zemin koyu. CARTO anahtar istediği için OSM döşemesi CSS filtresiyle koyulaştırıldı. |
+| Keşfet akışı: fotoğraf kartları arasında Günün sorusu kartı | Mobil boyutta Chrome | Geçti. Herkes, Yakınımda, Sorular filtreleri görünüyor. |
+| Günün sorusuna cevap yazma ve yeniden açılışta görme | Mobil boyutta Chrome | Geçti. Cevap `dayframe-questions` altında kaydedildi, “Sen” satırı göründü. |
+| Keşfet kartından “Haritada gör” | Mobil boyutta Chrome | Geçti. Harita sekmesi açıldı, Deniz’in etkinlik kartı seçili geldi. |
+| Profil ekranı ve Profili düzenle | Mobil boyutta Chrome | Geçti. Kahraman görsel, ad, konum, ilgi alanları ve cam eylem düğmeleri göründü. Düzenleme ekranı kartları açıldı. |
+| Paylaş ekranında “Hareketli kare” (ücretsiz kullanıcı) | Mobil boyutta Chrome | Geçti. PRO rozeti göründü, dokununca abonelik ekranı açıldı. |
+| Abonelik ekranı ve test denemesi | Mobil boyutta Chrome | Geçti. Yıllık 2.499,99 TL seçili, 3 gün ücretsiz. Test satın alması Pro’yu açtı (gerçek ödeme yok). |
+| Pro ile hareketli kare paylaşma | Mobil boyutta Chrome | Geçti. Günlük hak 2’den 1’e düştü (`dayframe-usage`), Keşfet kartında “Hareketli” rozeti ve döngülü yakınlaşma hareketi göründü. |
+| Yazarak görev ekleme: “Cuma 10da toplantı, yarın akşam 7de annemi ara” | Mobil boyutta Chrome, yerel ayrıştırıcı | Geçti. Yazıyor göstergesi, iki kart: Cuma 10:00 “Toplantı”, yarın 19:00 “Annemi ara”. |
+
+Bilinen eksikler:
+
+- Bu Mac’te CocoaPods kurulu olmadığı için `expo-blur` iOS derlemesine eklenemedi. Uygulama bunu algılayıp bulanıklık olmadan yarı saydam cama düşüyor. `pod install` sonrası bulanıklık kendiliğinden gelir.
+- `npx expo prebuild --platform ios` mevcut `ios` klasöründe `ios.xcodeProjectBeta2` adımında hata veriyor (`removeFromProject`). Mevcut Xcode projesi kullanıldı.
+- Hareketli kare şimdilik istemci tarafı döngülü hareket. Gerçek kısa video üretimi (`animate-frame` fonksiyonu, fal) ve sunucu tarafı kota henüz yok. Ayrıntı `docs/PREMIUM-PLANI.md` içinde.

@@ -3,11 +3,12 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
-import { ArrowUpRight, CaretDown, CaretUp } from "phosphor-react-native";
+import { ArrowUpRight, CaretDown, CaretUp, Plus } from "phosphor-react-native";
 import { router } from "expo-router";
 import { kadikoyFrames } from "@/src/discovery/frames";
 import { useSessionStore } from "@/src/state/useSessionStore";
 import { useTodoStore } from "@/src/state/useTodoStore";
+import { useActiveStory } from "@/src/stories/useStoryStore";
 import { defaultAvatar, renderScene, sceneFor } from "./scene";
 
 const COLLAPSED_KEY = "dayframe:home:friendsCollapsed";
@@ -28,6 +29,7 @@ type Entry = {
 export function JournalGallery({ children }: { children: ReactNode }) {
   const avatar = useSessionStore((st) => st.pixelAvatar);
   const todos = useTodoStore((st) => st.todos);
+  const story = useActiveStory();
   const [selectedId, setSelectedId] = useState("me");
   const [collapsed, setCollapsed] = useState(false);
 
@@ -38,6 +40,15 @@ export function JournalGallery({ children }: { children: ReactNode }) {
   }, []);
 
   const mine = useMemo<Entry>(() => {
+    // A live story (24 h) takes the "Sen" slot; otherwise the latest task frame.
+    if (story)
+      return {
+        id: "me",
+        label: "Sen",
+        title: story.caption,
+        image: story.image,
+        date: story.createdAt,
+      };
     const latest = todos
       .filter((t) => t.isCompleted)
       .sort((a, b) =>
@@ -51,7 +62,7 @@ export function JournalGallery({ children }: { children: ReactNode }) {
       taskId: latest?.id,
       date: latest ? (latest.completedAt ?? latest.createdAt) : undefined,
     };
-  }, [todos, avatar]);
+  }, [todos, avatar, story]);
 
   const entries: Entry[] = useMemo(
     () => [
@@ -82,13 +93,16 @@ export function JournalGallery({ children }: { children: ReactNode }) {
   const open = () => {
     if (entry.friendId) router.push(`/messages/${entry.friendId}`);
     else if (entry.taskId) router.push(`/todo/${entry.taskId}`);
-    else router.push({ pathname: "/(onboarding)/photo", params: { from: "profile" } });
+    else if (story) router.push("/story/new");
+    else router.push({ pathname: "/(onboarding)/character", params: { from: "profile" } });
   };
   const actionLabel = entry.friendId
     ? `${entry.label}’e yaz`
     : entry.taskId
       ? "Görevi aç"
-      : "Karakterim";
+      : story
+        ? "Yeni paylaşım"
+        : "Karakterim";
 
   return (
     <>
@@ -126,6 +140,21 @@ export function JournalGallery({ children }: { children: ReactNode }) {
 
       {!collapsed ? (
         <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={s.strip}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Hikâye ya da Keşfet paylaşımı ekle"
+            onPress={() => router.push("/story/new")}
+            style={s.person}
+          >
+            {({ pressed }) => (
+              <>
+                <View style={[s.thumb, s.add, pressed && { opacity: 0.7 }]}>
+                  <Plus size={20} color="#E6E7E9" weight="bold" />
+                </View>
+                <Text style={s.personName}>Paylaş</Text>
+              </>
+            )}
+          </Pressable>
           {entries.map((item) => {
             const selected = item.id === entry.id;
             return (
@@ -220,7 +249,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "flex-start",
-    gap: 12,
+    gap: 6,
     paddingHorizontal: 12,
     paddingTop: 6,
     paddingBottom: 12,
@@ -241,6 +270,14 @@ const s = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 3,
     borderColor: "#92999B",
+  },
+  add: {
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: "#4A4D53",
+    backgroundColor: "#16181C",
   },
   thumbImage: { width: "100%", height: "100%" },
   muted: { opacity: 0.54 },

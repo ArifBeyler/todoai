@@ -7,14 +7,15 @@ import {
   Text,
   View,
 } from "react-native";
-import { ArrowLeft, X, Check, UserPlus, MapPin } from "phosphor-react-native";
+import { ArrowLeft, X, Check, UserPlus, MapPin, Plus } from "phosphor-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
   FadeIn,
   SlideInDown,
   ReduceMotion,
 } from "react-native-reanimated";
-import { kadikoyFrames, type SharedFrame } from "@/src/discovery/frames";
+import { router } from "expo-router";
+import { useDiscoverFrames, type SharedFrame } from "@/src/discovery/frames";
 import { useFriendRequest } from "@/src/discovery/useFriendRequest";
 import { TAB_BAR_HEIGHT } from "@/src/components/CustomTabBar";
 
@@ -72,6 +73,12 @@ function PersonCard({
       >
         <X size={19} color="white" />
       </Pressable>
+      {frame.own ? (
+        <View style={[s.cta, s.sent]}>
+          <Check size={18} color="#365C48" />
+          <Text style={[s.ctaText, s.sentText]}>Senin paylaşımın</Text>
+        </View>
+      ) : (
       <Pressable
         disabled={sent || loading}
         accessibilityRole="button"
@@ -97,6 +104,7 @@ function PersonCard({
                 : "Arkadaşlık isteği gönder"}
         </Text>
       </Pressable>
+      )}
     </Animated.View>
   );
 }
@@ -111,7 +119,8 @@ export function MapControls({
   onClose: () => void;
 }) {
   const inset = useSafeAreaInsets();
-  const frame = kadikoyFrames.find((f) => f.id === selected);
+  const frames = useDiscoverFrames();
+  const frame = frames.find((f) => f.id === selected);
   return (
     <Animated.View
       pointerEvents="box-none"
@@ -134,7 +143,7 @@ export function MapControls({
             <Text accessibilityRole="header" style={s.heading}>
               Kadıköy
             </Text>
-            <Text style={s.sub}>Keşfet · Örnek paylaşımlar</Text>
+            <Text style={s.sub}>Harita · Yakındaki kareler</Text>
           </View>
         </View>
       </View>
@@ -153,9 +162,27 @@ export function MapControls({
           />
         ) : (
           <View style={s.tray}>
-            <Text style={s.trayTitle}>Kadıköy’deki kareler</Text>
-            <View style={s.choices}>
-              {kadikoyFrames.map((f) => (
+            <View style={s.trayHead}>
+              <Text style={s.trayTitle}>Kadıköy’deki kareler</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Keşfet’te paylaş"
+                onPress={() =>
+                  router.push({ pathname: "/story/new", params: { kind: "explore" } })
+                }
+                hitSlop={8}
+                style={s.share}
+              >
+                <Plus size={14} color="white" weight="bold" />
+                <Text style={s.shareText}>Paylaş</Text>
+              </Pressable>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={s.choices}
+            >
+              {frames.map((f) => (
                 <Pressable
                   key={f.id}
                   onPress={() => setSelected(f.id)}
@@ -167,7 +194,7 @@ export function MapControls({
                   <Text style={s.choiceText}>{f.name}</Text>
                 </Pressable>
               ))}
-            </View>
+            </ScrollView>
           </View>
         )}
       </View>
@@ -205,6 +232,21 @@ const s = StyleSheet.create({
   },
   tray: { backgroundColor: "#EEEDEC", padding: 14, borderRadius: 26, gap: 9 },
   trayTitle: { fontSize: 15, fontWeight: "700", color: "#26232D" },
+  trayHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  share: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    minHeight: 32,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: "#15171A",
+  },
+  shareText: { color: "white", fontSize: 13, fontWeight: "600" },
   choices: { flexDirection: "row", gap: 7 },
   choice: {
     flex: 1,

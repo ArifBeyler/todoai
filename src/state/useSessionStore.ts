@@ -17,6 +17,14 @@ type SessionState = {
   generationFrequency: Frequency;
   trialStartedAt: number | null;
   trialDurationDays: number;
+  /** Short profile line, at most PROFILE_LIMITS.bio characters. */
+  bio: string;
+  city: string;
+  /** Up to PROFILE_LIMITS.interests labels from the preset list. */
+  interests: string[];
+  birthYear: number | null;
+  /** Username without "@"; empty means derive it from profileName. */
+  handle: string;
 
   setAuthenticated: (value: boolean) => void;
   setPremium: (value: boolean) => void;
@@ -27,9 +35,25 @@ type SessionState = {
   startTrial: () => void;
   completeOnboarding: () => void;
   signOut: () => void;
+  updateProfile: (patch: ProfilePatch) => void;
 };
 
-const TRIAL_DAYS = 7;
+export type ProfilePatch = Partial<
+  Pick<SessionState, "profileName" | "bio" | "city" | "interests" | "birthYear" | "handle">
+>;
+
+export const PROFILE_LIMITS = { bio: 140, interests: 6 } as const;
+export const DEFAULT_CITY = "Kadıköy";
+
+const profileDefaults = {
+  bio: "",
+  city: DEFAULT_CITY,
+  interests: [] as string[],
+  birthYear: null as number | null,
+  handle: "",
+};
+
+const TRIAL_DAYS = 3;
 
 export const useSessionStore = create<SessionState>()(
   persist(
@@ -44,6 +68,7 @@ export const useSessionStore = create<SessionState>()(
       generationFrequency: "daily",
       trialStartedAt: null,
       trialDurationDays: TRIAL_DAYS,
+      ...profileDefaults,
 
       setAuthenticated: (value) => set({ isAuthenticated: value }),
       setPremium: (value) => set({ isPremium: value }),
@@ -61,6 +86,13 @@ export const useSessionStore = create<SessionState>()(
 
       completeOnboarding: () => set({ onboardingCompleted: true }),
 
+      updateProfile: (patch) =>
+        set((state) => ({
+          ...patch,
+          bio: (patch.bio ?? state.bio).slice(0, PROFILE_LIMITS.bio),
+          interests: (patch.interests ?? state.interests).slice(0, PROFILE_LIMITS.interests),
+        })),
+
       signOut: () =>
         set({
           isAuthenticated: false,
@@ -72,6 +104,7 @@ export const useSessionStore = create<SessionState>()(
           stylePreference: "illustration",
           generationFrequency: "daily",
           trialStartedAt: null,
+          ...profileDefaults,
         }),
     }),
     {

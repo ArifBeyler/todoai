@@ -7,7 +7,7 @@ export const scheduleLocalNotification = async (
 ) => {
   const triggerDate = triggerAt && triggerAt > new Date() ? triggerAt : new Date(Date.now() + 3000);
 
-  await Notifications.scheduleNotificationAsync({
+  return Notifications.scheduleNotificationAsync({
     content: {
       title,
       body,
@@ -18,6 +18,4 @@ export const scheduleLocalNotification = async (
       date: triggerDate,
     },
   });
-
-  return true;
 };

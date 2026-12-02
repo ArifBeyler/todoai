@@ -1,4 +1,8 @@
-import { useMemo, useState } from "react";
+// Chat-style quick add: the user types the way they would text a friend
+// ("her sabah 8'de koşu, yarın akşam annemi ara") and each task is created
+// right away, with Geri al on every card. Parsing lives in src/todos/parseTodo
+// (Claude via the parse-todo function, on-device rules as the fallback).
+import { useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -10,81 +14,75 @@ import {
   View,
 } from "react-native";
 import { router } from "expo-router";
+import * as Notifications from "expo-notifications";
 import {
+  ArrowCounterClockwise,
   ArrowLeft,
   Check,
-  Microphone,
   PaperPlaneTilt,
   PencilSimple,
   Sparkle,
-  X,
   type Icon,
 } from "phosphor-react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTodoStore } from "@state/useTodoStore";
+import { usePushNotifications } from "@/src/hooks/usePushNotifications";
+import { scheduleLocalNotification } from "@/src/services/pushNotifications";
+import { parseTodos, type TodoDraft } from "@/src/todos/parseTodo";
 import { CanvasChip, frame, IconButton } from "@/src/ui/frame";
+import Animated from "react-native-reanimated";
+import { Appear, enterAt, layoutSpring, TypingDots, Typewriter } from "@/src/ui/motion";
 
-type SuggestedTask = {
-  title: string;
-  category: string;
-  dateTime: string;
-  priority: "Dusuk" | "Orta" | "Yuksek";
+type AddedTask = {
+  draft: TodoDraft;
+  todoId: string;
+  notificationId?: string;
+  undone: boolean;
 };
 
-type Message = {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-  taskSuggestion?: SuggestedTask;
-};
+type Message =
+  | { id: string; role: "user"; text: string }
+  | { id: string; role: "assistant"; text: string; tasks?: AddedTask[]; pending?: boolean };
 
-const QUICK_SUGGESTIONS = [
-  "Bugun icin gorev ekle",
-  "Haftalik plan yap",
-  "Aliskanlik olustur",
-  "Yarin icin hatirlatici ekle",
+const EXAMPLES = [
+  "Her sabah 8'de 20 dk koşu",
+  "Yarın akşam annemi ara",
+  "Hafta sonu uzun yürüyüş",
+  "Cuma 14:00 diş randevusu, market alışverişi",
 ];
 
-const VOICE_SAMPLE = "Yarin sabah spor yapmayi hatirlat";
-
-const randomId = () => `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-
-const inferMockTask = (source: string): SuggestedTask => {
-  const normalized = source.toLowerCase();
-  const title = source.trim() || "Yeni gorev";
-
-  let category = "personal";
-  if (normalized.includes("spor") || normalized.includes("yuruyus")) category = "health";
-  if (normalized.includes("market") || normalized.includes("alisveris")) category = "errands";
-  if (normalized.includes("is") || normalized.includes("toplanti")) category = "work";
-  if (normalized.includes("ders") || normalized.includes("ogren")) category = "learning";
-
-  let dateTime = "Bugun, 18:00";
-  if (normalized.includes("yarin")) dateTime = "Yarin, 09:00";
-  if (normalized.includes("hafta")) dateTime = "Bu hafta, tekrarlayan";
-  if (normalized.includes("sabah")) dateTime = "Yarin, 08:00";
-
-  let priority: SuggestedTask["priority"] = "Orta";
-  if (normalized.includes("acil") || normalized.includes("onemli")) priority = "Yuksek";
-  if (normalized.includes("hatirlat")) priority = "Dusuk";
-
-  return {
-    title: title.charAt(0).toUpperCase() + title.slice(1),
-    category: category.charAt(0).toUpperCase() + category.slice(1),
-    dateTime,
-    priority,
-  };
+const RECURRENCE_LABEL: Record<TodoDraft["recurrence"], string> = {
+  once: "Bir kez",
+  daily: "Her gün",
+  weekly: "Her hafta",
+  weekend: "Hafta sonu",
 };
 
-const SUGGESTION_FIELDS: { key: keyof SuggestedTask; label: string }[] = [
-  { key: "title", label: "Baslik" },
-  { key: "category", label: "Kategori" },
-  { key: "dateTime", label: "Tarih/Saat" },
-  { key: "priority", label: "Oncelik" },
-];
+const CATEGORY_LABEL: Record<string, string> = {
+  sports: "Spor",
+  work: "Kariyer",
+  education: "Öğrenme",
+  health: "Sağlık",
+  other: "Hedef",
+};
 
-// Small capsule action inside the suggestion card. Visuals live on the inner
-// View because NativeWind drops function-form Pressable styles on iOS.
+const randomId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+function whenLabel(iso: string | null) {
+  if (!iso) return "Yok";
+  const at = new Date(iso);
+  const today = new Date();
+  const tomorrow = new Date();
+  tomorrow.setDate(today.getDate() + 1);
+  const time = at.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  if (at.toDateString() === today.toDateString()) return `Bugün ${time}`;
+  if (at.toDateString() === tomorrow.toDateString()) return `Yarın ${time}`;
+  return `${at.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "short" })} ${time}`;
+}
+
+// Small capsule action inside a card. Visuals live on the inner View because
+// NativeWind drops function-form Pressable styles on iOS.
 const CardAction = ({
   label,
   icon: I,
@@ -122,39 +120,55 @@ const CardAction = ({
   );
 };
 
-const TaskSuggestionCard = ({
-  suggestion,
-  onApprove,
-  onEdit,
-  onCancel,
+const TaskCard = ({
+  task,
+  onUndo,
+  onRedo,
 }: {
-  suggestion: SuggestedTask;
-  onApprove: () => void;
-  onEdit: () => void;
-  onCancel: () => void;
+  task: AddedTask;
+  onUndo: () => void;
+  onRedo: () => void;
 }) => {
+  const { draft } = task;
+  const rows: [string, string][] = [
+    ["Tür", draft.kind === "habit" ? "Alışkanlık" : "Görev"],
+    ["Tekrar", RECURRENCE_LABEL[draft.recurrence]],
+    ["Hatırlatma", whenLabel(draft.remindAt)],
+    ["Kategori", CATEGORY_LABEL[draft.category] ?? "Hedef"],
+  ];
+  if (draft.priority === "high") rows.push(["Öncelik", "Yüksek"]);
+
   return (
-    <View style={styles.suggestionCard}>
-      <Text style={styles.suggestionTitle}>Onerilen gorev</Text>
+    <View
+      style={[styles.suggestionCard, task.undone && styles.cardUndone]}
+      accessibilityLabel={`${draft.title}, ${task.undone ? "geri alındı" : "eklendi"}`}
+    >
+      <View style={styles.cardHeader}>
+        <Text style={styles.cardTitle} numberOfLines={2}>
+          {draft.title}
+        </Text>
+        <View style={[styles.badge, task.undone && styles.badgeOff]}>
+          {task.undone ? null : <Check size={12} color="white" weight="bold" />}
+          <Text style={styles.badgeText}>{task.undone ? "Geri alındı" : "Eklendi"}</Text>
+        </View>
+      </View>
       <View style={styles.suggestionInset}>
-        {SUGGESTION_FIELDS.map((field, i) => (
+        {rows.map(([label, value], i) => (
           <View
-            key={field.key}
-            style={[
-              styles.suggestionRow,
-              i < SUGGESTION_FIELDS.length - 1 && styles.suggestionRowLine,
-            ]}
+            key={label}
+            style={[styles.suggestionRow, i < rows.length - 1 && styles.suggestionRowLine]}
           >
-            <Text style={styles.suggestionLabel}>{field.label}</Text>
-            <Text style={styles.suggestionValue}>{suggestion[field.key]}</Text>
+            <Text style={styles.suggestionLabel}>{label}</Text>
+            <Text style={styles.suggestionValue}>{value}</Text>
           </View>
         ))}
       </View>
-
       <View style={styles.suggestionActions}>
-        <CardAction label="Duzenle" icon={PencilSimple} tone="inset" onPress={onEdit} />
-        <CardAction label="Iptal" icon={X} tone="ghost" onPress={onCancel} />
-        <CardAction label="Onayla" icon={Check} tone="dark" onPress={onApprove} />
+        {task.undone ? (
+          <CardAction label="Yine de ekle" icon={Check} tone="dark" onPress={onRedo} />
+        ) : (
+          <CardAction label="Geri al" icon={ArrowCounterClockwise} tone="inset" onPress={onUndo} />
+        )}
       </View>
     </View>
   );
@@ -162,57 +176,104 @@ const TaskSuggestionCard = ({
 
 export default function AiAssistantScreen() {
   const insets = useSafeAreaInsets();
+  const addTodo = useTodoStore((s) => s.addTodo);
+  const removeTodo = useTodoStore((s) => s.removeTodo);
+  const { requestPermissions } = usePushNotifications();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState("");
-  const [isRecording, setIsRecording] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const scroll = useRef<ScrollView>(null);
 
-  const handleSend = (value?: string) => {
-    const text = (value ?? inputValue).trim();
-    if (!text) return;
+  const added = messages.reduce(
+    (n, m) => n + (m.role === "assistant" && m.tasks ? m.tasks.filter((t) => !t.undone).length : 0),
+    0,
+  );
 
-    const userMessage: Message = {
-      id: randomId(),
-      role: "user",
-      text,
-    };
-
-    const suggestedTask = inferMockTask(text);
-    const assistantMessage: Message = {
-      id: randomId(),
-      role: "assistant",
-      text: "Anladim. Bunu gorev olarak su sekilde hazirladim:",
-      taskSuggestion: suggestedTask,
-    };
-
-    setMessages((prev) => [...prev, userMessage, assistantMessage]);
-    setInputValue("");
-  };
-
-  const handleSuggestionPress = (suggestion: string) => {
-    handleSend(suggestion);
-  };
-
-  const handleVoice = () => {
-    if (isRecording) {
-      setIsRecording(false);
-      return;
-    }
-
-    setIsRecording(true);
-    setTimeout(() => {
-      setIsRecording(false);
-      handleSend(VOICE_SAMPLE);
-    }, 1100);
-  };
-
-  const lastAssistantSuggestion = useMemo(() => {
-    for (let i = messages.length - 1; i >= 0; i -= 1) {
-      if (messages[i].role === "assistant" && messages[i].taskSuggestion) {
-        return messages[i].taskSuggestion;
+  async function create(draft: TodoDraft): Promise<AddedTask> {
+    const todoId = addTodo({
+      title: draft.title,
+      category: draft.category,
+      priority: draft.priority,
+      recurrence: draft.recurrence,
+    });
+    let notificationId: string | undefined;
+    if (draft.remindAt && new Date(draft.remindAt) > new Date()) {
+      try {
+        if (await requestPermissions()) {
+          notificationId = await scheduleLocalNotification(
+            draft.title,
+            draft.kind === "habit" ? "Alışkanlık zamanın geldi." : "Görev zamanın geldi.",
+            new Date(draft.remindAt),
+          );
+        }
+      } catch {
+        // The task is saved either way; a missing reminder is not worth an error.
       }
     }
-    return null;
-  }, [messages]);
+    return { draft, todoId, notificationId, undone: false };
+  }
+
+  function updateTask(messageId: string, index: number, next: AddedTask) {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId && m.role === "assistant" && m.tasks
+          ? { ...m, tasks: m.tasks.map((t, i) => (i === index ? next : t)) }
+          : m,
+      ),
+    );
+  }
+
+  function undo(messageId: string, index: number, task: AddedTask) {
+    removeTodo(task.todoId);
+    if (task.notificationId)
+      void Notifications.cancelScheduledNotificationAsync(task.notificationId).catch(() => {});
+    updateTask(messageId, index, { ...task, undone: true, notificationId: undefined });
+  }
+
+  async function redo(messageId: string, index: number, task: AddedTask) {
+    updateTask(messageId, index, await create(task.draft));
+  }
+
+  async function handleSend(value?: string) {
+    const text = (value ?? inputValue).trim();
+    if (!text || busy) return;
+    const replyId = randomId();
+    setInputValue("");
+    setBusy(true);
+    setMessages((prev) => [
+      ...prev,
+      { id: randomId(), role: "user", text },
+      { id: replyId, role: "assistant", text: "Anlıyorum…", pending: true },
+    ]);
+
+    // A short beat so the typing dots read as "thinking" even when parsing is instant.
+    const [{ drafts }] = await Promise.all([
+      parseTodos(text),
+      new Promise((r) => setTimeout(r, 650)),
+    ]);
+    const tasks: AddedTask[] = [];
+    for (const draft of drafts) tasks.push(await create(draft));
+
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === replyId
+          ? {
+              id: replyId,
+              role: "assistant",
+              text: tasks.length
+                ? tasks.length === 1
+                  ? "Ekledim. Yanlışsa geri alabilirsin."
+                  : `${tasks.length} şey ekledim. Yanlış olanı geri alabilirsin.`
+                : "Burada bir görev bulamadım. “Yarın 9’da toplantı” gibi yazabilirsin.",
+              tasks,
+            }
+          : m,
+      ),
+    );
+    setBusy(false);
+  }
+
+  const canSend = !busy && inputValue.trim().length > 0;
 
   return (
     <KeyboardAvoidingView
@@ -222,126 +283,153 @@ export default function AiAssistantScreen() {
     >
       <StatusBar style="light" />
       <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
-        <IconButton icon={ArrowLeft} label="Geri" onPress={() => router.back()} />
+        <IconButton
+          icon={ArrowLeft}
+          label="Geri"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/home"))}
+        />
         <View style={styles.titleWrap}>
           <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
-            AI Task Assistant
+            Yaz, ekleyeyim
           </Text>
           <Text style={styles.subtitle} numberOfLines={1}>
-            Gorevlerini konusarak veya yazarak yonet
+            Aklına geldiği gibi yaz
           </Text>
         </View>
-        <View style={styles.sparkleBadge}>
-          <Sparkle size={16} color={frame.ink} weight="fill" />
-        </View>
+        <IconButton
+          icon={PencilSimple}
+          label="Formla ekle"
+          onPress={() => router.replace("/todo/new")}
+        />
       </View>
 
       <ScrollView
+        ref={scroll}
         style={styles.chatArea}
         contentContainerStyle={styles.chatContent}
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
       >
         {messages.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={styles.emptyIcon}>
               <Sparkle size={20} color="white" weight="fill" />
             </View>
-            <Text style={styles.emptyTitle}>Akilli asistanin hazir</Text>
+            <Text style={styles.emptyTitle}>Mesaj atar gibi yaz</Text>
             <Text style={styles.emptyText}>
-              Dogal bir cumle yaz, sesinle konus veya hizli onerilerden birini sec. Gorevi senin icin net bir karta donustureyim.
+              Saatini, gününü, her gün mü olacağını cümleden anlarım. Bir mesajda birden fazla
+              şey yazabilirsin.
             </Text>
           </View>
         ) : null}
 
         {messages.map((message) => (
-          <View
+          <Animated.View
             key={message.id}
+            entering={enterAt(0)}
+            layout={layoutSpring}
             style={[
               styles.messageWrap,
               message.role === "user" ? styles.userMessageWrap : styles.assistantMessageWrap,
             ]}
           >
-            <View style={[styles.messageBubble, message.role === "user" ? styles.userBubble : styles.assistantBubble]}>
-              <Text style={[styles.messageText, message.role === "user" ? styles.userText : styles.assistantText]}>
-                {message.text}
-              </Text>
+            <View
+              style={[
+                styles.messageBubble,
+                message.role === "user" ? styles.userBubble : styles.assistantBubble,
+              ]}
+            >
+              {message.role === "assistant" && message.pending ? (
+                <TypingDots label="Yazdığın anlaşılıyor" />
+              ) : message.role === "assistant" ? (
+                <Typewriter text={message.text} style={[styles.messageText, styles.assistantText]} />
+              ) : (
+                <Text
+                  style={[
+                    styles.messageText,
+                    message.role === "user" ? styles.userText : styles.assistantText,
+                  ]}
+                >
+                  {message.text}
+                </Text>
+              )}
             </View>
 
-            {message.taskSuggestion ? (
-              <TaskSuggestionCard
-                suggestion={message.taskSuggestion}
-                onApprove={() =>
-                  setMessages((prev) => [
-                    ...prev,
-                    { id: randomId(), role: "assistant", text: "Harika, gorevi listene kaydetmeye haziriz (mock)." },
-                  ])
-                }
-                onEdit={() => setInputValue(message.taskSuggestion?.title ?? "")}
-                onCancel={() =>
-                  setMessages((prev) => [
-                    ...prev,
-                    { id: randomId(), role: "assistant", text: "Tamam, bu oneriyi iptal ettim. Yeni bir komut verebilirsin." },
-                  ])
-                }
-              />
-            ) : null}
-          </View>
+            {message.role === "assistant" && message.tasks
+              ? message.tasks.map((task, i) => (
+                  <Appear key={`${message.id}-${i}`} index={i} delay={220} style={styles.cardWrap}>
+                    <TaskCard
+                      task={task}
+                      onUndo={() => undo(message.id, i, task)}
+                      onRedo={() => void redo(message.id, i, task)}
+                    />
+                  </Appear>
+                ))
+              : null}
+          </Animated.View>
         ))}
       </ScrollView>
 
-      <View style={styles.suggestionsWrap}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.suggestionsContent}
-        >
-          {QUICK_SUGGESTIONS.map((item) => (
-            <CanvasChip key={item} label={item} onPress={() => handleSuggestionPress(item)} />
-          ))}
-        </ScrollView>
-      </View>
+      {messages.length === 0 ? (
+        <View style={styles.suggestionsWrap}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.suggestionsContent}
+          >
+            {EXAMPLES.map((item) => (
+              <CanvasChip key={item} label={item} onPress={() => setInputValue(item)} />
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
 
       <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         <View style={styles.inputBar}>
-          <Pressable
-            onPress={handleVoice}
-            accessibilityRole="button"
-            accessibilityLabel="Sesle gorev ekle"
-            accessibilityState={{ selected: isRecording }}
-          >
-            <View style={[styles.roundButton, styles.voiceButton, isRecording && styles.voiceButtonActive]}>
-              <Microphone size={18} color={isRecording ? "white" : frame.ink} weight="fill" />
-            </View>
-          </Pressable>
           <TextInput
             value={inputValue}
             onChangeText={setInputValue}
-            placeholder="Orn. Yarin sabah spor yapmayi hatirlat"
+            placeholder="Ör. Yarın akşam annemi ara"
             placeholderTextColor={frame.faint}
             style={styles.input}
+            multiline
+            maxLength={1000}
             returnKeyType="send"
-            onSubmitEditing={() => handleSend()}
-            accessibilityLabel="Asistana yaz"
+            submitBehavior="submit"
+            onSubmitEditing={() => void handleSend()}
+            // react-native-web ignores submitBehavior on a textarea: Enter sends,
+            // Shift+Enter keeps a new line.
+            onKeyPress={(e) => {
+              const ev = e.nativeEvent as { key: string; shiftKey?: boolean };
+              if (Platform.OS === "web" && ev.key === "Enter" && !ev.shiftKey) {
+                e.preventDefault();
+                void handleSend();
+              }
+            }}
+            accessibilityLabel="Ne eklemek istersin?"
+            autoFocus
           />
           <Pressable
-            onPress={() => handleSend()}
+            onPress={() => void handleSend()}
             accessibilityRole="button"
-            accessibilityLabel="Gonder"
+            accessibilityLabel="Gönder"
+            accessibilityState={{ disabled: !canSend }}
+            disabled={!canSend}
           >
-            <View style={[styles.roundButton, styles.sendButton]}>
+            <View style={[styles.roundButton, styles.sendButton, !canSend && styles.sendDisabled]}>
               <PaperPlaneTilt size={17} color="white" weight="fill" />
             </View>
           </Pressable>
         </View>
 
-        {lastAssistantSuggestion ? (
-          <Text style={styles.footerHint}>Son onerilen gorev: {lastAssistantSuggestion.title}</Text>
-        ) : (
-          <Text style={styles.footerHint}>Asistan gorevlerini daha net ve planli hale getirir.</Text>
-        )}
+        <Text style={styles.footerHint}>
+          {added
+            ? `Bu oturumda ${added} şey eklendi. Bugün ekranında görünür.`
+            : "Yazdığın görev hemen listene eklenir, istersen geri alırsın."}
+        </Text>
       </View>
     </KeyboardAvoidingView>
   );
@@ -364,14 +452,6 @@ const styles = StyleSheet.create({
     color: frame.onCanvas,
   },
   subtitle: { marginTop: 2, fontSize: 13, color: frame.onCanvasMuted },
-  sparkleBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: frame.paper,
-  },
   chatArea: { flex: 1 },
   chatContent: { paddingHorizontal: 12, paddingBottom: 14, gap: 8 },
   emptyState: {
@@ -420,18 +500,10 @@ const styles = StyleSheet.create({
   userText: { color: frame.ink },
   assistantText: { color: frame.onCanvas },
   suggestionCard: {
-    width: "92%",
     borderRadius: 28,
     backgroundColor: frame.paper,
     padding: 8,
     paddingTop: 14,
-  },
-  suggestionTitle: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: frame.muted,
-    marginBottom: 8,
-    marginLeft: 8,
   },
   suggestionInset: {
     backgroundColor: frame.paperRaised,
@@ -498,15 +570,44 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  voiceButton: { backgroundColor: frame.inset },
-  voiceButtonActive: { backgroundColor: frame.danger },
   input: {
     flex: 1,
     minHeight: 44,
+    maxHeight: 120,
+    paddingTop: 11,
+    paddingHorizontal: 10,
     fontSize: 16,
     color: frame.ink,
   },
   sendButton: { backgroundColor: "#191A1C" },
+  sendDisabled: { opacity: 0.35 },
+  cardWrap: { width: "92%" },
+  cardUndone: { opacity: 0.6 },
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    marginBottom: 10,
+    marginHorizontal: 8,
+  },
+  cardTitle: {
+    flex: 1,
+    fontSize: 18,
+    fontWeight: "600",
+    letterSpacing: -0.4,
+    color: frame.ink,
+  },
+  badge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: "#191A1C",
+  },
+  badgeOff: { backgroundColor: frame.muted },
+  badgeText: { color: "white", fontSize: 12, fontWeight: "700" },
   footerHint: {
     marginTop: 8,
     fontSize: 12,

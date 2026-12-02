@@ -38,6 +38,14 @@ export const frame = {
   successSoft: "#E2EFE6",
   danger: "#B5402F",
   dangerSoft: "#F6E3DF",
+  /** Lime accent: active tab, live markers, premium highlights. */
+  accent: "#C6F36B",
+  accentDeep: "#4E6B1C",
+  accentInk: "#18210A",
+  /** Frosted glass on top of photos and the canvas (navbar, floating buttons). */
+  glass: "rgba(38,40,44,0.58)",
+  glassButton: "rgba(255,255,255,0.14)",
+  glassLine: "rgba(255,255,255,0.16)",
   radiusPaper: 34,
   radiusInner: 22,
   radiusPill: 999,

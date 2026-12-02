@@ -4,6 +4,7 @@ import { useSessionStore } from "@state/useSessionStore";
 import { useFTUEStore } from "@state/useFTUEStore";
 import { useTodoStore } from "@state/useTodoStore";
 import { Stack } from "expo-router";
+import { frame } from "@/src/ui/frame";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -32,16 +33,34 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <I18nProvider>
             <WidgetSync />
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="auth" />
-              <Stack.Screen name="ai-assistant" options={{ presentation: "card" }} />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                // Native iOS push with parallax; swipe back from anywhere on the screen.
+                animation: "default",
+                gestureEnabled: true,
+                fullScreenGestureEnabled: true,
+                // Canvas behind every screen so transitions never flash white.
+                contentStyle: { backgroundColor: frame.canvas },
+              }}
+            >
+              <Stack.Screen name="index" options={{ animation: "fade" }} />
+              <Stack.Screen name="auth" options={{ animation: "fade" }} />
+              <Stack.Screen
+                name="ai-assistant"
+                options={{ animation: "slide_from_bottom", fullScreenGestureEnabled: false }}
+              />
               <Stack.Screen name="paywall" options={{ presentation: "modal" }} />
-              <Stack.Screen name="(onboarding)" />
-              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="(onboarding)" options={{ animation: "fade" }} />
+              <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
               <Stack.Screen name="todo" />
               <Stack.Screen name="visual" options={{ presentation: "modal" }} />
               <Stack.Screen name="stats" />
+              <Stack.Screen name="profile" />
+              <Stack.Screen name="settings" />
+              <Stack.Screen name="notifications" />
+              <Stack.Screen name="messages" />
+              <Stack.Screen name="story" options={{ presentation: "modal" }} />
             </Stack>
           </I18nProvider>
         </QueryClientProvider>
