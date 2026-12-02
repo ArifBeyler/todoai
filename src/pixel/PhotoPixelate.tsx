@@ -2,6 +2,8 @@
 // get finer while the conversion runs, then a wipe uncovers the finished pixel
 // art. The photo only feeds a tiny on-device mosaic (at most 30 blocks wide)
 // kept in memory; nothing here is stored or uploaded (product rule: convert.ts).
+// On iOS 17+ the reveal is a distortion wave (modules/distortion-wave); elsewhere,
+// and under Reduce Motion, it is the row wipe.
 // Without a photo (todo scenes) it falls back to PixelReveal's tile shimmer.
 import { toByteArray } from "base64-js";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
@@ -22,6 +24,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
+import { DistortionWaveView } from "@/modules/distortion-wave";
 import { DotLoader } from "./DotLoader";
 import { PixelReveal } from "./PixelReveal";
 
@@ -34,7 +37,7 @@ const REVEAL_MS = 950;
 /** Rows the reveal wipe blends over. */
 const SOFT = 3;
 
-type Layer = { cols: number; rows: number; colors: string[] };
+type Layer = { cols: number; rows: number; colors: string[]; png: string };
 
 const cache = new Map<string, Promise<Layer[]>>();
 
@@ -55,7 +58,7 @@ async function layer(
     const o = i * png.channels;
     colors.push(`rgb(${png.data[o]},${png.data[o + 1]},${png.data[o + 2]})`);
   }
-  return { cols: png.width, rows: png.height, colors };
+  return { cols: png.width, rows: png.height, colors, png: `data:image/png;base64,${base64}` };
 }
 
 /** The photo, center-cropped to the frame, at each block size. */
@@ -179,11 +182,16 @@ function Pixelating({
   const [layers, setLayers] = useState<Layer[]>();
   const [failed, setFailed] = useState(false);
   const [done, setDone] = useState(false);
+  /** The wave is running (set once the art is here and the blocks are at full detail). */
+  const [waving, setWaving] = useState(false);
+  const [waveFailed, setWaveFailed] = useState(false);
+  const wave = DistortionWaveView && !reduce && !waveFailed ? DistortionWaveView : null;
   const step = useSharedValue(0);
   const reveal = useSharedValue(0);
   const scan = useSharedValue(0);
   const startedAt = useRef(0);
   const revealedRef = useRef(onRevealed);
+  const doneRef = useRef(false);
   revealedRef.current = onRevealed;
 
   useEffect(() => {
@@ -191,6 +199,8 @@ function Pixelating({
     setLayers(undefined);
     setFailed(false);
     setDone(false);
+    doneRef.current = false;
+    setWaving(false);
     mosaic(source, aspectRatio).then(
       (m) => alive && setLayers(m),
       () => alive && setFailed(true),
@@ -226,6 +236,16 @@ function Pixelating({
   // Uncover the art once it is here and the blocks have reached full detail.
   useEffect(() => {
     if (!image || !layers) return;
+    if (wave) {
+      const wait = Math.max(0, STEPPING_MS - (Date.now() - startedAt.current));
+      const start = setTimeout(() => setWaving(true), wait);
+      // If the wave never reports back, don't leave the flow hanging.
+      const guard = setTimeout(finishWave, wait + 7000);
+      return () => {
+        clearTimeout(start);
+        clearTimeout(guard);
+      };
+    }
     const duration = reduce ? 250 : REVEAL_MS;
     const wait = reduce ? 0 : Math.max(0, STEPPING_MS - (Date.now() - startedAt.current));
     reveal.value = withDelay(wait, withTiming(1, { duration, easing: Easing.inOut(Easing.cubic) }));
@@ -234,7 +254,16 @@ function Pixelating({
       revealedRef.current?.();
     }, wait + duration + 60);
     return () => clearTimeout(t);
-  }, [image, layers, reduce, reveal]);
+    // finishWave only reads refs and setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [image, layers, reduce, reveal, wave]);
+
+  function finishWave() {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    setDone(true);
+    revealedRef.current?.();
+  }
 
   // If the mosaic can't be made, still finish the flow.
   useEffect(() => {
@@ -276,7 +305,19 @@ function Pixelating({
             />
           ))
         : null}
-      {layers && !done && !reduce ? (
+      {wave && waving && !done && layers && image ? (
+        <WaveOverlay
+          Wave={wave}
+          before={layers[layers.length - 1].png}
+          after={image}
+          onFinish={finishWave}
+          onError={() => {
+            setWaving(false);
+            setWaveFailed(true);
+          }}
+        />
+      ) : null}
+      {layers && !done && !reduce && !waving ? (
         <Animated.View style={[s.scan, scanStyle]} pointerEvents="none" />
       ) : null}
       {!image ? (
@@ -286,6 +327,33 @@ function Pixelating({
         </Animated.View>
       ) : null}
     </View>
+  );
+}
+
+function WaveOverlay({
+  Wave,
+  before,
+  after,
+  onFinish,
+  onError,
+}: {
+  Wave: NonNullable<typeof DistortionWaveView>;
+  before: string;
+  after: string;
+  onFinish: () => void;
+  onError: () => void;
+}) {
+  return (
+    <Wave
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+      before={before}
+      after={after}
+      revealed
+      cornerRadius={28}
+      onFinish={onFinish}
+      onError={onError}
+    />
   );
 }
 
