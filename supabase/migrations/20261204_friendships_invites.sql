@@ -69,16 +69,15 @@ create policy "friendships: read own" on public.friendships
   for select to authenticated
   using ((select auth.uid()) in (requester_id, addressee_id));
 
--- ── Profile visibility (replaces slice 1's own-row-only policy) ───────────
--- Self, accepted friends and the other side of a pending request. Declined or
--- removed pairs lose access. The subquery runs under the caller's friendships
--- policy, which already limits it to rows the caller is part of.
-drop policy "profiles: read own" on public.profiles;
-create policy "profiles: read self, friends, pending" on public.profiles
+-- ── Profile visibility (adds to slice 1's "profiles: read own") ───────────
+-- Baseline's own-row policy stays; this second permissive SELECT policy adds
+-- accepted friends and the other side of a pending request (policies OR
+-- together). Declined or removed pairs lose access. The subquery runs under
+-- the caller's friendships policy, which already limits it to their rows.
+create policy "profiles: read friends and pending" on public.profiles
   for select to authenticated
   using (
-    id = (select auth.uid())
-    or exists (
+    exists (
       select 1 from public.friendships f
       where f.status in ('pending', 'accepted')
         and (
