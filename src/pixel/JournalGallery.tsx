@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
@@ -15,6 +15,7 @@ import { kadikoyFrames } from "@/src/discovery/frames";
 import { useSessionStore } from "@/src/state/useSessionStore";
 import { useTodoStore } from "@/src/state/useTodoStore";
 import { useActiveStory } from "@/src/stories/useStoryStore";
+import { CompletionDots } from "./DotMatrix";
 import { defaultAvatar, renderScene, sceneFor } from "./scene";
 import { localFrame, localFrameTitle } from "./localFrame";
 
@@ -121,6 +122,24 @@ export function JournalGallery({ children }: { children: ReactNode }) {
       date: latest ? (latest.completedAt ?? latest.createdAt) : undefined,
     };
   }, [todos, avatar, story]);
+
+  // A task finished just now: the dots draw a check over your frame, then the
+  // scene shows through. Keyed by id + time so re-completing plays again.
+  const lastDone = useMemo(() => {
+    const t = todos
+      .filter((x) => x.isCompleted && x.completedAt)
+      .sort((a, b) => b.completedAt!.localeCompare(a.completedAt!))[0];
+    return t ? { key: `${t.id}:${t.completedAt}`, at: t.completedAt! } : undefined;
+  }, [todos]);
+  const seenDone = useRef(lastDone?.key);
+  const [burst, setBurst] = useState<string>();
+  useEffect(() => {
+    if (lastDone && lastDone.key !== seenDone.current && Date.now() - Date.parse(lastDone.at) < 8000) {
+      setSelectedId("me");
+      setBurst(lastDone.key);
+    }
+    seenDone.current = lastDone?.key;
+  }, [lastDone]);
 
   const entries: Entry[] = useMemo(
     () => [
@@ -278,6 +297,9 @@ export function JournalGallery({ children }: { children: ReactNode }) {
               <ArrowUpRight size={14} color="white" />
             </View>
           </Pressable>
+          {burst && entry.id === "me" ? (
+            <CompletionDots key={burst} onDone={() => setBurst(undefined)} />
+          ) : null}
         </Animated.View>
         <Text style={s.title}>{entry.title}</Text>
         {children}
