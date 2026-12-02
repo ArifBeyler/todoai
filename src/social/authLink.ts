@@ -70,11 +70,16 @@ export type EmailResult =
   | { kind: "no_account" }
   | { kind: "invalid" }
   | { kind: "rate_limited" }
+  | { kind: "not_authorized" }
   | { kind: "error" };
 
 function emailError(error: AuthErr): EmailResult {
   const code = error?.code ?? "";
   const msg = error?.message ?? "";
+  // Supabase's built-in mailer only delivers to pre-authorized addresses.
+  if (code === "email_address_not_authorized" || /not authorized/i.test(msg)) {
+    return { kind: "not_authorized" };
+  }
   if (error?.status === 429 || /rate_limit/.test(code) || /rate limit|security purposes/i.test(msg)) {
     return { kind: "rate_limited" };
   }

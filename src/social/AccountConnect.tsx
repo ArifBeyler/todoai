@@ -49,6 +49,8 @@ const EMAIL_TEXT: Record<Exclude<EmailResult["kind"], "sent" | "exists">, string
   invalid: "Geçerli bir e-posta adresi yaz (ör. ad@gmail.com).",
   no_account: "Bu e-postayla açılmış bir hesap bulunamadı. Adresi kontrol et ya da bu hesabı bağla.",
   rate_limited: "Çok sık bağlantı istendi. Bir dakika bekleyip yeniden dene.",
+  not_authorized:
+    "Bu adrese şu an e-posta gönderemiyoruz. Pilot sürümde yalnız izin verilen adreslere bağlantı gidiyor; izinli bir adres dene ya da Apple ile bağlan.",
   error: "Bağlantı gönderilemedi. İnternet bağlantını kontrol edip yeniden dene.",
 };
 

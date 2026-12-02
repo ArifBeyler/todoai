@@ -1,3 +1,5 @@
+// First: native CSPRNG + SHA-256 for PKCE (S256), before auth-js is loaded.
+import "./cryptoShim";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 
