@@ -1,7 +1,7 @@
 // Onboarding shell in the DayFrame screen language: near-black canvas, a thin
 // progress capsule row (like the frame dots in JournalGallery), content on
 // paper cards and a CTA pinned to the bottom safe area.
-// Used only by app/(onboarding)/* and src/components/OnboardingSlide.tsx.
+// Used by app/(onboarding)/* and src/onboarding/IntroPager.tsx.
 import type { Icon } from "phosphor-react-native";
 import type { ReactNode } from "react";
 import {

@@ -1,5 +1,5 @@
-import { OnboardingSlide } from "@/src/components/OnboardingSlide";
+import { IntroPager } from "@/src/onboarding/IntroPager";
 
 export default function IntroScreen() {
-  return <OnboardingSlide step="welcome" />;
+  return <IntroPager />;
 }
