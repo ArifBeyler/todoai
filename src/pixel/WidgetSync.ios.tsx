@@ -3,6 +3,7 @@ import { Image } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { dropImage, friendById } from "@/src/together/pilot";
+import { showSamples } from "@/src/discovery/frames";
 import { useTogetherStore } from "@/src/together/useTogetherStore";
 import { useFrame } from "./useFrame";
 
@@ -28,8 +29,9 @@ export function WidgetSync() {
   const frame = useFrame();
   const onWidget = useTogetherStore((s) => s.dropsOnWidget);
   const latest = useTogetherStore((s) => s.drops[0]);
+  // Pilot drops come from the fictional partner: never on the widget with a backend.
   const drop =
-    onWidget && latest && Date.now() - Date.parse(latest.createdAt) < DROP_TTL_MS ? latest : undefined;
+    showSamples && onWidget && latest && Date.now() - Date.parse(latest.createdAt) < DROP_TTL_MS ? latest : undefined;
 
   useEffect(() => {
     pending = pending

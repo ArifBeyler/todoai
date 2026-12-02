@@ -27,7 +27,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DEFAULT_CITY, useSessionStore } from "@state/useSessionStore";
 import { useTodoStore } from "@state/useTodoStore";
-import { kadikoyFrames } from "@/src/discovery/frames";
+import { kadikoyFrames, showSamples } from "@/src/discovery/frames";
+import { useFriends } from "@/src/social/friends";
 import { defaultAvatar, renderScene, sceneFor, type Scene } from "@/src/pixel/scene";
 import { GlassChip, GlassCircle } from "@/src/profile/GlassAction";
 import { ageFrom, handleFor, streakFrom } from "@/src/profile/profileModel";
@@ -89,6 +90,8 @@ export default function ProfileScreen() {
     handle,
   } = useSessionStore();
   const todos = useTodoStore((st) => st.todos);
+  const { friends } = useFriends();
+  const people: { name: string; image: string }[] = showSamples ? kadikoyFrames : friends;
   const avatar = pixelAvatar ?? defaultAvatar;
   const name = profileName?.trim() || "Misafir";
   const age = ageFrom(birthYear ?? null);
@@ -240,21 +243,27 @@ export default function ProfileScreen() {
               <View style={s.statDivider} />
               <Stat icon={Fire} value={streak} label="gün seri" />
               <View style={s.statDivider} />
-              <Stat icon={UsersThree} value={kadikoyFrames.length} label="arkadaş" />
+              <Stat icon={UsersThree} value={people.length} label="arkadaş" />
             </View>
             <PressScale
-              onPress={() => router.navigate("/(tabs)/explore")}
-              accessibilityLabel="Arkadaşlar, Keşfet haritasını aç"
+              onPress={() =>
+                showSamples ? router.navigate("/(tabs)/explore") : router.push("/invite")
+              }
+              accessibilityLabel={
+                showSamples ? "Arkadaşlar, Keşfet haritasını aç" : "Arkadaşlar ve davet"
+              }
               style={s.friends}
             >
-              <FriendStack images={kadikoyFrames.map((f) => f.image)} />
+              {people.length ? <FriendStack images={people.map((f) => f.image)} /> : null}
               <View style={{ flex: 1 }}>
                 <Text style={s.friendsTitle}>Arkadaşların</Text>
                 <Text style={s.friendsBody} numberOfLines={1}>
-                  {kadikoyFrames.map((f) => f.name).join(", ")}
+                  {people.length
+                    ? people.map((f) => f.name).join(", ")
+                    : "Henüz kimse yok. Bir davetle başla."}
                 </Text>
               </View>
-              <Text style={s.friendsLink}>Haritada gör</Text>
+              <Text style={s.friendsLink}>{showSamples ? "Haritada gör" : "Davet et"}</Text>
             </PressScale>
           </View>
         </Appear>

@@ -3,7 +3,7 @@
 // completed tasks. Read state and friend-request answers live in AsyncStorage.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { kadikoyFrames, type SharedFrame } from "@/src/discovery/frames";
+import { kadikoyFrames, showSamples, type SharedFrame } from "@/src/discovery/frames";
 import { useTodoStore, type TodoItemModel } from "@state/useTodoStore";
 
 export type NotificationKind =
@@ -58,7 +58,8 @@ function build(todos: TodoItemModel[]): AppNotification[] {
     );
   const latest = done[0] ? { id: done[0].id, title: done[0].title } : undefined;
 
-  const social: AppNotification[] = [
+  // Fictional social activity only in the single-phone pilot (no backend).
+  const social: AppNotification[] = !showSamples ? [] : [
     { id: "req-mert", kind: "friend_request", at: SEED_TIMES.mertRequest, person: person("mert") },
     { id: "like-deniz", kind: "like", at: SEED_TIMES.denizLike, person: person("deniz"), task: latest },
     {

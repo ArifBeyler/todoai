@@ -6,6 +6,8 @@
 import { useEffect, useRef } from "react";
 import { handleFor, HANDLE_MIN } from "@/src/profile/profileModel";
 import { useSessionStore } from "@state/useSessionStore";
+import { useAccount } from "@/src/social/account";
+import { claimProfileOwner } from "@/src/social/appleAccount";
 import { backendEnabled, ensureSession, supabase } from "./supabase";
 
 const DEBOUNCE_MS = 1500;
@@ -32,8 +34,12 @@ function rowFrom(s: ReturnType<typeof useSessionStore.getState>): Row {
   };
 }
 
-async function push(row: Row, birthYear: number | null, sentBirthYear: { current: boolean }) {
+/** `sentBirthYear` holds the account id the birth year was last sent for (write-once per account). */
+async function push(row: Row, birthYear: number | null, sentBirthYear: { current: string | null }) {
   const id = await ensureSession();
+  // After switching to an existing Apple account, wait until its server
+  // profile has been merged in (SocialSync) so this phone's copy can't overwrite it.
+  if (!(await claimProfileOwner(id))) throw new Error("profile_owner_pending");
   const update = (r: Partial<Row>) => supabase.from("profiles").update(r).eq("id", id).select("id");
   let { data, error } = await update(row);
   // Someone else already has this handle: keep the rest, the user picks another later.
@@ -44,12 +50,12 @@ async function push(row: Row, birthYear: number | null, sentBirthYear: { current
   if (error) throw error;
   // An update that matched nothing returns no error; treat it as a failure to retry.
   if (!data?.length) throw new Error("profile_missing");
-  if (birthYear && !sentBirthYear.current) {
+  if (birthYear && sentBirthYear.current !== id) {
     const { error: yearError } = await supabase.rpc("set_birth_year", { year: birthYear });
     const msg = yearError?.message ?? "";
     // Write-once on the server: already set (or a year it rejects) won't change on retry.
     if (!yearError || msg.includes("birth_year_already_set") || msg.includes("invalid_birth_year")) {
-      sentBirthYear.current = true;
+      sentBirthYear.current = id;
     } else {
       throw yearError;
     }
@@ -58,7 +64,7 @@ async function push(row: Row, birthYear: number | null, sentBirthYear: { current
 
 /** Mount once near the root. Does nothing without a configured backend. */
 export function ProfileSync() {
-  const sentBirthYear = useRef(false);
+  const sentBirthYear = useRef<string | null>(null);
   useEffect(() => {
     if (!backendEnabled) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -67,7 +73,8 @@ export function ProfileSync() {
       const s = useSessionStore.getState();
       if (!s.onboardingCompleted) return;
       const row = rowFrom(s);
-      const key = JSON.stringify([row, s.birthYear]);
+      // Keyed by account too: after an account switch the same values are a new push.
+      const key = JSON.stringify([useAccount.getState().userId, row, s.birthYear]);
       clearTimeout(timer);
       if (key === last) return;
       timer = setTimeout(() => {
@@ -83,9 +90,13 @@ export function ProfileSync() {
     };
     schedule();
     const unsubscribe = useSessionStore.subscribe(schedule);
+    const unsubscribeAccount = useAccount.subscribe((a, prev) => {
+      if (a.userId !== prev.userId) schedule();
+    });
     return () => {
       clearTimeout(timer);
       unsubscribe();
+      unsubscribeAccount();
     };
   }, []);
   return null;

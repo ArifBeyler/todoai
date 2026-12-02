@@ -15,6 +15,8 @@ import {
   PencilSimple,
   SignOut,
   Sparkle,
+  Ticket,
+  UserPlus,
   UserCirclePlus,
   UserFocus,
   Vibrate,
@@ -28,6 +30,7 @@ import { useSessionStore, type Frequency } from "@state/useSessionStore";
 import { Caption, FrameScreen, Inset, Paper, Row, frame } from "@/src/ui/frame";
 import { Appear, haptic } from "@/src/ui/motion";
 import { APP_NAME } from "@/src/brand";
+import { backendEnabled } from "@/src/services/supabase";
 
 const FREQUENCIES: { key: Frequency; label: string }[] = [
   { key: "daily", label: "Her gün" },
@@ -171,8 +174,24 @@ export default function SettingsScreen() {
               label="Piksel karakter"
               detail="Fotoğraftan yeniden oluştur"
               onPress={openCharacter}
-              last
+              last={!backendEnabled}
             />
+            {backendEnabled ? (
+              <>
+                <Row
+                  icon={UserPlus}
+                  label="Arkadaş davet et"
+                  detail="Link ya da kodla, Apple hesabınla"
+                  onPress={() => router.push("/invite")}
+                />
+                <Row
+                  icon={Ticket}
+                  label="Davet kodu gir"
+                  onPress={() => router.push("/invite")}
+                  last
+                />
+              </>
+            ) : null}
           </Inset>
 
           <Caption style={s.caption}>Gizlilik</Caption>

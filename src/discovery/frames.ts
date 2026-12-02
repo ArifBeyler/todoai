@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useSettingsStore } from "@/src/state/useSettingsStore";
 import { renderScene, type Avatar, type Scene } from "@/src/pixel/scene";
 import { useExplorePosts } from "@/src/stories/useStoryStore";
+import { backendEnabled } from "@/src/services/supabase";
 
 export type SharedFrame = {
   id: string;
@@ -71,6 +72,13 @@ export const kadikoyFrames = [
     { hair: 0x302b2b, skin: 0xd2a185, shirt: 0xbb775d },
   ),
 ];
+/**
+ * The fictional Kadıköy people appear only in the single-phone pilot. With a
+ * backend configured, live surfaces show real friends (or an invite prompt).
+ */
+export const showSamples = !backendEnabled;
+export const samplePeople: SharedFrame[] = showSamples ? kadikoyFrames : [];
+
 export const mapRegion = {
   latitude: 40.985,
   longitude: 29.0307,
@@ -87,7 +95,7 @@ export type FrameMapProps = {
 // fanned out a little so several posts don't stack on one pin.
 const OWN_ORIGIN = { latitude: 40.9905, longitude: 29.0262 };
 
-/** Sample neighbors plus the user's own Keşfet posts (newest first). */
+/** The user's own Keşfet posts (newest first), plus sample neighbors in the pilot. */
 export function useDiscoverFrames(): SharedFrame[] {
   const all = useExplorePosts();
   // "Keşfette görün" off: keep my posts on this phone, off the map and feed.
@@ -106,7 +114,7 @@ export function useDiscoverFrames(): SharedFrame[] {
         own: true,
         motion: p.motion,
       })),
-      ...kadikoyFrames,
+      ...samplePeople,
     ];
   }, [all, discoverable]);
 }

@@ -11,7 +11,8 @@ import Animated, {
 import { LinearGradient } from "expo-linear-gradient";
 import { ArrowUpRight, CaretUp, Plus } from "phosphor-react-native";
 import { router } from "expo-router";
-import { kadikoyFrames } from "@/src/discovery/frames";
+import { kadikoyFrames, showSamples } from "@/src/discovery/frames";
+import { useFriends } from "@/src/social/friends";
 import { useSessionStore } from "@/src/state/useSessionStore";
 import { useTodoStore } from "@/src/state/useTodoStore";
 import { useActiveStory } from "@/src/stories/useStoryStore";
@@ -43,6 +44,8 @@ type Entry = {
   taskId?: string;
   /** Friend id for the message action. */
   friendId?: string;
+  /** A real (server) friend: the action opens the friends screen. */
+  realFriend?: boolean;
   date?: string;
 };
 
@@ -141,19 +144,29 @@ export function JournalGallery({ children }: { children: ReactNode }) {
     seenDone.current = lastDone?.key;
   }, [lastDone]);
 
-  const entries: Entry[] = useMemo(
-    () => [
-      mine,
-      ...kadikoyFrames.map((f) => ({
-        id: f.id,
-        label: f.name,
-        title: f.activity,
-        image: f.image,
-        friendId: f.id,
-      })),
-    ],
-    [mine],
+  // Pilot: the sample people with their sample chats. Backend: real friends'
+  // pixel portraits (their frames and chats arrive in later slices).
+  const { friends } = useFriends();
+  const others: Entry[] = useMemo(
+    () =>
+      showSamples
+        ? kadikoyFrames.map((f) => ({
+            id: f.id,
+            label: f.name,
+            title: f.activity,
+            image: f.image,
+            friendId: f.id,
+          }))
+        : friends.map((f) => ({
+            id: `friend-${f.id}`,
+            label: f.name,
+            title: f.name,
+            image: f.image,
+            realFriend: true,
+          })),
+    [friends],
   );
+  const entries: Entry[] = useMemo(() => [mine, ...others], [mine, others]);
 
   const entry = (!collapsed && entries.find((e) => e.id === selectedId)) || mine;
   const date = entry.date ? new Date(entry.date) : new Date();
@@ -169,12 +182,15 @@ export function JournalGallery({ children }: { children: ReactNode }) {
   };
 
   const open = () => {
-    if (entry.friendId) router.push(`/messages/${entry.friendId}`);
+    if (entry.realFriend) router.push("/invite");
+    else if (entry.friendId) router.push(`/messages/${entry.friendId}`);
     else if (entry.taskId) router.push(`/todo/${entry.taskId}`);
     else if (story) router.push("/story/new");
     else router.push({ pathname: "/(onboarding)/character", params: { from: "profile" } });
   };
-  const actionLabel = entry.friendId
+  const actionLabel = entry.realFriend
+    ? "Arkadaşların"
+    : entry.friendId
     ? `${entry.label}’e yaz`
     : entry.taskId
       ? "Görevi aç"
@@ -195,7 +211,7 @@ export function JournalGallery({ children }: { children: ReactNode }) {
           <View style={[s.toggle, pressed && { opacity: 0.6 }]}>
             <Text style={s.toggleText}>Arkadaşların</Text>
             <Animated.View style={[s.miniStack, miniStyle]} pointerEvents="none">
-              {kadikoyFrames.map((f, i) => (
+              {others.slice(0, 3).map((f, i) => (
                 <Image
                   key={f.id}
                   source={{ uri: f.image }}

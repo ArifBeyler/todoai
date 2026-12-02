@@ -8,6 +8,7 @@ import { Stack } from "expo-router";
 import { frame } from "@/src/ui/frame";
 import { DotSplash } from "@/src/pixel/DotSplash";
 import { ProfileSync } from "@/src/services/profileSync";
+import { SocialSync } from "@/src/social/SocialSync";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -38,6 +39,7 @@ export default function RootLayout() {
             <I18nProvider>
               <WidgetSync />
               <ProfileSync />
+              <SocialSync />
               <TogetherPilot />
               <Stack
                 screenOptions={{
@@ -66,6 +68,7 @@ export default function RootLayout() {
                 <Stack.Screen name="settings" />
                 <Stack.Screen name="notifications" />
                 <Stack.Screen name="messages" />
+                <Stack.Screen name="invite" />
                 <Stack.Screen name="story" options={{ presentation: "modal" }} />
               </Stack>
             </I18nProvider>

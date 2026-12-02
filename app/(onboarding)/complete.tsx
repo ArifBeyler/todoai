@@ -6,6 +6,7 @@ import { CompletionDots } from "@/src/pixel/DotMatrix";
 import { defaultAvatar, renderScene } from "@/src/pixel/scene";
 import { frame, frameText, Paper, PillButton } from "@/src/ui/frame";
 import { OnboardingScreen } from "@/src/components/OnboardingFrame";
+import { usePendingInvite } from "@/src/social/SocialSync";
 
 export default function CompleteScreen() {
   const { profileName, pixelAvatar, completeOnboarding } = useSessionStore();
@@ -15,7 +16,9 @@ export default function CompleteScreen() {
 
   const handleFinish = () => {
     completeOnboarding();
-    router.replace("/(tabs)/home");
+    // An invite link opened before onboarding: go back to it now.
+    const invite = usePendingInvite.getState().code;
+    router.replace(invite ? `/invite/${invite}` : "/(tabs)/home");
   };
 
   return (

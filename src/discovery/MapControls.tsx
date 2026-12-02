@@ -15,7 +15,7 @@ import Animated, {
   ReduceMotion,
 } from "react-native-reanimated";
 import { router } from "expo-router";
-import { useDiscoverFrames, type SharedFrame } from "@/src/discovery/frames";
+import { showSamples, useDiscoverFrames, type SharedFrame } from "@/src/discovery/frames";
 import { useFriendRequest } from "@/src/discovery/useFriendRequest";
 import { TAB_BAR_HEIGHT } from "@/src/components/CustomTabBar";
 
@@ -195,6 +195,17 @@ export function MapControls({
                 </Pressable>
               ))}
             </ScrollView>
+            {!showSamples && !frames.some((f) => !f.own) ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Haritada henüz kimse yok. Arkadaş davet et"
+                onPress={() => router.push("/invite")}
+                style={s.invite}
+              >
+                <UserPlus size={18} color="white" />
+                <Text style={s.inviteText}>Arkadaşını davet et</Text>
+              </Pressable>
+            ) : null}
           </View>
         )}
       </View>
@@ -248,6 +259,16 @@ const s = StyleSheet.create({
   },
   shareText: { color: "white", fontSize: 13, fontWeight: "600" },
   choices: { flexDirection: "row", gap: 7 },
+  invite: {
+    minHeight: 46,
+    borderRadius: 23,
+    backgroundColor: "#151619",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  inviteText: { fontWeight: "700", color: "white", fontSize: 15 },
   choice: {
     flex: 1,
     minHeight: 48,

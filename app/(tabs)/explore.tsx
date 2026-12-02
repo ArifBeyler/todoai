@@ -3,7 +3,7 @@
 // "Haritada gör" opens it focused on a frame.
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Plus } from "phosphor-react-native";
+import { Plus, UserPlus } from "phosphor-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Image,
@@ -17,7 +17,7 @@ import {
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSessionStore } from "@state/useSessionStore";
-import { useDiscoverFrames } from "@/src/discovery/frames";
+import { showSamples, useDiscoverFrames } from "@/src/discovery/frames";
 import { buildFeed, type FeedFilter, type FeedItem } from "@/src/explore/feed";
 import { FeedCard, FeedCardSkeleton } from "@/src/explore/FeedCard";
 import { FilterChips } from "@/src/explore/FilterChips";
@@ -140,6 +140,16 @@ export default function ExploreScreen() {
         />
       </View>
       <FilterChips value={filter} onChange={setFilter} />
+      {!showSamples && !frames.some((f) => !f.own) ? (
+        <PressScale
+          onPress={() => router.push("/invite")}
+          accessibilityLabel="Keşfet’te henüz kimse yok. Arkadaşını davet et"
+          style={s.invite}
+        >
+          <UserPlus size={20} color={frame.accentInk} weight="bold" />
+          <Text style={s.inviteText}>Keşfet’te henüz kimse yok. Arkadaşını davet et</Text>
+        </PressScale>
+      ) : null}
     </View>
   );
 
@@ -221,6 +231,16 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: frame.canvas },
   content: { paddingHorizontal: SIDE, width: "100%", maxWidth: 640, alignSelf: "center" },
   topBar: { flexDirection: "row", alignItems: "center", gap: 12 },
+  invite: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 52,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    backgroundColor: frame.accent,
+  },
+  inviteText: { flex: 1, color: frame.accentInk, fontSize: 14.5, fontWeight: "700" },
   avatarButton: {
     width: 46,
     height: 46,

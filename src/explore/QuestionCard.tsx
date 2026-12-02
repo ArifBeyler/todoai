@@ -7,6 +7,7 @@ import Animated from "react-native-reanimated";
 import { useSessionStore } from "@state/useSessionStore";
 import { frame } from "@/src/ui/frame";
 import { enterAt, exitFade, haptic, layoutSpring, PressScale } from "@/src/ui/motion";
+import { showSamples } from "@/src/discovery/frames";
 import { portraitFor, samplePeople } from "./people";
 import { ANSWER_MAX, sampleAnswersFor, type Prompt } from "./questions";
 import { useMyAnswer, useQuestionStore } from "./useQuestionStore";
@@ -30,7 +31,8 @@ function QuestionCardBase({ prompt, slot, day, tone, focusSignal = 0 }: Props) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const input = useRef<TextInput>(null);
-  const samples = sampleAnswersFor(prompt, slot);
+  // Fictional answers only in the single-phone pilot (no backend).
+  const samples = showSamples ? sampleAnswersFor(prompt, slot) : [];
   const showField = !mine || editing;
 
   useEffect(() => {

@@ -2,7 +2,9 @@
 // ticks, and the joint frame once both are done. With nothing shared yet it
 // shows a one-line hint so the feature is discoverable.
 import { router } from "expo-router";
-import { Check, Heart, UsersThree } from "phosphor-react-native";
+import { Check, Heart, UserPlus, UsersThree } from "phosphor-react-native";
+import { showSamples } from "@/src/discovery/frames";
+import { useFriends } from "@/src/social/friends";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useTodoStore } from "@state/useTodoStore";
 import { frame } from "@/src/ui/frame";
@@ -29,11 +31,44 @@ function Tick({ on, label, color }: { on: boolean; label: string; color: string 
   );
 }
 
+function FriendsHint() {
+  const { friends } = useFriends();
+  const label = friends.length
+    ? `${friends.length} arkadaşın var. Arkadaşlarını gör`
+    : "Arkadaşını davet et, birlikte yapın";
+  return (
+    <View style={s.wrap}>
+      <View style={s.head}>
+        <Text style={s.title}>Birlikte</Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push("/invite")}>
+        {({ pressed }) => (
+          <View style={[s.hint, pressed && { opacity: 0.75 }]}>
+            {friends.length ? (
+              <View style={s.faces}>
+                {friends.slice(0, 3).map((f, i) => (
+                  <Image key={f.id} source={{ uri: f.image }} style={[s.face, i > 0 && { marginLeft: -8 }]} />
+                ))}
+              </View>
+            ) : (
+              <UserPlus size={18} color={frame.onCanvas} />
+            )}
+            <Text style={s.hintText}>{label}</Text>
+          </View>
+        )}
+      </Pressable>
+    </View>
+  );
+}
+
 export function TogetherStrip() {
   const todos = useTodoStore((s) => s.todos);
   const links = useTogetherStore((s) => s.links);
   const drops = useTogetherStore((s) => s.drops);
   const seeDrop = useTogetherStore((s) => s.seeDrop);
+  // With a backend the pilot's fictional partner and shared tasks stay hidden
+  // (real partner and shared tasks arrive in slice 3); the strip invites instead.
+  if (!showSamples) return <FriendsHint />;
   const partner = PILOT_FRIENDS.find((f) => f.partner);
 
   const shared = Object.entries(links)
@@ -212,4 +247,6 @@ const s = StyleSheet.create({
   },
   hintText: { flex: 1, color: frame.onCanvasMuted, fontSize: 13.5, fontWeight: "500" },
   hintTag: { color: frame.accent, fontWeight: "700" },
+  faces: { flexDirection: "row" },
+  face: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: frame.canvas },
 });

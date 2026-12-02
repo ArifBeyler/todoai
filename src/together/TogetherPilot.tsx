@@ -11,6 +11,7 @@ import { useSettingsStore } from "@/src/state/useSettingsStore";
 import { scheduleLocalNotification } from "@services/pushNotifications";
 import { findMention, friendById, PILOT_DROP_DELAY_MS, PILOT_FRIEND_DELAY_MS } from "./pilot";
 import { useTogetherStore } from "./useTogetherStore";
+import { showSamples } from "@/src/discovery/frames";
 
 function notify(kind: "requests" | "messages", title: string, body: string) {
   const st = useSettingsStore.getState();
@@ -19,7 +20,12 @@ function notify(kind: "requests" | "messages", title: string, body: string) {
   scheduleLocalNotification(title, body).catch(() => undefined);
 }
 
+/** Pilot-only: with a backend, no fictional friend finishes tasks or sends frames. */
 export function TogetherPilot() {
+  return showSamples ? <PilotEngine /> : null;
+}
+
+function PilotEngine() {
   const todos = useTodoStore((s) => s.todos);
   const links = useTogetherStore((s) => s.links);
 

@@ -8,7 +8,7 @@ import { useEffect } from "react";
 import type { ImageSourcePropType } from "react-native";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { kadikoyFrames, type SharedFrame } from "@/src/discovery/frames";
+import { kadikoyFrames, showSamples, type SharedFrame } from "@/src/discovery/frames";
 import { dropImage, PILOT_FRIENDS } from "@/src/together/pilot";
 
 export type ChatPhoto = {
@@ -65,7 +65,9 @@ export const CHAT_PEOPLE: ChatPerson[] = [
   })),
 ];
 
-export const chatPerson = (id: string) => CHAT_PEOPLE.find((p) => p.id === id);
+// Sample chats can't be opened (e.g. by a messages/<id> link) when a backend is configured.
+export const chatPerson = (id: string) =>
+  showSamples ? CHAT_PEOPLE.find((p) => p.id === id) : undefined;
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 
@@ -228,6 +230,8 @@ export function useInbox(): ChatSummary[] {
   useEffect(() => {
     void importLegacy();
   }, []);
+  // Sample conversations are pilot-only; real messages arrive in a later slice.
+  if (!showSamples) return [];
   return CHAT_PEOPLE.map((p) => summarize(p, threads, readAt)).sort((a, b) => {
     if (a.person.partner !== b.person.partner) return a.person.partner ? -1 : 1;
     return (b.last?.at ?? "").localeCompare(a.last?.at ?? "");

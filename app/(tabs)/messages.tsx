@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Check, Checks, Heart, MapPin } from "phosphor-react-native";
+import { Check, Checks, Heart, MapPin, UserPlus } from "phosphor-react-native";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { previewText, timeLabel, useInbox } from "@/src/messages/conversations";
 import {
@@ -60,7 +60,19 @@ export default function MessagesScreen() {
           <Text style={s.badge}>{unread ? `${unread} yeni` : ""}</Text>
         }
       >
-        {(
+        {!data.length ? (
+          <View style={s.noteRow}>
+            <View style={s.noteIcon}>
+              <UserPlus size={18} color={frame.ink} />
+            </View>
+            <Text style={s.note}>
+              Henüz sohbetin yok. Arkadaşlarınla mesajlaşma yakında geliyor.{" "}
+              <Text style={s.retry} onPress={() => router.push("/invite")} accessibilityRole="link">
+                Arkadaşını davet et
+              </Text>
+            </Text>
+          </View>
+        ) : (
           <View style={s.list}>
             {data.map((c, i) => {
               const last = c.last;
