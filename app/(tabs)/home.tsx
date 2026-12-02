@@ -2,6 +2,7 @@ import { HomeMapScroll } from "@/src/discovery/ExpandingMap";
 import { NotificationBell } from "@/src/notifications/NotificationBell";
 import Animated, { useAnimatedScrollHandler } from "react-native-reanimated";
 import { JournalGallery } from "@/src/pixel/JournalGallery";
+import { TogetherStrip } from "@/src/together/TogetherStrip";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useContext, useMemo, useState } from "react";
@@ -118,6 +119,7 @@ export default function HomeScreen() {
             </Pressable>
           ) : null}
         </JournalGallery>
+        <TogetherStrip />
         <View style={styles.taskPanel}>
           <View style={styles.taskHeader}>
             <Text style={styles.taskHeaderText}>Görevlerim</Text>

@@ -1,4 +1,4 @@
-// Three-screen intro (docs/ONBOARDING-PLANI.md): horizontal pager, each page a
+// Six-screen intro (docs/BIRLIKTE-PLANI.md §1, motion rules in docs/ONBOARDING-PLANI.md): horizontal pager, each page a
 // scene above a two-line title and a muted line, dots + white pill CTA pinned
 // at the bottom. A page builds itself the first time it becomes current; the
 // outgoing scene drifts at 0.3× (parallax) and fades. The CTA is pressable at
@@ -7,7 +7,7 @@ import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { LinearGradient } from "expo-linear-gradient";
 import { SquaresFour } from "phosphor-react-native";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Animated, {
   useAnimatedReaction,
@@ -24,20 +24,33 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFTUEStore } from "@state/useFTUEStore";
 import { useSessionStore } from "@state/useSessionStore";
 import { CanvasLink, ProgressDots } from "@/src/components/OnboardingFrame";
-import { localFrame } from "@/src/pixel/localFrame";
-import { defaultAvatar, renderScene } from "@/src/pixel/scene";
 import { frame } from "@/src/ui/frame";
 import { haptic, PressScale } from "@/src/ui/motion";
 import { EASE_OUT, Enter } from "./Enter";
-import { FanScene, StackScene, TimelineScene, type ScenePictures } from "./scenes";
+import {
+  ChoiceScene,
+  PixelScene,
+  StackScene,
+  TogetherScene,
+  WelcomeScene,
+  WidgetScene,
+} from "./scenes";
 
 const PAGES = [
   {
-    Scene: FanScene,
-    title: "Kendi gününün\nkarakteri ol.",
-    body: "Fotoğrafından piksel karakterin çıkar. Yaptığın her şey onun sahnesine dönüşür.",
+    Scene: WelcomeScene,
+    title: "Günün,\nkare kare.",
+    body: "Yaptığın her şey piksel bir kareye dönüşür. Kendin için, arkadaşlarınla ya da sevgilinle.",
+    cta: "Başlayalım",
+    textAt: 500,
+    ctaAt: 1000,
+  },
+  {
+    Scene: PixelScene,
+    title: "Anını çek,\npiksele dönsün.",
+    body: "Köpeğinle yürüyüş, aynada selfie, bugünün kombini. Fotoğrafın saniyeler içinde piksel kareye dönüşür.",
     cta: "Devam",
-    textAt: 600,
+    textAt: 500,
     ctaAt: 1200,
   },
   {
@@ -49,12 +62,28 @@ const PAGES = [
     ctaAt: 1300,
   },
   {
-    Scene: TimelineScene,
-    title: "Yaz, tamamla,\npaylaş.",
-    body: "Ne yapacağını yaz, gerisini DayFrame kursun. Kareni widget’ta gör, Keşfet’te paylaş.",
+    Scene: TogetherScene,
+    title: "Birini etiketle,\nbirlikte yapın.",
+    body: "“Ceren ile spor yap” yaz, görev onun listesine de düşsün. İkiniz de tamamlayınca ortak kareniz hazır.",
+    cta: "Devam",
+    textAt: 700,
+    ctaAt: 1500,
+  },
+  {
+    Scene: ChoiceScene,
+    title: "Yapay zekâ çizsin\nya da sen paylaş.",
+    body: "Gerçek fotoğrafını yalnızca partnerine gönderebilirsin. Keşfet’te herkes sadece piksel kareni görür.",
+    cta: "Devam",
+    textAt: 800,
+    ctaAt: 1300,
+  },
+  {
+    Scene: WidgetScene,
+    title: "Sevdiğin,\nana ekranında.",
+    body: "Partnerinin gönderdiği kare widget’ına düşer. Uygulamayı açmadan birbirinizin gününü görün.",
     cta: "Başla",
-    textAt: 1000,
-    ctaAt: 1400,
+    textAt: 900,
+    ctaAt: 1500,
   },
 ] as const;
 
@@ -63,13 +92,13 @@ function Page({
   width,
   scrollX,
   active,
-  pics,
+  current,
 }: {
   i: number;
   width: number;
   scrollX: SharedValue<number>;
   active: boolean;
-  pics: ScenePictures;
+  current: boolean;
 }) {
   const page = PAGES[i];
   const scene = useAnimatedStyle(() => {
@@ -88,7 +117,7 @@ function Page({
   return (
     <View style={[s.page, { width }]}>
       <Animated.View style={[s.sceneWrap, scene]}>
-        <Scene active={active} pics={pics} />
+        <Scene active={active} current={current} />
       </Animated.View>
       <Animated.View style={[s.copy, text]}>
         <Enter active={active} delay={page.textAt} kind="timing" from={{ y: 10, scale: 0.98 }}>
@@ -107,20 +136,8 @@ function Page({
 export function IntroPager() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const avatar = useSessionStore((st) => st.pixelAvatar);
   const onboarded = useSessionStore((st) => st.onboardingCompleted);
   const completeSlides = useFTUEStore((st) => st.completeSlidesOnboarding);
-
-  const pics = useMemo<ScenePictures>(() => {
-    const a = avatar ?? defaultAvatar;
-    return {
-      me: localFrame ?? { uri: renderScene("day", a) },
-      walk: { uri: renderScene("walk", a) },
-      read: { uri: renderScene("read", a) },
-      bed: { uri: renderScene("bed", a) },
-      feed: { uri: renderScene("feed", a) },
-    };
-  }, [avatar]);
 
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollX = useSharedValue(0);
@@ -188,7 +205,7 @@ export function IntroPager() {
         style={s.pager}
       >
         {PAGES.map((_, i) => (
-          <Page key={i} i={i} width={width} scrollX={scrollX} active={i <= seen} pics={pics} />
+          <Page key={i} i={i} width={width} scrollX={scrollX} active={i <= seen} current={i === index} />
         ))}
       </Animated.ScrollView>
 

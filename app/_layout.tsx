@@ -1,4 +1,5 @@
 import { WidgetSync } from "@/src/pixel/WidgetSync";
+import { TogetherPilot } from "@/src/together/TogetherPilot";
 import { useEffect, useState } from "react";
 import { useSessionStore } from "@state/useSessionStore";
 import { useFTUEStore } from "@state/useFTUEStore";
@@ -33,6 +34,7 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <I18nProvider>
             <WidgetSync />
+            <TogetherPilot />
             <Stack
               screenOptions={{
                 headerShown: false,
