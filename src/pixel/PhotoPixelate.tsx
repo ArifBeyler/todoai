@@ -22,6 +22,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
+import { DotLoader } from "./DotLoader";
 import { PixelReveal } from "./PixelReveal";
 
 /** Blocks across, coarse to fine. */
@@ -280,6 +281,7 @@ function Pixelating({
       ) : null}
       {!image ? (
         <Animated.View entering={FadeIn.delay(250)} exiting={FadeOut} style={s.pill}>
+          <DotLoader size={11} />
           <Text style={s.pillText}>{label}</Text>
         </Animated.View>
       ) : null}
@@ -317,6 +319,9 @@ const s = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
     backgroundColor: "rgba(0,0,0,0.55)",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   pillText: { color: "white", fontSize: 11.5, fontWeight: "700" },
 });

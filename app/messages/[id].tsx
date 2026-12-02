@@ -14,7 +14,6 @@ import {
 } from "phosphor-react-native";
 import { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Image,
   Keyboard,
   KeyboardAvoidingView,
@@ -55,6 +54,7 @@ import {
   type Picked,
 } from "@/src/messages/chatPhoto";
 import { PermissionError } from "@/src/pixel/convert";
+import { DotLoader } from "@/src/pixel/DotLoader";
 import { PhotoPixelate } from "@/src/pixel/PhotoPixelate";
 import { EmptyNote, frame, IconButton, PillButton } from "@/src/ui/frame";
 import { haptic } from "@/src/ui/motion";
@@ -465,7 +465,7 @@ export default function ChatScreen() {
           >
             <View style={[s.send, !canSend && { opacity: 0.35 }]}>
               {busy ? (
-                <ActivityIndicator size="small" color="white" />
+                <DotLoader color="white" size={16} />
               ) : (
                 <ArrowUp size={18} color="white" weight="bold" />
               )}

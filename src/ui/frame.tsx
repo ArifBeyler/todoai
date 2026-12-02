@@ -5,7 +5,6 @@ import { router } from "expo-router";
 import { ArrowLeft, CaretRight, type Icon } from "phosphor-react-native";
 import type { ReactNode } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +16,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { DotLoader } from "@/src/pixel/DotLoader";
 
 export const frame = {
   canvas: "#0D0F13",
@@ -312,7 +312,10 @@ export function PillButton({
           ]}
         >
           {loading ? (
-            <ActivityIndicator color={fg} />
+            <>
+              <DotLoader color={fg} size={16} />
+              <Text style={[s.pillText, { color: fg }]}>{label}</Text>
+            </>
           ) : (
             <>
               {I ? <I size={18} color={fg} weight="bold" /> : null}
