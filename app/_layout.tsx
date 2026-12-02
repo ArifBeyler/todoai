@@ -7,6 +7,7 @@ import { useTodoStore } from "@state/useTodoStore";
 import { Stack } from "expo-router";
 import { frame } from "@/src/ui/frame";
 import { DotSplash } from "@/src/pixel/DotSplash";
+import { ProfileSync } from "@/src/services/profileSync";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -36,6 +37,7 @@ export default function RootLayout() {
           <QueryClientProvider client={queryClient}>
             <I18nProvider>
               <WidgetSync />
+              <ProfileSync />
               <TogetherPilot />
               <Stack
                 screenOptions={{

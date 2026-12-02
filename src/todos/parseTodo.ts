@@ -4,7 +4,7 @@
 // configured and falls back to `parseTodosLocally`, a Turkish rule-based
 // parser, when it is not or when the call fails. Both return the same shape,
 // so the chat screen never cares which one answered.
-import { supabase } from "@services/supabase";
+import { aiFunctionsEnabled, ensureSession, supabase } from "@services/supabase";
 import { resolveTodoIcon } from "@/src/utils/resolveTodoIcon";
 
 export type TodoDraft = {
@@ -23,9 +23,7 @@ const CATEGORIES = ["sports", "work", "education", "health", "other"];
 const RECURRENCES = ["once", "daily", "weekly", "weekend"] as const;
 const PRIORITIES = ["low", "medium", "high"] as const;
 
-export const aiParsingEnabled = Boolean(
-  process.env.EXPO_PUBLIC_SUPABASE_URL && process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
-);
+export const aiParsingEnabled = aiFunctionsEnabled;
 
 export async function parseTodos(text: string, now = new Date()): Promise<ParseResult> {
   if (aiParsingEnabled) {
@@ -40,11 +38,7 @@ export async function parseTodos(text: string, now = new Date()): Promise<ParseR
 }
 
 async function parseWithAi(text: string, now: Date): Promise<TodoDraft[]> {
-  const { data: session } = await supabase.auth.getSession();
-  if (!session.session) {
-    const { error } = await supabase.auth.signInAnonymously();
-    if (error) throw error;
-  }
+  await ensureSession();
   const { data, error } = await supabase.functions.invoke("parse-todo", {
     body: {
       text,

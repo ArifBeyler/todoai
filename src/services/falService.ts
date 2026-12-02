@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { aiFunctionsEnabled, supabase } from "./supabase";
 
 type GenerateVisualInput = {
   prompt: string;
@@ -27,7 +27,7 @@ export const generateVisual = async ({
   todoIds = [],
   jobType = "daily_scene",
 }: GenerateVisualInput): Promise<string> => {
-  if (!process.env.EXPO_PUBLIC_SUPABASE_URL || !process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY) {
+  if (!aiFunctionsEnabled) {
     throw new Error("Görsel üretim servisi bağlı değil.");
   }
   const { data: queueData, error: queueError } = await supabase.functions.invoke("generate-visual", {

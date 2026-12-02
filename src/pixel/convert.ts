@@ -13,7 +13,7 @@
 // stand-in draws the procedural pixel character instead.
 import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
-import { supabase } from "@services/supabase";
+import { aiFunctionsEnabled, ensureSession, supabase } from "@services/supabase";
 import { avatarFromPhoto } from "./avatar";
 import { pixelGrid } from "./pixelGrid";
 import { defaultAvatar, renderScene, type Avatar, type Scene } from "./scene";
@@ -62,9 +62,7 @@ const MIN_PROCESSING_MS = 1800;
 const MAX_UPLOAD_SIDE = 1024;
 
 /** fal conversion runs only when the app points at a real Supabase project. */
-export const falConversionEnabled = Boolean(
-  process.env.EXPO_PUBLIC_SUPABASE_URL && process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
-);
+export const falConversionEnabled = aiFunctionsEnabled;
 
 /** Downscaled JPEG data URI for upload; nothing is written to disk or kept. */
 async function photoForUpload(uri: string): Promise<string> {
@@ -95,13 +93,6 @@ async function photoForUpload(uri: string): Promise<string> {
     source.release();
     context.release();
   }
-}
-
-async function ensureSession() {
-  const { data } = await supabase.auth.getSession();
-  if (data.session) return;
-  const { error } = await supabase.auth.signInAnonymously();
-  if (error) throw new Error("session_failed");
 }
 
 async function convertWithFal(uri: string): Promise<PixelArt> {
