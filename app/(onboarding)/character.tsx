@@ -14,7 +14,8 @@ import {
   toPixelArt,
   type PhotoSource,
 } from "@/src/pixel/convert";
-import { PixelReveal, StyleShowcase, type Sample } from "@/src/pixel/PixelReveal";
+import { PhotoPixelate } from "@/src/pixel/PhotoPixelate";
+import { StyleShowcase, type Sample } from "@/src/pixel/PixelReveal";
 import { renderScene, type Avatar, type Scene } from "@/src/pixel/scene";
 import { frame, Paper, PillButton } from "@/src/ui/frame";
 import {
@@ -55,7 +56,7 @@ const PREVIEW_SCENES: Scene[] = ["walk", "read", "feed"];
 
 type Phase =
   | { kind: "intro" }
-  | { kind: "working" }
+  | { kind: "working"; photo: string; result?: { avatar: Avatar; image: string } }
   | { kind: "done"; avatar: Avatar; image: string }
   | { kind: "error"; message: string; settings?: boolean };
 
@@ -80,10 +81,11 @@ export default function CharacterScreen() {
     try {
       const uri = await pickPhoto(source);
       if (!uri) return;
-      setPhase({ kind: "working" });
+      setPhase({ kind: "working", photo: uri });
       setAvatarStatus("processing");
       const result = await toPixelArt(uri, "walk");
-      setPhase({ kind: "done", ...result });
+      // Stays on the pixelating card until the wipe has uncovered the character.
+      setPhase({ kind: "working", photo: uri, result });
     } catch (e) {
       setAvatarStatus("failed");
       setPhase(
@@ -164,7 +166,11 @@ export default function CharacterScreen() {
             body="Tamamladığın her görev bu karakterle yeni bir kareye dönüşecek."
           />
           <Paper style={s.card}>
-            <PixelReveal image={phase.image} label="Senin piksel karakterin" />
+            <Image
+              source={{ uri: phase.image }}
+              style={s.result}
+              accessibilityLabel="Senin piksel karakterin"
+            />
             <View style={s.previewRow}>
               {previews.map((uri, i) => (
                 <Animated.View key={i} entering={enter(i + 2)} style={s.preview}>
@@ -181,7 +187,12 @@ export default function CharacterScreen() {
             body="Yüz hatların, saç ve kıyafet renklerin karaktere aktarılıyor."
           />
           <Paper style={s.card}>
-            <PixelReveal label="Karakterin hazırlanıyor" />
+            <PhotoPixelate
+              source={phase.photo}
+              image={phase.result?.image}
+              label="Karakterin hazırlanıyor"
+              onRevealed={() => phase.result && setPhase({ kind: "done", ...phase.result })}
+            />
           </Paper>
         </>
       ) : (
@@ -231,6 +242,7 @@ export default function CharacterScreen() {
 
 const s = StyleSheet.create({
   card: { padding: 6, paddingBottom: 14, marginHorizontal: 6 },
+  result: { width: "100%", aspectRatio: 1.37, borderRadius: 28, backgroundColor: "#1B1D21" },
   secondary: { backgroundColor: frame.canvasButton, marginTop: 6 },
   previewRow: { flexDirection: "row", gap: 6, marginTop: 6 },
   preview: { flex: 1, borderRadius: 18, overflow: "hidden" },

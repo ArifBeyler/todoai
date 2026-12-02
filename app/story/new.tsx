@@ -30,7 +30,7 @@ import {
   toPixelArt,
   type PixelArt,
 } from "@/src/pixel/convert";
-import { PixelReveal } from "@/src/pixel/PixelReveal";
+import { PhotoPixelate } from "@/src/pixel/PhotoPixelate";
 import { defaultAvatar, sceneFor } from "@/src/pixel/scene";
 import {
   useStoryStore,
@@ -65,6 +65,8 @@ export default function NewStoryScreen() {
   const [source, setSource] = useState<PostSource>("todo");
   const [image, setImage] = useState<PixelArt>();
   const [working, setWorking] = useState(false);
+  /** The picked photo, only for the on-device pixelating animation. */
+  const [photo, setPhoto] = useState<string>();
   const [caption, setCaption] = useState("");
   const [todoId, setTodoId] = useState<string>();
   const [error, setError] = useState<{ text: string; settings?: boolean }>();
@@ -100,6 +102,7 @@ export default function NewStoryScreen() {
   function chooseTodo(id: string, title: string) {
     setError(undefined);
     setTodoId(id);
+    setPhoto(undefined);
     setImage(sceneArt(sceneFor(title), avatar));
     setCaption((c) => c || title);
   }
@@ -110,6 +113,7 @@ export default function NewStoryScreen() {
       const uri = await pickPhoto(from);
       if (!uri) return;
       setImage(undefined);
+      setPhoto(uri);
       setWorking(true);
       const result = await toPixelArt(uri, sceneFor(caption));
       setImage(result.image);
@@ -182,7 +186,8 @@ export default function NewStoryScreen() {
 
       <Paper style={s.card}>
         {image || working ? (
-          <PixelReveal
+          <PhotoPixelate
+            source={source === "todo" ? undefined : photo}
             image={image}
             label={
               image ? "Paylaşılacak piksel kare" : "Fotoğraf piksellere çevriliyor"

@@ -55,6 +55,7 @@ import {
   type Picked,
 } from "@/src/messages/chatPhoto";
 import { PermissionError } from "@/src/pixel/convert";
+import { PhotoPixelate } from "@/src/pixel/PhotoPixelate";
 import { EmptyNote, frame, IconButton, PillButton } from "@/src/ui/frame";
 import { haptic } from "@/src/ui/motion";
 
@@ -116,13 +117,25 @@ export default function ChatScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [viewing, setViewing] = useState<ChatPhoto | null>(null);
+  // A pixel frame being made: the photo pixelates in its own bubble, then sends.
+  const [pending, setPending] = useState<{ source: string; image?: string } | null>(null);
+  const pendingSend = useRef<{ photo: ChatPhoto; text: string } | null>(null);
   const scroller = useRef<ScrollView>(null);
   const partner = !!person?.partner;
+
+  // Leaving mid-animation still sends a frame that is already made.
+  useEffect(
+    () => () => {
+      const ready = pendingSend.current;
+      if (ready && id) send(id, ready);
+    },
+    [id, send],
+  );
 
   useEffect(() => {
     const t = setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 50);
     return () => clearTimeout(t);
-  }, [messages.length, typing]);
+  }, [messages.length, typing, !!pending]);
 
   // The keyboard shrinks the thread; keep the latest message above it.
   useEffect(() => {
@@ -173,10 +186,28 @@ export default function ChatScreen() {
     }
   };
 
-  const canSend = !!text.trim() || !!picked;
+  const canSend = (!!text.trim() || !!picked) && !pending;
   const submit = async () => {
     if (!canSend || busy) return;
     setError(null);
+    if (picked && (asPixel || !partner)) {
+      const p = picked;
+      const note = text;
+      setPicked(null);
+      setText("");
+      setPending({ source: p.uri });
+      try {
+        const photo = await pixelChatPhoto(p);
+        pendingSend.current = { photo, text: note };
+        setPending({ source: p.uri, image: photo.uri });
+      } catch {
+        setPending(null);
+        setPicked(p);
+        setText(note);
+        setError("Fotoğraf hazırlanamadı. Tekrar dene.");
+      }
+      return;
+    }
     let photo: ChatPhoto | undefined;
     if (picked) {
       setBusy(true);
@@ -193,6 +224,16 @@ export default function ChatScreen() {
     haptic("light");
     setText("");
     setPicked(null);
+  };
+
+  const sendPending = () => {
+    const ready = pendingSend.current;
+    pendingSend.current = null;
+    if (ready) {
+      send(person.id, ready);
+      haptic("light");
+    }
+    setPending(null);
   };
 
   // Receipt under your newest message.
@@ -302,6 +343,19 @@ export default function ChatScreen() {
         )}
 
         {messages.map(renderMessage)}
+
+        {pending ? (
+          <Animated.View entering={FadeInDown.duration(220)} style={[s.side, s.sideMine, { marginTop: 8 }]}>
+            <PhotoPixelate
+              source={pending.source}
+              image={pending.image}
+              label="Piksele çevriliyor"
+              aspectRatio={1}
+              style={[s.photo, s.photoMine]}
+              onRevealed={sendPending}
+            />
+          </Animated.View>
+        ) : null}
 
         {typing ? (
           <Animated.View
