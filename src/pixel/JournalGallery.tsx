@@ -257,7 +257,8 @@ export function JournalGallery({ children }: { children: ReactNode }) {
           >
             <Image
               source={entry.asset ?? { uri: entry.image }}
-              style={StyleSheet.absoluteFill}
+              // Explicit size: bundled images otherwise keep their pixel size.
+              style={[StyleSheet.absoluteFill, s.fill]}
               resizeMode="cover"
             />
             <LinearGradient
@@ -349,6 +350,7 @@ const s = StyleSheet.create({
     backgroundColor: "#16181C",
   },
   thumbImage: { width: "100%", height: "100%" },
+  fill: { width: "100%", height: "100%" },
   muted: { opacity: 0.54 },
   paper: {
     marginHorizontal: 6,
