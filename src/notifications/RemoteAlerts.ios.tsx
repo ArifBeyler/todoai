@@ -8,10 +8,10 @@ import { dmKey, inaccessible } from "@/src/messages/direct";
 import { rpcAs } from "@/src/discovery/nearby";
 import { useAccount, useIsRealAccount } from "@/src/social/account";
 import { useSessionStore } from "@state/useSessionStore";
-import { remotePayload, type CrushPush, type DmPush } from "./pushPayload";
+import { remotePayload, type RemotePush } from "./pushPayload";
 import { onPushNudge, syncNativePush } from "./dmPush";
 import { useCrushPreferences } from "@/src/explore/crushPreferences";
-import { useMessagePreference } from "./messagePreference";
+import { useMessagePreference, useRequestPreference } from "./messagePreference";
 
 // Foreground message arrivals update the inbox and open chat. Only a tap on
 // an OS notification navigates. No message text is put on a foreground banner.
@@ -19,8 +19,9 @@ N.setNotificationHandler({ handleNotification: async (notification) => {
   const trigger = notification.request.trigger;
   const local = !trigger || !("type" in trigger) || trigger.type !== "push";
   const incoming = remotePayload(notification.request);
-  const crush = incoming?.type === "crush_suggestions" && incoming.recipient_id === useAccount.getState().userId;
-  return { shouldShowBanner: local || crush, shouldShowList: local || crush, shouldPlaySound: false, shouldSetBadge: false };
+  // Messages update the open app silently; crush and social alerts still show.
+  const shown = !!incoming && incoming.type !== "direct_message" && incoming.recipient_id === useAccount.getState().userId;
+  return { shouldShowBanner: local || shown, shouldShowList: local || shown, shouldPlaySound: false, shouldSetBadge: false };
 } });
 
 export function RemoteAlerts() {
@@ -34,18 +35,26 @@ export function RemoteAlerts() {
   const real = useIsRealAccount();
   const tour = useSessionStore((s) => s.onboardingCompleted);
   const pref = useMessagePreference();
+  const requestPref = useRequestPreference();
   const { prefs: crushPrefs } = useCrushPreferences();
   const crushEnabled = crushPrefs.data?.enabled;
   const unread = useUnread(true);
-  const [pending, setPending] = useState<{ id: string; dm: DmPush | CrushPush } | null>(null);
+  const [pending, setPending] = useState<{ id: string; dm: RemotePush } | null>(null);
   const [retry, setRetry] = useState(0);
   const latestTap = useRef<string | null>(null);
 
   useEffect(() => {
     const received = N.addNotificationReceivedListener((n) => {
       const dm = remotePayload(n.request);
-      if (dm && dm.recipient_id === useAccount.getState().userId)
-        void client.invalidateQueries({ queryKey: dm.type === "crush_suggestions" ? ["crush-list", dm.recipient_id] : dmKey(dm.recipient_id) });
+      if (!dm || dm.recipient_id !== useAccount.getState().userId) return;
+      if (dm.type === "social") {
+        const me = dm.recipient_id;
+        const keys = dm.kind === "event_plan" ? [["event-plans", me], ["event-plan-notices", me]]
+          : [["friend-requests", me], ["friends", me], ["crush-list", me]];
+        for (const queryKey of keys) void client.invalidateQueries({ queryKey });
+        return;
+      }
+      void client.invalidateQueries({ queryKey: dm.type === "crush_suggestions" ? ["crush-list", dm.recipient_id] : dmKey(dm.recipient_id) });
     });
     const take = (response: N.NotificationResponse | null) => {
       if (!response || response.actionIdentifier !== N.DEFAULT_ACTION_IDENTIFIER) return;
@@ -80,12 +89,25 @@ export function RemoteAlerts() {
         clear();
         return;
       }
+      if (dm.type === "social" && dm.kind === "request") {
+        // Pending requests are listed at the top of the Messages tab.
+        void client.invalidateQueries({ queryKey: ["friend-requests", owner] });
+        router.navigate("/(tabs)/messages");
+        clear();
+        return;
+      }
+      if (dm.type === "social" && dm.kind === "event_plan") {
+        router.navigate({ pathname: "/events/plans", params: { plan: dm.subject } });
+        clear();
+        return;
+      }
+      const other = dm.other_id;
       try {
         // The server checks the friendship and block again at tap time.
-        const rows = await rpcAs(owner, "read_direct_messages", { other: dm.other_id, before_id: null, page_size: 1 });
+        const rows = await rpcAs(owner, "read_direct_messages", { other, before_id: null, page_size: 1 });
         if (!Array.isArray(rows)) throw new Error("invalid_response");
         if (cancelled || latestTap.current !== id || useAccount.getState().userId !== owner) return;
-        router.navigate({ pathname: "/messages/[id]", params: { id: dm.other_id } });
+        router.navigate({ pathname: "/messages/[id]", params: { id: other } });
         clear();
       } catch (e) {
         if (cancelled) return;
@@ -109,7 +131,10 @@ export function RemoteAlerts() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const sync = (token?: string) => {
       clearTimeout(timer);
-      void syncNativePush(owner, real ? (pref.enabled || crushEnabled ? true : pref.known && crushEnabled !== undefined ? false : null) : false, token, crushEnabled === true).catch(() => {
+      const social = requestPref.enabled;
+      const anyOn = pref.enabled || crushEnabled || social;
+      const allKnown = pref.known && requestPref.known && crushEnabled !== undefined;
+      void syncNativePush(owner, real ? (anyOn ? true : allKnown ? false : null) : false, token, crushEnabled === true, social).catch(() => {
         if (alive) {
           clearTimeout(timer);
           timer = setTimeout(() => sync(), 60_000);
@@ -122,6 +147,6 @@ export function RemoteAlerts() {
       if (typeof token.data === "string") sync(token.data);
     });
     return () => { alive = false; clearTimeout(timer); remove(); rotation.remove(); };
-  }, [ready, owner, real, active, pref.known, pref.enabled, crushEnabled, language]);
+  }, [ready, owner, real, active, pref.known, pref.enabled, requestPref.known, requestPref.enabled, crushEnabled, language]);
   return null;
 }

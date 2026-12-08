@@ -2,7 +2,13 @@
 // job data, and APNs credentials never appear in the function response or logs.
 type Mode = 'sandbox' | 'production';
 type Job = { job_id: string; job_lease: string };
-type Push = { language?: string; type?: 'crush_suggestions'; token: string; environment: Mode; topic: string; sender: string; recipient: string; message: string; thread: string; badge: number };
+type SocialKind = 'request' | 'accepted' | 'event_plan';
+const SOCIAL_TEXT: Record<SocialKind, { tr: string; en: string }> = {
+  request: { tr: 'Yeni bir tanışma isteğin var.', en: 'You have a new request to connect.' },
+  accepted: { tr: 'Tanışma isteğin kabul edildi. Artık yazışabilirsiniz.', en: 'Your request was accepted. You can message each other now.' },
+  event_plan: { tr: 'Etkinliğine biri katıldı.', en: 'Someone joined your event.' },
+};
+type Push = { language?: string; type?: 'crush_suggestions' | 'social'; kind?: SocialKind; subject?: string | null; other?: string | null; token: string; environment: Mode; topic: string; sender: string; recipient: string; message: string; thread: string; badge: number };
 const get = (key: string) => Deno.env.get(key);
 const credentials = (mode: Mode) => ({
   team: get('DM_APNS_TEAM_ID'),
@@ -57,7 +63,11 @@ async function deliver(job:Job) {
       headers:{authorization:'bearer '+await providerJWT(record.environment),'apns-topic':record.topic,
         'apns-push-type':'alert','apns-priority':'10','apns-id':job.job_id,
         'apns-collapse-id':record.thread,'apns-expiration':String(Math.floor(Date.now()/1000)+3600),'content-type':'application/json'},
-      body:JSON.stringify(record.type === 'crush_suggestions' ? {
+      body:JSON.stringify(record.type === 'social' && record.kind && SOCIAL_TEXT[record.kind] ? {
+        aps:{alert:{title:'Crushdot',body:SOCIAL_TEXT[record.kind][record.language==='en'?'en':'tr']},sound:'default'},
+        type:'social',kind:record.kind,recipient_id:record.recipient,
+        ...(record.subject ? {subject:record.subject} : {}),...(record.other ? {other_id:record.other} : {}),
+      } : record.type === 'crush_suggestions' ? {
         aps:{alert:{title:'Crushdot',body:record.language==='en'?'Your potential crushes are ready':'Potansiyel crush’ların hazır'},sound:'default'},
         type:'crush_suggestions',recipient_id:record.recipient,
       } : {aps:{alert:{title:'Crushdot',body:record.language==='en'?'You have a new message.':'Yeni bir mesajın var.'},sound:'default',badge:record.badge},
@@ -105,6 +115,8 @@ async function wakeGiftWidgets(giftId: string) {
     else {
       const data = await response.json().catch(() => ({}));
       errors.push(typeof data.reason === 'string' ? data.reason : String(response.status));
+      if (data.reason === 'Unregistered' || data.reason === 'BadDeviceToken')
+        await rpc<void>('clear_widget_push_token', { p_token: target.token }).catch(() => undefined);
     }
   }
   return json(errors.length ? 502 : 200, { accepted, errors });

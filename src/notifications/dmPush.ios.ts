@@ -58,7 +58,7 @@ export async function releasePush(owner: string | null) {
 }
 export function resumePush() { suspended = null; nudgePush(); }
 
-export async function syncNativePush(owner: string, enabled: boolean | null, changedToken?: string, crushEnabled = false) {
+export async function syncNativePush(owner: string, enabled: boolean | null, changedToken?: string, crushEnabled = false, socialEnabled = false) {
   if (!Device.isDevice || !active(owner) || suspended === owner) return;
   // While this account’s server preference loads, leave its existing binding
   // and queued deliveries intact. Revoke a different owner immediately.
@@ -86,6 +86,14 @@ export async function syncNativePush(owner: string, enabled: boolean | null, cha
     installation_id: install.id, generation: install.generation,
     zone: crushEnabled ? Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" : null,
   });
+  try {
+    // This build can open request, accepted and event pushes.
+    await rpcAs(owner, "register_social_device", {
+      installation_id: install.id, generation: install.generation, enabled: socialEnabled,
+    });
+  } catch (err) {
+    if (!(err instanceof RpcError && err.reason?.includes("Could not find the function public.register_social_device"))) throw err;
+  }
   try {
     await rpcAs(owner, "set_push_language", {
       installation_id: install.id, generation: install.generation, language_code: i18n.language,

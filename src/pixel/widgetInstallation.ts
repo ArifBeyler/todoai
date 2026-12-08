@@ -25,6 +25,7 @@ import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import { currentWidgetPushToken, reloadWidgetTimelines } from "@/modules/distortion-wave/widget";
 import { rpcAs, RpcError } from "@/src/discovery/nearby";
+import { apnsEnvironment } from "@/src/notifications/apnsEnvironment";
 import { backendEnabled } from "@/src/services/supabase";
 import { useAccount } from "@/src/social/account";
 
@@ -138,9 +139,10 @@ async function syncOnce() {
         reloadWidgetTimelines();
       }
       const token = await currentWidgetPushToken();
-      if (token && realOwner() === owner) {
+      const environment = token ? await apnsEnvironment().catch(() => null) : null;
+      if (token && environment && realOwner() === owner) {
         await rpcAs(owner, "set_widget_push_token", {
-          p_secret: inst.secret, p_token: token, p_environment: __DEV__ ? "sandbox" : "production",
+          p_secret: inst.secret, p_token: token, p_environment: environment,
         });
       }
       return;

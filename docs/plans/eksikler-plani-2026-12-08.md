@@ -101,6 +101,14 @@ Her dilim tek oturumda bitecek boyutta. Sıra, önce kaybı önleyen, sonra ince
 - Geçersiz widget token'ları ve eski `dm_push_outbox` satırları temizlensin.
 - **Kabul:** fiziksel cihazda her bildirim türü doğru ekranı açıyor.
 
+**Sonuç · 8 Aralık 2026 (Claude):**
+
+- Yapıldı: yeni tanışma isteği, isteğin kabul edilmesi ve etkinliğe katılım için push (`20270114_social_push.sql`, `dispatch-notifications`). Dokununca: istek → Mesajlar sekmesi (bekleyen istekler orada), kabul → sohbet, etkinlik → `/events/plans`. Bildirim metninde isim yok. Ayarlar → Arkadaşlık istekleri artık sunucudaki `notify_requests` alanını yazıyor (önceden yalnız telefonda kalıyordu). Yalnız yeni sürümü kuran cihazlar bu bildirimleri alır (`register_social_device`).
+- Widget push ortamı artık `__DEV__` yerine uygulamanın imza profilinden okunuyor (`src/notifications/apnsEnvironment.ts`). Widget hedefindeki `aps-environment: development` dağıtım imzasında Xcode tarafından üretime çevriliyor; bu yüzden dokunulmadı, TestFlight'ta doğrulanmalı.
+- Temizlik: 7 günden eski biten push satırları ve 30 günden eski bildirim kayıtları her gece siliniyor; APNs'nin reddettiği widget token'ı temizleniyor. Geçersiz mesaj token'ları zaten siliniyordu.
+- Doğrulandı: `tsc --noEmit` temiz; web önizlemesinde Ayarlar'da iki bildirim anahtarı görünüyor.
+- Doğrulanmadı: migration uzak projeye uygulanmadı, `supabase/tests/20270114_social_push.sql` çalıştırılmadı, `dispatch-notifications` yeniden yayınlanmadı. Hiçbir bildirim cihazda denenmedi.
+
 ### 7 · Mesajda fotoğraf
 
 - Özel depolama kovası, gönderen ve alıcıyla sınırlı erişim, konum verisinin silinmesi, yarım yükleme ve hesap silme temizliği, tekrar denemede tek mesaj.

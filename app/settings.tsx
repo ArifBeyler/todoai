@@ -1,7 +1,7 @@
 import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { LanguageSetting } from "@/src/i18n/LanguageSetting";
 import { ageOnDate } from "@/src/profile/birthDate";
-import { MessagePushSetting } from "@/src/notifications/MessagePushSetting";
+import { MessagePushSetting, RequestPushSetting } from "@/src/notifications/MessagePushSetting";
 // Ayarlar: profile header, Pro status, then grouped preferences (account,
 // privacy, notifications, frames, app) and sign-out. Same language as Profili
 // düzenle: dark canvas, light paper, inset groups. Prefs live in useSettingsStore.
@@ -22,7 +22,6 @@ import {
   Ticket,
   UserPlus,
   UserCircle,
-  UserCirclePlus,
   UserFocus,
   Vibrate,
 } from "phosphor-react-native";
@@ -250,11 +249,7 @@ export default function SettingsScreen() {
               label={uiText("Görev hatırlatmaları")}
               trailing={<Toggle k="notifyReminders" label={uiText("Görev hatırlatmaları")} />}
             />
-            <Row
-              icon={UserCirclePlus}
-              label={uiText("Arkadaşlık istekleri")}
-              trailing={<Toggle k="notifyRequests" label={uiText("Arkadaşlık isteği bildirimleri")} />}
-            />
+            <RequestPushSetting />
             <MessagePushSetting />
             <Row
               icon={Bell}
