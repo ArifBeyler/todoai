@@ -6,6 +6,7 @@ import UIKit
 final class DistortionWaveModel: ObservableObject {
   @Published var before: UIImage?
   @Published var after: UIImage?
+  @Published var gentle = false
   @Published var revealed = false
   @Published var cornerRadius: Double = 28
 }
@@ -23,7 +24,7 @@ final class DistortionWaveView: ExpoView {
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
     clipsToBounds = true
-    backgroundColor = .black
+    backgroundColor = .clear
     if #available(iOS 17.0, *) {
       let root = WaveRoot(model: model) { [weak self] in self?.onFinish([:]) }
       let controller = UIHostingController(rootView: root)
@@ -56,6 +57,7 @@ final class DistortionWaveView: ExpoView {
     }
   }
 
+  func setGentle(_ on: Bool) { model.gentle = on }
   func setRevealed(_ on: Bool) { model.revealed = on }
   func setCornerRadius(_ r: Double) { model.cornerRadius = r }
 
@@ -98,15 +100,16 @@ private struct WaveRoot: View {
         } revealed: {
           picture(model.after)
         }
-      } else {
-        picture(model.before)
+      } else if let before = model.before {
+        picture(before)
       }
     }
     .ignoresSafeArea()
     .task(id: ready && model.revealed) {
-      guard ready && model.revealed else { return }
+      guard ready && model.revealed else { go = false; return }
       // Let the wave draw once out of sight (its shader warm-up) before it runs.
       try? await Task.sleep(for: .milliseconds(220))
+      guard !Task.isCancelled else { return }
       go = true
     }
   }
@@ -148,6 +151,13 @@ private struct WaveRoot: View {
     s.particleGap *= k
     s.particleCount = 40
     s.cornerRadius = model.cornerRadius
+    if model.gentle {
+      s.travel = 2.2
+      s.returnSpeed = 1
+      s.easing = DistortionWaveEasing(0.35, 0.12, 0.45, 1)
+      s.lensWidth *= 1.4
+      s.amplitude *= 0.55
+    }
     s.palette = .green
     return s
   }

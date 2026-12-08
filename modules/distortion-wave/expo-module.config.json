@@ -1,6 +1,6 @@
 {
   "platforms": ["apple"],
   "apple": {
-    "modules": ["DistortionWaveModule"]
+    "modules": ["DistortionWaveModule", "DayFrameWidgetCenterModule"]
   }
 }

@@ -8,6 +8,7 @@ export type DistortionWaveProps = ViewProps & {
   after?: string;
   /** Flip to true to send the wave; it waits for both images. */
   revealed: boolean;
+  gentle?: boolean;
   cornerRadius?: number;
   onFinish?: () => void;
   onError?: () => void;

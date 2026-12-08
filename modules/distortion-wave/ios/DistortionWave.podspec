@@ -11,6 +11,8 @@ Pod::Spec.new do |s|
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
+  # DayFrameWidgetCenterModule reloads the home screen widget.
+  s.frameworks = 'WidgetKit'
 
   s.source_files = '*.swift', 'vendor/*.swift'
   # The shaders compile into default.metallib inside this bundle.
