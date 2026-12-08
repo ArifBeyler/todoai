@@ -17,6 +17,7 @@ import {
   type MeteredAction,
   type Usage,
 } from "./plan";
+import { useEntitlementStore } from "./entitlement";
 
 /** Local calendar date, e.g. "2026-12-02" (resets at local midnight, not UTC). */
 export const localDayKey = (date = new Date()) =>
@@ -91,7 +92,9 @@ function usageFor(state: Pick<UsageState, "day" | "month" | "today" | "monthTota
 }
 
 export function usePremium() {
-  const isPremium = useSessionStore((s) => s.isPremium);
+  // Only the store-verified entitlement counts (see ./entitlement.ts); the old
+  // session flag could be set by a mocked purchase in earlier builds.
+  const isPremium = useEntitlementStore((s) => s.active);
   const trialStartedAt = useSessionStore((s) => s.trialStartedAt);
   const trialDurationDays = useSessionStore((s) => s.trialDurationDays);
   const day = useUsageStore((s) => s.day);

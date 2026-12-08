@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { router } from "expo-router";
 import { Bell } from "phosphor-react-native";
 import { useEffect, useState } from "react";
@@ -24,6 +25,7 @@ const swing = (deg: number, ms = 70) =>
 
 /** Header bell: rings every few seconds while something is unread. */
 export function NotificationBell() {
+  useUiLanguage();
   const { unreadCount } = useNotifications();
   const angle = useSharedValue(0);
   const [pressed, setPressed] = useState(false);
@@ -57,7 +59,7 @@ export function NotificationBell() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={unreadCount ? `Bildirimler, ${unreadCount} yeni` : "Bildirimler"}
+      accessibilityLabel={unreadCount ? uiText("Bildirimler, {{v1}} yeni", [unreadCount]) : uiText("Bildirimler")}
       hitSlop={6}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}

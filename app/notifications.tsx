@@ -1,14 +1,22 @@
+import { useAccount } from "@/src/social/account";
+import { invitePreview } from "@/src/messages/gameInvites";
+import { EventPlanTicket } from "@/src/notifications/EventPlanTicket";
+import { IntroControls } from "@/src/social/IntroControls";
+import { ThreadLink } from "@/src/messages/ThreadMotion";
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { router } from "expo-router";
 import {
+  ArrowsClockwise,
   ChatCircleText,
   Handshake,
+  GearSix,
   Heart,
   Sparkle,
   UserPlus,
   type Icon,
 } from "phosphor-react-native";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { defaultAvatar, renderScene, sceneFor } from "@/src/pixel/scene";
 import { useSessionStore } from "@state/useSessionStore";
 import {
@@ -17,9 +25,9 @@ import {
   type AppNotification,
   type NotificationKind,
 } from "@/src/notifications/notifications";
-import { EmptyNote, FrameScreen, Paper, PillButton, frame } from "@/src/ui/frame";
+import { EmptyNote, IconButton, FrameScreen, Paper, PillButton, frame } from "@/src/ui/frame";
 
-const KIND: Record<NotificationKind, { icon: Icon; color: string }> = {
+const KIND: Record<Exclude<NotificationKind, "event_plan">, { icon: Icon; color: string }> = {
   friend_request: { icon: UserPlus, color: "#3E6FB8" },
   request_accepted: { icon: Handshake, color: frame.success },
   like: { icon: Heart, color: "#D2453A" },
@@ -29,15 +37,29 @@ const KIND: Record<NotificationKind, { icon: Icon; color: string }> = {
 };
 
 export default function NotificationsScreen() {
+  const owner = useAccount(s => s.userId);
+  return <Feed key={owner ?? "guest"} />;
+}
+
+function Feed() {
+  useUiLanguage();
   const n = useNotifications();
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    setRefreshing(true);
+    try { await n.refresh(); }
+    finally { setRefreshing(false); }
+  };
   const avatar = useSessionStore((s) => s.pixelAvatar) ?? defaultAvatar;
   // Keep this visit's "new" highlight even after everything is marked read.
   const [fresh, setFresh] = useState<Set<string>>();
-  const marked = useRef(false);
+  const marked = useRef(new Set<string>());
   useEffect(() => {
-    if (n.loading || marked.current) return;
-    marked.current = true;
-    setFresh(n.unreadIds);
+    if (n.loading) return;
+    const incoming = [...n.unreadIds].filter(id => !marked.current.has(id));
+    if (!incoming.length) return;
+    incoming.forEach(id => marked.current.add(id));
+    setFresh(new Set(marked.current));
     n.markAllRead();
   }, [n.loading, n]);
 
@@ -58,6 +80,7 @@ export default function NotificationsScreen() {
   const row = (item: AppNotification, last: boolean) => (
     <NotificationRow
       key={item.id}
+      live={n.live}
       item={item}
       last={last}
       unread={isNew(item)}
@@ -68,32 +91,42 @@ export default function NotificationsScreen() {
   );
 
   return (
-    <FrameScreen title="Bildirimler" back>
-      {n.failed ? (
+    <FrameScreen title={uiText("Bildirimler")} back right={
+      <>
+        <IconButton icon={ArrowsClockwise} label={uiText("Yenile")} loading={refreshing} onPress={refresh} />
+        <IconButton icon={GearSix} label={uiText("Bildirim tercihleri")} onPress={() => router.push("/notification-settings")} />
+      </>
+    }>
+      {n.loading && <ActivityIndicator accessibilityLabel={uiText("Bildirimler yükleniyor")} color={frame.onCanvas} />}
+      {n.eventNoticesFailed && !n.failed && (
+        <Text accessibilityRole="alert" style={{ color: frame.onCanvasMuted }}>{uiText("Etkinlik bildirimleri yüklenemedi. Yenilemeyi dene.")}</Text>
+      )}
+      {n.failed && (
         <Paper>
           <EmptyNote
-            title="Bildirimler yüklenemedi"
-            action={<PillButton label="Tekrar dene" onPress={n.retry} />}
+            title={uiText("Bildirimler yüklenemedi")}
+            action={<PillButton label={uiText("Tekrar dene")} onPress={refresh} loading={refreshing} />}
           />
         </Paper>
-      ) : n.items.length === 0 && !n.loading ? (
+      )}
+      {n.items.length === 0 && !n.loading && !n.failed && !n.eventNoticesFailed ? (
         <Paper>
           <EmptyNote
-            title="Henüz bildirim yok"
-            body="Arkadaşlık istekleri, beğeniler ve yeni karelerin burada görünür."
+            title={uiText("Henüz bildirim yok")}
+            body={uiText("Arkadaşlık istekleri, beğeniler ve yeni karelerin burada görünür.")}
           />
         </Paper>
       ) : (
         <>
           {recent.length ? (
-            <Paper title="Yeni">
+            <Paper title={uiText("Yeni")}>
               <View style={s.list}>
                 {recent.map((i, k) => row(i, k === recent.length - 1))}
               </View>
             </Paper>
           ) : null}
           {earlier.length ? (
-            <Paper title={recent.length ? "Önceki" : "Bildirimler"}>
+            <Paper title={recent.length ? uiText("Önceki") : undefined}>
               <View style={s.list}>
                 {earlier.map((i, k) => row(i, k === earlier.length - 1))}
               </View>
@@ -106,11 +139,13 @@ export default function NotificationsScreen() {
 }
 
 function Bold({ children }: { children: ReactNode }) {
+  useUiLanguage();
   return <Text style={s.bold}>{children}</Text>;
 }
 
 function NotificationRow({
   item,
+  live,
   last,
   unread,
   answer,
@@ -118,12 +153,15 @@ function NotificationRow({
   onAnswer,
 }: {
   item: AppNotification;
+  live: boolean;
   last: boolean;
   unread: boolean;
   answer?: "accepted" | "declined";
   ownImage: (title?: string) => string;
   onAnswer: (value: "accepted" | "declined") => void;
 }) {
+  useUiLanguage();
+  if (item.kind === "event_plan") return item.eventPlan ? <EventPlanTicket plan={item.eventPlan} at={item.at} unread={unread} /> : null;
   const { icon: KindIcon, color } = KIND[item.kind];
   const name = item.person?.name ?? "";
   const personId = item.person?.id;
@@ -135,37 +173,40 @@ function NotificationRow({
 
   switch (item.kind) {
     case "friend_request":
-      if (answer === "accepted") {
-        body = <><Bold>{name}</Bold> ile artık arkadaşsınız.</>;
+      if (live && personId) {
+        body = <><Bold>{name}</Bold>{" " + uiText("sana arkadaşlık isteği gönderdi.")}</>;
+        actions = <IntroControls name={name} target={{kind:"relationship", id:personId}}
+          primary={{action:"accept", label:uiText("Kabul et")}} secondary={{action:"decline", label:uiText("Reddet")}} />;
+      } else if (answer === "accepted") {
+        body = <><Bold>{name}</Bold>{" " + uiText("ile artık arkadaşsınız.")}</>;
         actions = (
-          <SmallButton label="Mesaj gönder" onPress={() => router.push(`/messages/${personId}`)} />
+          <SmallButton label={uiText("Mesaj gönder")} onPress={() => router.push(`/messages/${personId}`)} />
         );
       } else {
-        body = <><Bold>{name}</Bold> sana arkadaşlık isteği gönderdi.</>;
+        body = <><Bold>{name}</Bold>{" " + uiText("sana arkadaşlık isteği gönderdi.")}</>;
         actions = (
           <>
-            <SmallButton label="Kabul et" onPress={() => onAnswer("accepted")} />
-            <SmallButton label="Sil" light onPress={() => onAnswer("declined")} />
+            <SmallButton label={uiText("Kabul et")} onPress={() => onAnswer("accepted")} />
+            <SmallButton label={uiText("Sil")} light onPress={() => onAnswer("declined")} />
           </>
         );
       }
       break;
     case "request_accepted":
-      body = <><Bold>{name}</Bold> arkadaşlık isteğini kabul etti.</>;
+      body = <><Bold>{name}</Bold>{" " + uiText("arkadaşlık isteğini kabul etti.")}</>;
       onPress = () => router.push(`/messages/${personId}`);
       break;
     case "like":
-      body = <><Bold>{name}</Bold> {frameName} kareni beğendi.</>;
+      body = <><Bold>{name}</Bold> {frameName}{" " + uiText("kareni beğendi.")}</>;
       break;
     case "comment":
-      body = <><Bold>{name}</Bold> karene yorum yaptı: {item.text}</>;
+      body = <><Bold>{name}</Bold>{" " + uiText("karene yorum yaptı:") + " "}{item.text}</>;
       break;
     case "message":
-      body = <><Bold>{name}</Bold>: {item.text}</>;
-      onPress = () => router.push(`/messages/${personId}`);
+      body = <><Bold>{name}</Bold>: {invitePreview(item.text ?? "")}</>;
       break;
     case "frame_ready":
-      body = <>Yeni karen hazır: <Bold>{item.task?.title}</Bold></>;
+      body = <>{uiText("Yeni karen hazır:") + " "}<Bold>{item.task?.title}</Bold></>;
       break;
   }
 
@@ -190,8 +231,9 @@ function NotificationRow({
       </View>
       <View style={s.main}>
         <Text style={s.text}>
-          {body} <Text style={s.time}>{agoLabel(item.at)}</Text>
+          {body}
         </Text>
+        <Text style={s.time}>{agoLabel(item.at)}</Text>
         {actions ? <View style={s.actions}>{actions}</View> : null}
       </View>
       {showsOwnFrame && item.person ? (
@@ -200,6 +242,7 @@ function NotificationRow({
     </View>
   );
 
+  if (item.kind === "message" && personId) return <ThreadLink notice peer={personId} accessibilityRole="button">{content}</ThreadLink>;
   if (!onPress) return content;
   return (
     <Pressable accessibilityRole="button" onPress={onPress}>
@@ -217,6 +260,7 @@ function SmallButton({
   onPress: () => void;
   light?: boolean;
 }) {
+  useUiLanguage();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4}>
       {({ pressed }) => (

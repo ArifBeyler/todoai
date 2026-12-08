@@ -1,3 +1,4 @@
+import { uiText } from "@/src/i18n/uiCopy";
 // DayFrame Pro: what is premium, how much of each paid action a user gets, and
 // which plans the paywall sells. Rationale and unit economics live in
 // docs/PREMIUM-PLANI.md; change numbers there and here together.
@@ -8,6 +9,7 @@
 // fal / Anthropic.
 import {
   Archive,
+  SquaresFour,
   ChatCircleText,
   ClockCountdown,
   FilmStrip,
@@ -20,6 +22,7 @@ import {
 export type MeteredAction = "photoConversion" | "motionPhoto" | "aiParse" | "characterRedo";
 
 export type FeatureId =
+  | "journalCollage"
   | "motionPhotos"
   | "morePhotoConversions"
   | "smartQuickAdd"
@@ -36,54 +39,70 @@ export type PremiumFeature = {
   iconName: string;
   /** Metered action this feature unlocks or raises, if any. */
   action?: MeteredAction;
+  /** Shipped and gated in this build. The paywall only sells live features. */
+  live: boolean;
 };
 
 export const PREMIUM_FEATURES: readonly PremiumFeature[] = [
   {
+    id: "journalCollage",
+    get title() { return uiText("Piksel günlük kolajı"); },
+    get description() { return uiText("Tamamladığın son karelerden yüksek çözünürlüklü kolaj. Kaydet ya da paylaş."); },
+    icon: SquaresFour,
+    iconName: "SquaresFour",
+    live: true,
+  },
+  {
     id: "motionPhotos",
-    title: "Hareketli kareler",
-    description: "Piksel karelerin 3 saniyelik, sonsuz dönen kısa animasyonlara dönüşür.",
+    get title() { return uiText("Hareketli kareler"); },
+    get description() { return uiText("Piksel karelerin 3 saniyelik, sonsuz dönen kısa animasyonlara dönüşür."); },
     icon: FilmStrip,
     iconName: "FilmStrip",
     action: "motionPhoto",
+    live: true,
   },
   {
     id: "morePhotoConversions",
-    title: "Daha fazla fotoğraf karesi",
-    description: "Günde 3 fotoğrafını piksel kareye çevir; ücretsizde ayda 2.",
+    get title() { return uiText("Daha fazla fotoğraf karesi"); },
+    get description() { return uiText("Günde 3 fotoğrafını piksel kareye çevir; ücretsizde ayda 2."); },
     icon: Images,
     iconName: "Images",
     action: "photoConversion",
+    live: false,
   },
   {
     id: "smartQuickAdd",
-    title: "Akıllı hızlı ekleme",
-    description: "Yazdığın cümleyi AI görevlere, saatlere ve listelere ayırır.",
+    get title() { return uiText("Akıllı hızlı ekleme"); },
+    get description() { return uiText("Yazdığın cümleyi AI görevlere, saatlere ve listelere ayırır."); },
     icon: ChatCircleText,
     iconName: "ChatCircleText",
     action: "aiParse",
+    live: false,
   },
   {
     id: "longerStories",
-    title: "48 saatlik hikâyeler",
-    description: "Hikâyelerin arkadaşlarında iki gün boyunca kalır.",
+    get title() { return uiText("48 saatlik hikâyeler"); },
+    get description() { return uiText("Hikâyelerin arkadaşlarında iki gün boyunca kalır."); },
     icon: ClockCountdown,
     iconName: "ClockCountdown",
+    live: false,
   },
   {
     id: "unlimitedArchive",
-    title: "Sınırsız arşiv",
-    description: "Tüm günlerin ve karelerin hiç silinmeden saklanır.",
+    get title() { return uiText("Sınırsız arşiv"); },
+    get description() { return uiText("Tüm günlerin ve karelerin hiç silinmeden saklanır."); },
     icon: Archive,
     iconName: "Archive",
+    live: false,
   },
   {
     id: "characterStudio",
-    title: "Karakter stüdyosu",
-    description: "Karakterini ayda 5 kez yeniden oluştur, görünümünü güncel tut.",
+    get title() { return uiText("Karakter stüdyosu"); },
+    get description() { return uiText("Karakterini ayda 5 kez yeniden oluştur, görünümünü güncel tut."); },
     icon: UserFocus,
     iconName: "UserFocus",
     action: "characterRedo",
+    live: false,
   },
 ] as const;
 
@@ -145,7 +164,10 @@ export type PlanId = "weekly" | "monthly" | "yearly";
 export type Plan = {
   id: PlanId;
   title: string;
-  /** Display price; the store price from RevenueCat should replace it when available. */
+  /**
+   * Planned list price (docs/PREMIUM-PLANI.md). NEVER shown to users: the
+   * paywall shows only the localized price the store returns.
+   */
   priceLabel: string;
   priceTL: number;
   period: "week" | "month" | "year";
@@ -163,31 +185,31 @@ export const RECOMMENDED_TRIAL_DAYS = 3;
 export const PLANS: readonly Plan[] = [
   {
     id: "yearly",
-    title: "Yıllık",
+    get title() { return uiText("Yıllık"); },
     priceLabel: "2.499,99 TL",
     priceTL: 2499.99,
     period: "year",
-    periodLabel: "yıllık",
-    perMonthLabel: "aylık 208,33 TL",
+    get periodLabel() { return uiText("yıllık"); },
+    get perMonthLabel() { return uiText("aylık 208,33 TL"); },
     badge: "%31 tasarruf",
     hasTrial: true,
   },
   {
     id: "monthly",
-    title: "Aylık",
+    get title() { return uiText("Aylık"); },
     priceLabel: "299,99 TL",
     priceTL: 299.99,
     period: "month",
-    periodLabel: "aylık",
+    get periodLabel() { return uiText("aylık"); },
     hasTrial: false,
   },
   {
     id: "weekly",
-    title: "Haftalık",
+    get title() { return uiText("Haftalık"); },
     priceLabel: "99,99 TL",
     priceTL: 99.99,
     period: "week",
-    periodLabel: "haftalık",
+    get periodLabel() { return uiText("haftalık"); },
     hasTrial: false,
   },
 ] as const;
@@ -223,6 +245,7 @@ export function canUse(feature: FeatureId | MeteredAction, isPremium: boolean): 
     case "motionPhotos":
     case "motionPhoto":
       return LIMITS.free.motionPhotosPerMonth > 0;
+    case "journalCollage":
     case "longerStories":
     case "unlimitedArchive":
     case "characterStudio":
