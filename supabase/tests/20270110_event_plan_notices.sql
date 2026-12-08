@@ -1,0 +1,41 @@
+begin;
+create temporary table meet_people (n int primary key, id uuid default gen_random_uuid());
+insert into meet_people (n) values (1),(2),(3);
+grant select on meet_people to authenticated;
+insert into auth.users(id,aud,role,is_anonymous) select id,'authenticated','authenticated',false from meet_people;
+insert into auth.identities(user_id,provider,provider_id,identity_data) select id,'apple',id::text,'{}' from meet_people;
+update public.profiles p set display_name='Meet '||u.n from meet_people u where p.id=u.id;
+create function pg_temp.act(n integer) returns void language sql as $$
+ select set_config('request.jwt.claims',jsonb_build_object('sub',id,'role','authenticated','is_anonymous',false)::text,true) from meet_people where meet_people.n=$1;
+$$;
+set local role authenticated;
+do $$ declare event_id uuid; pid uuid; r record; i int;begin
+ for i in 1..3 loop
+  perform pg_temp.act(i);
+  perform public.set_birth_date('1990-01-01');
+ end loop;
+ perform pg_temp.act(1);
+ event_id:=public.create_event(gen_random_uuid(),'Pazar kahvesi','coffee',now()+interval '1 day',819,580,'Moda');
+ perform pg_temp.act(2);
+ assert not exists(select from public.list_events(819,580) where id=event_id);
+ perform public.set_nearby_area(819,580);
+ assert exists(select from public.list_events(819,580) where id=event_id);
+ perform public.join_event(event_id);
+ perform public.join_event(event_id);
+ select * into strict r from public.list_event_plan_notices();
+ assert r.hosting=false and r.other_name='Meet 1' and r.title='Pazar kahvesi' and r.joined_at is not null;
+ pid:=r.plan_id;
+ assert exists(select from public.list_event_plans() p where p.plan_id=pid);
+ perform pg_temp.act(1);
+ select * into strict r from public.list_event_plan_notices();
+ assert r.hosting and r.other_name='Meet 2' and r.plan_id=pid;
+ assert exists(select from public.list_event_plans() p where p.plan_id=pid);
+ perform pg_temp.act(3);
+ assert not exists(select from public.list_event_plan_notices());
+ perform pg_temp.act(2);
+ perform public.withdraw_event(event_id);
+ assert not exists(select from public.list_event_plan_notices());
+ perform pg_temp.act(1);
+ assert not exists(select from public.list_event_plan_notices());
+end $$;
+rollback;

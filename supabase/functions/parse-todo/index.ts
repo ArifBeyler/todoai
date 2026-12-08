@@ -10,6 +10,7 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { getUserFromRequest } from "../_shared/auth.ts";
+import { consumeDailyBudget } from "../_shared/budget.ts";
 import {
   badRequest,
   corsHeaders,
@@ -43,14 +44,14 @@ const TASKS_SCHEMA = {
   },
 };
 
-const SYSTEM = `You turn what a DayFrame user types into todo items. Users write casual Turkish (sometimes English), often several tasks in one message.
+const SYSTEM = `You turn what a DayFrame user types into todo items. Users write casual Turkish or English, often several tasks in one message.
 
 For each task:
-- title: short, natural Turkish in the user's own words, first letter capitalized, without the time, date, repetition or filler ("hatırlat", "bana", "lütfen"). Turn "spor yapmayı hatırlat" into "Spor yap". Keep useful details like amounts or names ("20 dk koşu", "Annemi ara").
+- title: short and natural in the language of the user's own words (Turkish or English). Use the supplied app language for ambiguous input. Use a capital first letter, without the time, date, repetition or filler ("hatırlat", "bana", "lütfen"). Turn "spor yapmayı hatırlat" into "Spor yap". Turn "remind me to call Alex tomorrow" into "Call Alex". Keep useful details like amounts or names ("20 dk koşu", "Annemi ara").
 - recurrence: "daily" for every day / every morning; "weekly" for weekdays, every week or a named weekday that repeats; "weekend" for weekends; otherwise "once".
 - category: sports, work, education, health or other.
 - priority: "high" only if the user signals urgency or importance; otherwise "medium".
-- remindAt: the first time the reminder should fire, as an ISO 8601 timestamp with the user's UTC offset, or null if the user gave no day or time. Resolve relative words against the current local time given in the message. Parts of day: sabah 08:00, öğlen 13:00, akşam 19:00, gece 22:00; "akşam 8" is 20:00. A day without a time means 09:00 that day. A time that has already passed today means the next occurrence.
+- remindAt: the first time the reminder should fire, as an ISO 8601 timestamp with the user's UTC offset, or null if the user gave no day or time. Resolve relative words against the current local time given in the message. Resolve English weekdays, dates, AM/PM and intervals such as "in 15 minutes". Parts of day: sabah/morning 08:00, öğlen/afternoon 13:00, akşam/evening 19:00, gece/night 22:00; "akşam 8" is 20:00. A day without a time means 09:00 that day. A time that has already passed today means the next occurrence.
 
 If the message contains no actionable task, return an empty tasks array. Never invent tasks the user did not ask for.`;
 
@@ -63,18 +64,24 @@ serve(async (request) => {
   const { user, response } = await getUserFromRequest(request);
   if (response || !user) return response;
 
-  let body: { text?: unknown; now?: unknown; timezoneOffsetMinutes?: unknown };
+  let body: { locale?: unknown; text?: unknown; now?: unknown; timezoneOffsetMinutes?: unknown };
   try {
     body = await request.json();
   } catch {
     return badRequest("invalid_json");
   }
   const text = typeof body.text === "string" ? body.text.trim() : "";
+  const language = body.locale === "en-US" || body.locale === "en" ? "English" : "Turkish";
   const offset = Number(body.timezoneOffsetMinutes);
   const now = typeof body.now === "string" ? new Date(body.now) : new Date();
   if (!text || text.length > MAX_TEXT) return badRequest("invalid_text");
   if (!Number.isFinite(offset) || Math.abs(offset) > 14 * 60) return badRequest("invalid_offset");
   if (Number.isNaN(now.getTime())) return badRequest("invalid_now");
+
+  // Last gate before the paid Anthropic call: one attempt from today's UTC budget.
+  // Over budget the app falls back to its on-device parser.
+  const overBudget = await consumeDailyBudget(user.id, "parse_todo");
+  if (overBudget) return overBudget;
 
   try {
     const message = await client.beta.messages.create({
@@ -90,7 +97,7 @@ serve(async (request) => {
       messages: [
         {
           role: "user",
-          content: `Current local time: ${localIso(now, offset)}\n\nUser message:\n${text}`,
+          content: `App language: ${language}\nCurrent local time: ${localIso(now, offset)}\n\nUser message:\n${text}`,
         },
       ],
     });

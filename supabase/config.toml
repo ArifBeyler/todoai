@@ -1,0 +1,3 @@
+[functions.dispatch-notifications]
+# pg_net authenticates with a private Vault secret validated inside the worker.
+verify_jwt = false

@@ -13,6 +13,11 @@
 --   05 anonymous with a pending email   06 JWT says real, row still anonymous
 --   07 non-anonymous, phone only        08 anonymous that upgrades by email
 --                                          link (same UUID before and after)
+--
+-- Schema: through 20261214_private_birth_date.sql. Every account gets the
+-- same synthetic adult birth date, so each rejection below is about the
+-- identity, not age: require_real_account() runs before the age gate.
+-- Age-specific cases live in 20261204_friendships_access.sql.
 
 begin;
 
@@ -32,6 +37,17 @@ insert into auth.identities (user_id, provider, provider_id, identity_data) valu
   ('a1a1a1a1-0000-4000-8000-000000000003', 'email',  'test-email-03',  '{}'),
   ('a1a1a1a1-0000-4000-8000-000000000004', 'email',  'test-email-04',  '{}'),
   ('a1a1a1a1-0000-4000-8000-000000000007', 'phone',  'test-phone-07',  '{}');
+-- Private adult birth date (year must match the date, table check).
+update public.profile_private set birth_year = 1990, birth_date = date '1990-06-15'
+  where user_id::text like 'a1a1a1a1-0000-4000-8000-00000000000_';
+do $$
+begin
+  if (select count(*) from public.profile_private
+      where user_id::text like 'a1a1a1a1-0000-4000-8000-00000000000_'
+        and birth_date is not null) <> 8 then
+    raise exception 'FAIL fixture birth dates';
+  end if;
+end $$;
 
 -- ── 1. Rejected: unconfirmed, anonymous, stale JWT, phone-only ────────────
 set local role authenticated;
@@ -146,6 +162,18 @@ begin
   if (select count(*) from public.profiles where id = 'a1a1a1a1-0000-4000-8000-000000000008') <> 1 then
     raise exception 'FAIL 08 profile row not kept';
   end if;
+  -- …and so is its private birth date, readable only by the owner.
+  if (select birth_date from public.profile_private
+      where user_id = 'a1a1a1a1-0000-4000-8000-000000000008') is distinct from date '1990-06-15' then
+    raise exception 'FAIL 08 birth date not kept';
+  end if;
+  if exists (select 1 from public.profile_private
+             where user_id <> 'a1a1a1a1-0000-4000-8000-000000000008') then
+    raise exception 'FAIL 08 reads other private rows';
+  end if;
+  begin perform public.profile_age_years('a1a1a1a1-0000-4000-8000-000000000008');
+    raise exception 'FAIL profile_age_years callable';
+  exception when insufficient_privilege then null; end;
   -- The helper itself stays server-internal.
   begin perform public.require_real_account(); raise exception 'FAIL require_real_account callable';
   exception when insufficient_privilege then null; end;

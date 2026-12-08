@@ -7,6 +7,7 @@
 // Secrets: FAL_KEY, PIXEL_STYLE_REFERENCE_URL (public URL of the style image).
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { getUserFromRequest } from "../_shared/auth.ts";
+import { consumeDailyBudget } from "../_shared/budget.ts";
 import {
   badRequest,
   corsHeaders,
@@ -20,6 +21,10 @@ import {
   pixelStyleInput,
 } from "../_shared/pixelStyle.ts";
 
+import profileReferences from "./profile-references.json" with { type: "json" };
+
+import photoReferences from "./photo-references.json" with { type: "json" };
+
 const DATA_URI = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 // ~3 MB of image bytes; the app sends a ≤1024px JPEG (~150–400 KB).
 const MAX_DATA_URI_LENGTH = 4_000_000;
@@ -32,8 +37,10 @@ serve(async (request) => {
   if (response || !user) return response;
 
   let photo: unknown;
+  let profileStyle: unknown;
+  let photoStyle: unknown;
   try {
-    ({ photo } = await request.json());
+    ({ photo, profileStyle, photoStyle } = await request.json());
   } catch {
     return badRequest("invalid_json");
   }
@@ -41,9 +48,20 @@ serve(async (request) => {
     return badRequest("invalid_photo");
   }
 
+  if (profileStyle !== undefined && photoStyle !== undefined) return badRequest("conflicting_styles");
+  const style = profileStyle === undefined ? photoStyle : profileStyle;
+  if (style !== undefined && (typeof style !== "string" || !Object.hasOwn(profileReferences, style))) {
+    return badRequest("invalid_style");
+  }
+  const chosen = style as keyof typeof profileReferences | undefined;
   const falKey = Deno.env.get("FAL_KEY");
-  const styleReference = Deno.env.get("PIXEL_STYLE_REFERENCE_URL");
+  const references = photoStyle ? photoReferences : profileReferences;
+  const styleReference = chosen ? references[chosen] : Deno.env.get("PIXEL_STYLE_REFERENCE_URL");
   if (!falKey || !styleReference) return serverError("fal_not_configured");
+
+  // Last gate before the paid fal call: one attempt from today's UTC budget.
+  const overBudget = await consumeDailyBudget(user.id, "stylize_photo");
+  if (overBudget) return overBudget;
 
   try {
     const res = await fetch(`https://fal.run/${PIXEL_STYLE_ENDPOINT}`, {
@@ -52,7 +70,11 @@ serve(async (request) => {
         Authorization: `Key ${falKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(pixelStyleInput(photo, styleReference)),
+      body: JSON.stringify({
+        ...pixelStyleInput(photo, styleReference),
+        ...(photoStyle && { prompt: "Redraw the entire first photograph in the visual medium and character design of the second reference. Preserve composition, people, identities, actions, setting, props, light, and camera angle. Apply the chosen medium to every surface. No portrait crop, extra people, panels or text." }),
+        ...(profileStyle && { prompt: "Create one avatar portrait of the person in image one. Match the rendering medium, shapes, proportions, colors and finish of the character sheet in image two. Keep the first person’s distinctive features, hairstyle, expression, skin tone and outfit. Center the head and shoulders against a simple background. Single portrait, no sheet, lettering or border." }),
+      }),
     });
     if (!res.ok) {
       const detail = (await res.text()).slice(0, 300);
@@ -62,7 +84,7 @@ serve(async (request) => {
     const data = await res.json();
     const imageUrl: unknown = data?.images?.[0]?.url;
     if (typeof imageUrl !== "string") return serverError("generation_empty");
-    return json({ imageUrl, styleVersion: PIXEL_STYLE_VERSION });
+    return json({ imageUrl, profileStyle, photoStyle, styleVersion: PIXEL_STYLE_VERSION });
   } catch (error) {
     console.error("fal_request_error", error);
     return serverError("generation_failed");
