@@ -27,6 +27,9 @@ insert into auth.users (id, aud, role, is_anonymous)
 insert into auth.identities (user_id, provider, provider_id, identity_data)
   select uid, 'apple', uid::text, '{}'::jsonb from fixture;
 update public.profiles p set display_name = 'Test ' || f.n from fixture f where p.id = f.uid;
+-- Friendship inserts require two adults (guard_social_insert).
+update public.profile_private set birth_year = 1990, birth_date = '1990-01-01'
+  where user_id in (select uid from fixture);
 
 create function pg_temp.uid(k int) returns uuid language sql stable as
   $$ select f.uid from fixture f where f.n = k $$;
@@ -37,10 +40,13 @@ create function pg_temp.act(k int) returns void language sql as $$
 $$;
 
 -- 1–2, 1–3 and 1–4 were friends; safety hid all three pairs.
-insert into public.friendships (requester_id, addressee_id, status, hidden_by_safety) values
-  (pg_temp.uid(1), pg_temp.uid(2), 'removed', true),
-  (pg_temp.uid(1), pg_temp.uid(3), 'removed', true),
-  (pg_temp.uid(1), pg_temp.uid(4), 'removed', true);
+-- New rows may only start as pending/accepted, so remove them afterwards.
+insert into public.friendships (requester_id, addressee_id, status) values
+  (pg_temp.uid(1), pg_temp.uid(2), 'accepted'),
+  (pg_temp.uid(1), pg_temp.uid(3), 'accepted'),
+  (pg_temp.uid(1), pg_temp.uid(4), 'accepted');
+update public.friendships set status = 'removed', hidden_by_safety = true
+  where requester_id = pg_temp.uid(1);
 insert into public.blocks (blocker_id, blocked_id) values
   (pg_temp.uid(1), pg_temp.uid(2)), (pg_temp.uid(1), pg_temp.uid(3)),
   (pg_temp.uid(3), pg_temp.uid(1)), (pg_temp.uid(1), pg_temp.uid(4));

@@ -30,6 +30,9 @@ insert into public.dm_push_devices (installation_id, user_id, token, environment
   select inst, uid, repeat(to_hex(n), 64), 'sandbox', 'com.arifbeyler.dayframe', n <> 3 from fixture;
 update public.profile_private set notify_requests = false
   where user_id = '50c1a150-0000-4000-8000-000000000004';
+-- Friendship inserts require two adults (guard_social_insert).
+update public.profile_private set birth_year = 1990, birth_date = '1990-01-01'
+  where user_id in (select uid from fixture);
 
 create function pg_temp.uid(k int) returns uuid language sql stable as
   $$ select f.uid from fixture f where f.n = k $$;
