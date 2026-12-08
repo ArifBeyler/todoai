@@ -32,6 +32,15 @@ yarn-error.*
 
 # local env files
 .env*.local
+.env.production
+
+# Local agent and tool state
+AGENTS.md
+.claude/settings.local.json
+supabase/.temp/
+
+# Brand drafts (large, not shipped)
+docs/brand/
 
 # typescript
 *.tsbuildinfo
