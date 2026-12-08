@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Use your camera to create your character or share a photo with someone you choose.",
+    "NSPhotoLibraryUsageDescription": "Choose a photo for your character, story or conversation.",
+    "NSPhotoLibraryAddUsageDescription": "Save your selected frame or collage to Photos.",
+    "NSMicrophoneUsageDescription": "Use the microphone to dictate a task.",
+    "NSSpeechRecognitionUsageDescription": "Transcribe your task on this iPhone.",
+    "NSLocationWhenInUseUsageDescription": "Use your approximate location to show nearby activities.",
+    "NSFaceIDUsageDescription": "Use Face ID to access your account securely."
+  }
+}

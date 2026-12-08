@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Fotoğraf çekip karakterini oluşturmak veya seçtiğin kişiyle paylaşmak için kamerayı kullan.",
+    "NSPhotoLibraryUsageDescription": "Karakterin, hikâyen veya sohbetin için galeriden fotoğraf seç.",
+    "NSPhotoLibraryAddUsageDescription": "Seçtiğin kareyi veya kolajı galerine kaydet.",
+    "NSMicrophoneUsageDescription": "Sesle görev yazarken mikrofonu kullan.",
+    "NSSpeechRecognitionUsageDescription": "Görevini iPhone üzerinde yazıya çevir.",
+    "NSLocationWhenInUseUsageDescription": "Yaklaşık konumunu kullanarak yakınındaki etkinlikleri göster.",
+    "NSFaceIDUsageDescription": "Hesabına güvenli erişim için Face ID kullan."
+  }
+}
