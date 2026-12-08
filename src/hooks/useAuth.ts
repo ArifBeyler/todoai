@@ -1,4 +1,11 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useLikeStore } from "@/src/explore/useLikeStore";
+import { useQuestionStore } from "@/src/explore/useQuestionStore";
+import { useChatStore } from "@/src/messages/conversations";
 import { releasePush, resumePush } from "@/src/notifications/dmPush";
+import { useStoryStore } from "@/src/stories/useStoryStore";
+import { useTogetherStore } from "@/src/together/useTogetherStore";
+import { useTodoStore } from "@state/useTodoStore";
 import { useAccount } from "@/src/social/account";
 import { useSessionStore } from "@state/useSessionStore";
 import { useFTUEStore } from "@state/useFTUEStore";
@@ -51,6 +58,59 @@ export function signOutToGuest(): Promise<SignOutResult> {
     resumePush();
   });
   return inFlight;
+}
+
+export type DeleteAccountResult = "deleted" | "error";
+
+/**
+ * Permanently delete the current account, then start over as a fresh guest.
+ *
+ * 1. The server removes the auth user; every row hanging off the profile goes
+ *    with it (delete_my_account). If that fails nothing local is touched.
+ * 2. The now-invalid session is dropped locally.
+ * 3. Unlike sign-out, everything the account left on this phone goes too:
+ *    tasks, frames, stories, chats and any stored key carrying its user id.
+ * Offline-only builds (no backend) just wipe the phone.
+ */
+export function deleteAccount(): Promise<DeleteAccountResult> {
+  if (inFlight) return inFlight.then(() => "error" as const);
+  const run = (async (): Promise<DeleteAccountResult> => {
+    const previous = useAccount.getState().userId;
+    if (backendEnabled) {
+      if (!previous) return "error";
+      try {
+        await releasePush(previous);
+        const { error } = await supabase.rpc("delete_my_account");
+        if (error) return "error";
+      } catch {
+        return "error";
+      }
+      // The user no longer exists server-side; only the local session is left.
+      await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+    }
+    await forgetSharedFrames(previous).catch(() => undefined);
+    for (const store of [useTodoStore, useStoryStore, useTogetherStore, useChatStore, useLikeStore, useQuestionStore]) {
+      (store as { setState: (s: unknown, replace: true) => void; getInitialState: () => unknown })
+        .setState(store.getInitialState(), true);
+    }
+    useSessionStore.getState().signOut();
+    useNearbyStore.getState().clear();
+    useFTUEStore.getState().resetFTUE();
+    try {
+      const keys = await AsyncStorage.getAllKeys();
+      const mine = keys.filter((k) => k.startsWith("dayframe:pilot:") || (!!previous && k.includes(previous)));
+      if (mine.length) await AsyncStorage.multiRemove(mine);
+    } catch {
+      // Leftover keys are unreachable without the deleted id; not worth failing.
+    }
+    if (backendEnabled) ensureSession().catch(() => undefined);
+    return "deleted";
+  })();
+  inFlight = run.then((r) => (r === "deleted" ? "signed_out" : "error"));
+  return run.finally(() => {
+    inFlight = null;
+    resumePush();
+  });
 }
 
 export const useAuth = () => {

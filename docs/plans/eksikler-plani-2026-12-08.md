@@ -51,6 +51,13 @@ Her dilim tek oturumda bitecek boyutta. Sıra, önce kaybı önleyen, sonra ince
 - SQL testi: silinen hesabın etkinlik, plan, mesaj, hikâye, oyun, Crush cevabı, push cihazı ve widget kayıtları gidiyor mu. `odd_rooms.members` ve `mola_rematches` içinde kalan kimlikler temizlensin.
 - **Kabul:** iki test hesabından biri silinince diğerinin listelerinden kayboluyor; aynı e-postayla yeniden kayıt olunabiliyor.
 
+**Sonuç · 8 Aralık 2026 (Claude):**
+
+- Yapıldı: Ayarlar → Hesap altında iki adımlı onaylı "Hesabımı sil" (`app/account.tsx`), `deleteAccount` (`src/hooks/useAuth.ts`), İngilizce çeviriler, `20270112_account_deletion_cleanup.sql` migration'ı ve `supabase/tests/20270112_account_deletion.sql` testi.
+- Doğrulandı: `tsc --noEmit` temiz; web önizlemesinde kart görünüyor.
+- Doğrulanmadı: SQL testi çalıştırılmadı (bu Mac'te Postgres, Docker ve Supabase CLI yok). Migration uzak projeye uygulanmadı. Silme düğmesine gerçek hesapla basılmadı; kabul ölçütü iki hesaplı cihaz turunu bekliyor.
+- Kalan: Apple ile bağlı hesaplar için token iptali. Apple anahtarının (.p8, Team ID, Key ID) Supabase gizli değişkenlerine eklenmesini ve giriş sırasında yetki kodunun saklanmasını gerektirir; Arif'in anahtarı sağlaması bekleniyor.
+
 ### 2 · Yasal bağlantılar, izin metinleri, yaş
 
 - crushdot.com'da Gizlilik, Koşullar ve Destek sayfaları; Pro ekranında, Ayarlar'da ve kayıt ekranında bağlantı.

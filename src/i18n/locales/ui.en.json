@@ -1923,5 +1923,14 @@
   "Planı aç": "Open plan",
   "Etkinlik bildirimleri yüklenemedi. Yenilemeyi dene.": "Event notifications could not be loaded. Try refreshing.",
   "2 kişi": "2 players",
-  "Rövanş iste": "Request a rematch"
+  "Rövanş iste": "Request a rematch",
+  "Hesabı sil": "Delete account",
+  "Hesabımı sil": "Delete my account",
+  "Profilin, karelerin, mesajların, etkinliklerin ve arkadaşlıkların kalıcı olarak silinir. Geri alınamaz.": "Your profile, frames, messages, events and friendships are permanently deleted. This cannot be undone.",
+  "Hesabın silinsin mi?": "Delete your account?",
+  "Profilin, karelerin, mesajların, etkinliklerin ve arkadaşlıkların sunucudan ve bu telefondan silinir. Pro aboneliğin varsa ayrıca App Store'dan iptal etmen gerekir.": "Your profile, frames, messages, events and friendships are deleted from the server and this phone. If you have a Pro subscription, you need to cancel it separately in the App Store.",
+  "Emin misin?": "Are you sure?",
+  "Bu işlem geri alınamaz. Hesabın kalıcı olarak silinecek.": "This cannot be undone. Your account will be permanently deleted.",
+  "Kalıcı olarak sil": "Delete permanently",
+  "Hesap silinemedi": "Could not delete account"
 }

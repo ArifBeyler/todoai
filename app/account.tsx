@@ -3,9 +3,11 @@ import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 // account can be connected with Apple, Google or email and keeps its user id.
 // A connected account can separately sign into another existing account.
 import { router } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
-import { UserPlus } from "phosphor-react-native";
+import { useState } from "react";
+import { Alert, Platform, StyleSheet, Text, View } from "react-native";
+import { Trash, UserPlus } from "phosphor-react-native";
 import { APP_NAME } from "@/src/brand";
+import { deleteAccount } from "@/src/hooks/useAuth";
 import { ProfileCompletion } from "@/src/profile/ProfileCompletion";
 import { backendEnabled } from "@/src/services/supabase";
 import { useAccount, useIsRealAccount, type Method } from "@/src/social/account";
@@ -16,12 +18,61 @@ import { Appear } from "@/src/ui/motion";
 
 const METHOD_LABEL: Record<Method, string> = { apple: "Apple", google: "Google", email: "E-posta" };
 
+function notify(title: string, body: string) {
+  if (Platform.OS === "web") {
+    if (typeof window !== "undefined") window.alert(`${title}\n\n${body}`);
+    return;
+  }
+  Alert.alert(title, body);
+}
+
+// Two explicit steps: what goes, then a last "this cannot be undone".
+function confirmDelete(onConfirm: () => void) {
+  const first = {
+    title: uiText("Hesabın silinsin mi?"),
+    body: uiText("Profilin, karelerin, mesajların, etkinliklerin ve arkadaşlıkların sunucudan ve bu telefondan silinir. Pro aboneliğin varsa ayrıca App Store'dan iptal etmen gerekir."),
+  };
+  const second = {
+    title: uiText("Emin misin?"),
+    body: uiText("Bu işlem geri alınamaz. Hesabın kalıcı olarak silinecek."),
+  };
+  if (Platform.OS === "web") {
+    if (typeof window === "undefined") return;
+    if (window.confirm(`${first.title}\n\n${first.body}`) && window.confirm(`${second.title}\n\n${second.body}`)) onConfirm();
+    return;
+  }
+  Alert.alert(first.title, first.body, [
+    { text: uiText("Vazgeç"), style: "cancel" },
+    {
+      text: uiText("Devam et"),
+      style: "destructive",
+      onPress: () =>
+        Alert.alert(second.title, second.body, [
+          { text: uiText("Vazgeç"), style: "cancel" },
+          { text: uiText("Kalıcı olarak sil"), style: "destructive", onPress: onConfirm },
+        ]),
+    },
+  ]);
+}
+
 export default function AccountScreen() {
   useUiLanguage();
   const ready = useAccount((a) => a.ready);
   const methods = useAccount((a) => a.methods);
   const email = useAccount((a) => a.email);
   const real = useIsRealAccount();
+  const [deleting, setDeleting] = useState(false);
+
+  const runDelete = async () => {
+    setDeleting(true);
+    const result = await deleteAccount();
+    setDeleting(false);
+    if (result === "deleted") {
+      router.replace("/auth");
+      return;
+    }
+    notify(uiText("Hesap silinemedi"), uiText("Bağlantını kontrol edip tekrar dene. Hesabın ve bilgilerin değişmedi."));
+  };
 
   if (!backendEnabled) {
     return (
@@ -100,6 +151,27 @@ export default function AccountScreen() {
           />
         </Paper>
       </Appear>
+
+      {ready ? (
+        <Appear index={3}>
+          <Paper style={s.paper}>
+            <Caption style={s.firstCaption}>{uiText("Hesabı sil")}</Caption>
+            <Text style={s.note}>
+              {uiText("Profilin, karelerin, mesajların, etkinliklerin ve arkadaşlıkların kalıcı olarak silinir. Geri alınamaz.")}
+            </Text>
+            <View style={s.gap}>
+              <PillButton
+                label={uiText("Hesabımı sil")}
+                icon={Trash}
+                tone="danger"
+                loading={deleting}
+                disabled={deleting}
+                onPress={() => confirmDelete(runDelete)}
+              />
+            </View>
+          </Paper>
+        </Appear>
+      ) : null}
     </FrameScreen>
   );
 }
