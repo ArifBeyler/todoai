@@ -1,6 +1,8 @@
 import { useLocalSearchParams, router, type Href } from "expo-router";
 import { uiText } from "@/src/i18n/uiCopy";
 import { introError } from "@/src/social/introductions";
+import { IntroControls } from "@/src/social/IntroControls";
+import { useCrushPassStore } from "./crushPass";
 import { CrushAlertNote } from "./CrushAlertNote";
 import { Check, SlidersHorizontal } from "phosphor-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -44,6 +46,9 @@ export function PotentialCrushes({ openQuestions }: { openQuestions: () => void 
   const language = i18n.resolvedLanguage ?? i18n.language;
   const { owner, real, prefs } = useCrushPreferences();
   const request = useRequestCrush(owner);
+  const passedKeys = useCrushPassStore((st) => (owner ? st.passed[owner] : undefined));
+  const pass = useCrushPassStore((st) => st.pass);
+  const [safetyFor, setSafetyFor] = useState<string | null>(null);
   const matching = useMatchPreferences(owner, real);
   const toggle = useCrushAction(owner, "crush_set_visibility");
   const save = useCrushAction(owner, "crush_save_answer");
@@ -83,7 +88,7 @@ export function PotentialCrushes({ openQuestions }: { openQuestions: () => void 
   };
   const dataError = prefs.isError || matching.isError;
   const loading = !prefs.data || matching.isPending;
-  const people = list.data ?? [];
+  const people = (list.data ?? []).filter((p) => !p.card_key || !passedKeys?.includes(p.card_key));
   function sharedChoice(person: (typeof people)[number]) {
     const original = preferencePrompts.find(p => p.id === person.reason);
     if (!original) return null;
@@ -154,7 +159,13 @@ export function PotentialCrushes({ openQuestions }: { openQuestions: () => void 
         <View style={s.details}><Text style={s.name}>{person.name}, {person.years}</Text>
           <Text style={s.small}>{sharedChoice(person)}</Text>
           {person.card_key && <Action quiet label={uiText("Tanışma isteği gönder")} disabled={request.isPending}
-            onPress={() => { if (person.card_key) request.mutate(person.card_key); }} />}</View></View>)}
+            onPress={() => { if (person.card_key) request.mutate(person.card_key); }} />}
+          {person.card_key && owner && <Action quiet label={uiText("Geç")}
+            onPress={() => { if (person.card_key) pass(owner, person.card_key); }} />}
+          {person.card_key && (safetyFor === person.card_key
+            ? <View style={s.safety}><IntroControls name={person.name} target={{ kind: "crush", id: person.card_key }} startOpen
+                onClose={() => setSafetyFor(null)} onDone={() => setSafetyFor(null)} /></View>
+            : <Action quiet label={uiText("Engelle veya bildir")} onPress={() => setSafetyFor(person.card_key ?? null)} />)}</View></View>)}
       <Action quiet label={t("back")} onPress={closeList} /></View>;
   }
 
@@ -197,6 +208,7 @@ const s = StyleSheet.create({
     borderColor: "#8b8b90", alignItems: "center", justifyContent: "center" }, checked: { backgroundColor: frame.accent, borderColor: frame.accent },
   optionText: { flex: 1, color: frame.onCanvas, fontSize: 16, fontWeight: "500" },
   status: { gap: 9, paddingVertical: 12 }, notice: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 4 },
+  safety: { backgroundColor: frame.paper, borderRadius: 16, padding: 10 },
   list: { gap: 10 }, person: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#212124", padding: 16, borderRadius: 22 },
   details: { flex: 1, gap: 5 }, name: { color: frame.onCanvas, fontSize: 18, fontWeight: "700" },
   avatar: { width: 60, height: 60, borderRadius: 19 },

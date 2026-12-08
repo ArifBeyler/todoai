@@ -16,6 +16,7 @@ import {
   Eye,
   Globe,
   PencilSimple,
+  Prohibit,
   SignOut,
   Sparkle,
   Ticket,
@@ -274,6 +275,7 @@ export default function SettingsScreen() {
           <Caption style={s.caption}>{uiText("Uygulama")}</Caption>
           <Inset>
             <Row icon={UserCircle} label={uiText("Hesap kurtarma")} onPress={() => router.push("/account-help")} />
+            <Row icon={Prohibit} label={uiText("Engellenenler")} onPress={() => router.push("/blocked" as Href)} />
             <Row icon={Vibrate} label={uiText("Titreşim")} trailing={<Toggle k="haptics" label={uiText("Titreşim")} />} />
             <LanguageSetting />
             <Row

@@ -1,6 +1,7 @@
 import { router, type Href } from "expo-router";
 import { randomUUID } from "expo-crypto";
-import { Plus } from "phosphor-react-native";
+import { Plus, ShieldWarning } from "phosphor-react-native";
+import { IntroControls } from "@/src/social/IntroControls";
 import type { RoomGame } from "@/src/games/roomInvite";
 import { ChatGamePicker, ChatGameTicket } from "./ChatGameCards";
 import { gameInInviteBody, invitePreview, readInviteStates } from "./gameInvites";
@@ -14,7 +15,7 @@ import { ZoomPhoto } from "./ZoomPhoto";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIsFocused } from "@react-navigation/native";
 import { useContext, useEffect, useRef, useState } from "react";
-import { Image, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, type ViewToken } from "react-native";
+import { Image, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View, type ViewToken } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAccount, useIsRealAccount } from "@/src/social/account";
 import { useFriends } from "@/src/social/friends";
@@ -34,6 +35,39 @@ function newHead(old: History, incoming: DirectMessage[]): History {
   if (incoming.length < PAGE_SIZE || overlap < 0) return { rows: incoming, more: incoming.length === PAGE_SIZE };
   return { rows: [...incoming, ...old.rows.slice(overlap + 1)], more: old.more };
 }
+
+// Block or report the person you are talking to, from the thread header.
+// Either one ends the friendship, so the thread closes right after.
+function ChatSafety({ peer, name }: { peer: string; name: string }) {
+  const [open, setOpen] = useState(false);
+  const insets = useSafeAreaInsets();
+  const leave = () => {
+    setOpen(false);
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)/messages" as Href);
+  };
+  return (
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={name + " " + uiText("için güvenlik seçenekleri")}
+        hitSlop={8} onPress={() => setOpen(true)} style={safety.button}>
+        <ShieldWarning size={22} color={frame.onCanvas} />
+      </Pressable>
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable style={safety.backdrop} accessibilityRole="button" accessibilityLabel={uiText("Kapat")} onPress={() => setOpen(false)} />
+        <View style={[safety.card, { paddingBottom: Math.max(16, insets.bottom) }]}>
+          <IntroControls name={name} target={{ kind: "relationship", id: peer }} startOpen
+            onClose={() => setOpen(false)} onDone={leave} />
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+const safety = StyleSheet.create({
+  button: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)" },
+  card: { backgroundColor: frame.paper, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16 },
+});
 
 export function DirectChat({ peer }: { peer: string }) {
   useUiLanguage();
@@ -197,6 +231,7 @@ function Conversation({ owner, peer }: { owner: string; peer: string }) {
           <Image source={{uri:friend.image}} style={{width:36,height:36,borderRadius:18}} />
         </ZoomPhoto>
         <WidgetGiftButton target={{ friend: peer }} peerName={name} />
+        <ChatSafety peer={peer} name={name} />
       </View> : null}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={[s.chat, { paddingBottom: Math.max(8, insets.bottom) }]}>

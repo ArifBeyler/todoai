@@ -150,6 +150,24 @@ export const newRequestId = () =>
  * Publishes as exactly `owner` (captured at the tap). Resolves to null on
  * success. Reusing `requestId` makes a retry idempotent on the server.
  */
+/** Takes the caller's own story off the map now. Resolves to false on failure. */
+export function useDeleteMapStory() {
+  const client = useQueryClient();
+  return useCallback(
+    async (owner: string | null): Promise<boolean> => {
+      if (!backendEnabled || !owner) return false;
+      try {
+        await rpcAs(owner, "delete_map_story");
+      } catch {
+        return false;
+      }
+      await client.invalidateQueries({ queryKey: mapStoriesKey(owner) });
+      return true;
+    },
+    [client],
+  );
+}
+
 export function usePublishMapStory() {
   const client = useQueryClient();
   return useCallback(

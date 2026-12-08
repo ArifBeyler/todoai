@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useCrushPassStore } from "@/src/explore/crushPass";
 import { useLikeStore } from "@/src/explore/useLikeStore";
 import { useQuestionStore } from "@/src/explore/useQuestionStore";
 import { useChatStore } from "@/src/messages/conversations";
@@ -89,7 +90,7 @@ export function deleteAccount(): Promise<DeleteAccountResult> {
       await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
     }
     await forgetSharedFrames(previous).catch(() => undefined);
-    for (const store of [useTodoStore, useStoryStore, useTogetherStore, useChatStore, useLikeStore, useQuestionStore]) {
+    for (const store of [useTodoStore, useStoryStore, useTogetherStore, useChatStore, useLikeStore, useQuestionStore, useCrushPassStore]) {
       (store as { setState: (s: unknown, replace: true) => void; getInitialState: () => unknown })
         .setState(store.getInitialState(), true);
     }

@@ -7,7 +7,8 @@ import { nearbyKey, rpcAs, RpcError, type NearbySnapshot } from "@/src/discovery
 import { useAccount, useIsRealAccount } from "./account";
 import { friendsKey, toFriend, type RealFriend } from "./friends";
 
-export type Target = { kind: "map" | "relationship"; id: string };
+/** crush: id is the card key of a Crush suggestion; only block and report apply. */
+export type Target = { kind: "map" | "relationship" | "crush"; id: string };
 export type Reason = "harassment" | "fake" | "underage" | "other";
 export type IntroAction = "request" | "accept" | "decline" | "cancel" | "block" | "report";
 type RequestState = "incoming" | "outgoing" | "accepted";
@@ -76,6 +77,8 @@ export function useIntroAction(target: Target, onDone?: (action: IntroAction) =>
       if (action === "accept" || action === "decline")
         return rpcAs<string>(owner, "respond_friend_request", { requester: target.id, accept: action === "accept" });
       if (action === "cancel") return rpcAs(owner, "unfriend", { other: target.id });
+      if (target.kind === "crush")
+        return rpcAs(owner, "crush_card_safety", { p_card_key: target.id, p_reason: action === "report" ? reason : null });
       const scope = target.kind === "map" ? "nearby" : "relationship";
       const args = target.kind === "map" ? { person_key: target.id } : { other: target.id };
       return rpcAs(owner, scope + "_" + action, action === "report" ? { ...args, reason } : args);
@@ -93,6 +96,10 @@ export function useIntroAction(target: Target, onDone?: (action: IntroAction) =>
         }
         if (action === "block" || action === "report") {
           client.removeQueries({ queryKey: ["direct-messages", owner] });
+          if (target.kind === "crush") {
+            client.setQueryData<{ card_key?: string }[]>(["crush-list", owner], (old) => old?.filter((c) => c.card_key !== target.id));
+          }
+          void client.invalidateQueries({ queryKey: ["blocks", owner] });
           if (target.kind === "relationship") {
             client.setQueryData<RealFriend[]>(friendsKey(owner), (old) => old?.filter((p) => p.id !== target.id));
           }

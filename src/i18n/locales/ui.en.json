@@ -1932,5 +1932,17 @@
   "Emin misin?": "Are you sure?",
   "Bu işlem geri alınamaz. Hesabın kalıcı olarak silinecek.": "This cannot be undone. Your account will be permanently deleted.",
   "Kalıcı olarak sil": "Delete permanently",
-  "Hesap silinemedi": "Could not delete account"
+  "Hesap silinemedi": "Could not delete account",
+  "Engellenenler": "Blocked people",
+  "Engellediğin kişiler seni haritada, önerilerde, etkinliklerde ve oyun davetlerinde görmez; sen de onları görmezsin. Engeli kaldırmak arkadaşlığı geri getirmez.": "People you block don't see you on the map, in suggestions, events or game invites, and you don't see them. Unblocking does not bring a friendship back.",
+  "Engelleme, bağlı hesaplarda kullanılır.": "Blocking is available on connected accounts.",
+  "Liste yüklenemedi. Bağlantını kontrol edip tekrar dene.": "The list could not be loaded. Check your connection and try again.",
+  "Engellediğin kimse yok.": "You haven't blocked anyone.",
+  "Engeli kaldır": "Unblock",
+  "Engel kaldırılamadı. Bağlantını kontrol edip tekrar dene.": "Could not unblock. Check your connection and try again.",
+  "Geç": "Pass",
+  "Engelle veya bildir": "Block or report",
+  "Hikâyeyi sil": "Remove story",
+  "Siliniyor…": "Removing…",
+  "Silinemedi. Tekrar dene.": "Could not remove. Try again."
 }

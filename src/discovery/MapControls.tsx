@@ -21,6 +21,7 @@ import Animated, {
   ReduceMotion,
 } from "react-native-reanimated";
 import { router } from "expo-router";
+import { useDeleteMapStory } from "@/src/discovery/mapStories";
 import {
   kadikoyFrames,
   markerLabel,
@@ -154,6 +155,18 @@ function StoryCard({
 }) {
   useUiLanguage();
   const { height, width } = useWindowDimensions();
+  const owner = useAccount((a) => a.userId);
+  const remove = useDeleteMapStory();
+  const [removing, setRemoving] = useState(false);
+  const [removeFailed, setRemoveFailed] = useState(false);
+  const removeStory = async () => {
+    setRemoving(true);
+    setRemoveFailed(false);
+    const ok = await remove(owner);
+    setRemoving(false);
+    if (ok) close();
+    else setRemoveFailed(true);
+  };
   const hours = Math.max(1, Math.ceil(
     (MAP_STORY_TTL_MS - (Date.now() - Date.parse(story.createdAt))) / 3_600_000,
   ));
@@ -185,10 +198,17 @@ function StoryCard({
         <X size={19} color="white" />
       </Pressable>
       {story.own ? (
-        <View style={[s.cta, s.sent]}>
-          <Check size={18} color="#365C48" />
-          <Text style={[s.ctaText, s.sentText]}>{uiText("Haritada · 24 saat")}</Text>
-        </View>
+        <>
+          <View style={[s.cta, s.sent]}>
+            <Check size={18} color="#365C48" />
+            <Text style={[s.ctaText, s.sentText]}>{uiText("Haritada · 24 saat")}</Text>
+          </View>
+          <Pressable accessibilityRole="button" disabled={removing} onPress={() => void removeStory()} style={s.remove}>
+            <Text style={s.removeText} accessibilityLiveRegion="polite">
+              {removeFailed ? uiText("Silinemedi. Tekrar dene.") : removing ? uiText("Siliniyor…") : uiText("Hikâyeyi sil")}
+            </Text>
+          </Pressable>
+        </>
       ) : openPerson ? (
         <Pressable accessibilityRole="button" onPress={openPerson} style={s.cta}>
           <UserPlus size={19} color="white" />
@@ -531,5 +551,7 @@ const s = StyleSheet.create({
   },
   ctaText: { fontWeight: "700", color: "white", fontSize: 15 },
   sent: { backgroundColor: "#E2EFE6" },
+  remove: { minHeight: 44, marginHorizontal: 9, marginBottom: 9, alignItems: "center", justifyContent: "center" },
+  removeText: { color: "#A23B2E", fontSize: 14, fontWeight: "700" },
   sentText: { color: "#365C48" },
 });

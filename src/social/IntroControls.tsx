@@ -17,11 +17,14 @@ type Props = {
   secondary?: { label: string; action: IntroAction };
   status?: string;
   onDone?: (action: IntroAction) => void;
+  /** Start on the block/report menu (a sheet opened for safety only). */
+  startOpen?: boolean;
+  onClose?: () => void;
 };
 
-export function IntroControls({ name, target, primary, secondary, status, onDone }: Props) {
+export function IntroControls({ name, target, primary, secondary, status, onDone, startOpen, onClose }: Props) {
   useUiLanguage();
-  const [mode, setMode] = useState<"closed" | "menu" | "block" | "report">("closed");
+  const [mode, setMode] = useState<"closed" | "menu" | "block" | "report">(startOpen ? "menu" : "closed");
   const [reason, setReason] = useState<Reason | undefined>();
   const controls = useIntroAction(target, (action) => {
     setMode("closed");
@@ -65,7 +68,8 @@ export function IntroControls({ name, target, primary, secondary, status, onDone
             onPress={() => void controls.run(mode, reason)} />
         </>
       )}
-      {mode !== "closed" ? <PillButton label={uiText("Vazgeç")} tone="light" disabled={controls.busy} onPress={() => change("closed")} /> : null}
+      {mode !== "closed" ? <PillButton label={uiText("Vazgeç")} tone="light" disabled={controls.busy}
+        onPress={() => { if (startOpen && mode === "menu") onClose?.(); else change(startOpen ? "menu" : "closed"); }} /> : null}
       {controls.error ? <Text accessibilityLiveRegion="polite" style={s.error}>{controls.error}</Text> : null}
     </View>
   );

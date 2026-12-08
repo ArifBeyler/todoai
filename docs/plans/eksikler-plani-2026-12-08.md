@@ -74,6 +74,13 @@ Her dilim tek oturumda bitecek boyutta. Sıra, önce kaybı önleyen, sonra ince
 - Harita hikâyesini silme (RPC + istemci).
 - **Kabul:** ikinci hesap engellenince sohbet, öneri, etkinlik ve oyun davetinde görünmüyor; SQL testleri bunu kapsıyor.
 
+**Sonuç · 8 Aralık 2026 (Claude):**
+
+- Yapıldı: sohbet başlığında kalkan düğmesi (engelle / bildir ve engelle; mevcut `relationship_block`/`relationship_report` kullanılır, yeni sunucu kodu gerekmedi). Crush listesinde Geç (yalnız bu telefonda gizler), engelle, bildir (`crush_card_safety`). Ayarlar → Engellenenler ekranı (`my_blocks`, `unblock`). Kendi harita hikâyeni silme (`delete_map_story`). Migration `20270113_safety_controls.sql`, test `supabase/tests/20270113_safety_controls.sql`.
+- Doğrulandı: `tsc --noEmit` temiz; web önizlemesinde Engellenenler ekranı ve Ayarlar satırı görünüyor.
+- Doğrulanmadı: SQL testi çalıştırılmadı, migration uzak projeye uygulanmadı. Sohbet ve Crush kartındaki düğmeler gerçek hesap ister; ekranda denenmedi. `crush_card_safety` için SQL testi yok (iki eşleşen hesap gerekir).
+- Yapılmadı: tek mesajı şikâyet etme (şikâyet tablosuna mesaj alanı eklemek gerekir; şimdilik kişi şikâyet edilir). Oyun koduyla tanışılan yabancıyı şikâyet etme. Geç, sunucudaki ilk üç öneriyi değiştirmez; geçilen kartın yerine yenisi gelmez.
+
 ### 4 · Moderatör yolu
 
 - Şikâyet kuyruğunu gösteren yönetici görünümü; hikâyeyi, etkinliği ve profili kaldıran ve hesabı askıya alan `service_role` RPC'leri.
