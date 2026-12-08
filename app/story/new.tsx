@@ -1,9 +1,12 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
+import { useAccount } from "@/src/social/account";
 // Share composer: story (24 hours, friends strip) or Keşfet post.
 // Sources: a completed todo's scene, a gallery photo or a camera shot.
-// Photos are converted to pixel art first; only `PixelArt` can be posted.
+// Keşfet accepts regular photos, while stories still use pixel art.
 import { router, useLocalSearchParams } from "expo-router";
 import {
   Camera,
+  Check,
   CheckSquare,
   Images,
   Lock,
@@ -11,9 +14,11 @@ import {
   Sparkle,
   type Icon,
 } from "phosphor-react-native";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
+  Alert,
   Linking,
+  Image,
   Pressable,
   StyleSheet,
   Switch,
@@ -26,8 +31,11 @@ import { useTodoStore } from "@state/useTodoStore";
 import {
   pickPhoto,
   PermissionError,
+  prepareExplorePhoto,
+  prepareMapStoryArt,
   sceneArt,
   toPixelArt,
+  type ExplorePhoto,
   type PixelArt,
 } from "@/src/pixel/convert";
 import { PhotoPixelate } from "@/src/pixel/PhotoPixelate";
@@ -41,29 +49,55 @@ import { SegmentedControl } from "@/src/components/SegmentedControl";
 import { fieldStyle } from "@/src/components/OnboardingFrame";
 import { frame, FrameScreen, Paper, PillButton } from "@/src/ui/frame";
 import { usePremium } from "@/src/premium/usePremium";
+import { pickChatPhoto } from "@/src/messages/chatPhoto";
+import { useDraftKey, useSameAccount } from "@/src/onboarding/flow";
+import {
+  MAP_STORY_ERROR_TEXT,
+  newRequestId,
+  usePublishMapStory,
+} from "@/src/discovery/mapStories";
+
+/** Map mode without completed tasks: the user's own pixel character frame. */
+const AVATAR_FRAME = "avatar";
 
 const DESTINATIONS = [
-  { key: "story", label: "Hikâye · 24 saat" },
-  { key: "explore", label: "Keşfet" },
+  { key: "story", get label() { return uiText("Hikâye · 24 saat"); } },
+  { key: "explore", get label() { return uiText("Keşfet"); } },
 ];
 
 const SOURCES: { key: PostSource; label: string; icon: Icon }[] = [
-  { key: "todo", label: "Görevlerimden", icon: CheckSquare },
-  { key: "gallery", label: "Galeri", icon: Images },
-  { key: "camera", label: "Kamera", icon: Camera },
+  { key: "todo", get label() { return uiText("Görevlerimden"); }, icon: CheckSquare },
+  { key: "gallery", get label() { return uiText("Galeri"); }, icon: Images },
+  { key: "camera", get label() { return uiText("Kamera"); }, icon: Camera },
 ];
 
 export default function NewStoryScreen() {
-  const params = useLocalSearchParams<{ kind?: PostKind }>();
+  useUiLanguage();
+  const key = useDraftKey();
+  return <StoryComposer key={key} />;
+}
+
+function StoryComposer() {
+  useUiLanguage();
+  const params = useLocalSearchParams<{ kind?: PostKind; from?: string }>();
   const avatar = useSessionStore((s) => s.pixelAvatar) ?? defaultAvatar;
   const todos = useTodoStore((s) => s.todos);
   const addPost = useStoryStore((s) => s.addPost);
+  const sameAccount = useSameAccount();
 
   const [kind, setKind] = useState<PostKind>(
-    params.kind === "explore" ? "explore" : "story",
+    params.kind === "explore" ? "explore" : params.kind === "map" ? "map" : "story",
   );
-  const [source, setSource] = useState<PostSource>("todo");
+  const isMap = kind === "map";
+  const publishMapStory = usePublishMapStory();
+  // One request id per (image, caption): a retry after a network error is
+  // idempotent; a changed frame or text is a new post.
+  const request = useRef<{ image?: string; caption?: string; id: string }>({ id: newRequestId() });
+  const [source, setSource] = useState<PostSource>(
+    params.kind === "explore" ? "gallery" : "todo",
+  );
   const [image, setImage] = useState<PixelArt>();
+  const [sharedPhoto, setSharedPhoto] = useState<ExplorePhoto>();
   const [working, setWorking] = useState(false);
   /** The picked photo, only for the on-device pixelating animation. */
   const [photo, setPhoto] = useState<string>();
@@ -71,6 +105,8 @@ export default function NewStoryScreen() {
   const [todoId, setTodoId] = useState<string>();
   const [error, setError] = useState<{ text: string; settings?: boolean }>();
   const [motion, setMotion] = useState(false);
+  const [openToMeeting, setOpenToMeeting] = useState(false);
+  const isExplorePhoto = kind === "explore" && source !== "todo";
   const premium = usePremium();
   const motionLeft = premium.remaining("motionPhoto");
 
@@ -80,7 +116,7 @@ export default function NewStoryScreen() {
       return;
     }
     if (next && motionLeft <= 0) {
-      setError({ text: "Bugünkü hareketli kare hakkın doldu. Yarın yenilenir." });
+      setError({ text: uiText("Bugünkü hareketli kare hakkın doldu. Yarın yenilenir.") });
       return;
     }
     setMotion(next);
@@ -108,20 +144,27 @@ export default function NewStoryScreen() {
   }
 
   async function choosePhoto(from: "gallery" | "camera") {
+    if (working) return;
     setError(undefined);
+    setWorking(true);
     try {
-      const uri = await pickPhoto(from);
+      const uri = kind === "explore" ? (await pickChatPhoto(from))?.uri : await pickPhoto(from);
       if (!uri) return;
+      setOpenToMeeting(false);
       setImage(undefined);
-      setPhoto(uri);
-      setWorking(true);
-      const result = await toPixelArt(uri, sceneFor(caption));
-      setImage(result.image);
+      setSharedPhoto(undefined);
+      if (kind === "explore") {
+        setSharedPhoto(await prepareExplorePhoto(uri));
+      } else {
+        setPhoto(uri);
+        const result = await toPixelArt(uri, sceneFor(caption), { photoStyle: useSessionStore.getState().photoStyles[useAccount.getState().userId ?? "local"] });
+        setImage(result.image);
+      }
     } catch (e) {
       setError(
         e instanceof PermissionError
-          ? { text: "Kamera izni kapalı. Ayarlardan açabilirsin.", settings: true }
-          : { text: "Bu fotoğrafı çeviremedim. Başka bir fotoğraf dene." },
+          ? { text: uiText("Kamera izni kapalı. Ayarlardan açabilirsin."), settings: true }
+          : { text: uiText("Fotoğrafı hazırlayamadık. Başka bir fotoğraf dene.") },
       );
     } finally {
       setWorking(false);
@@ -129,34 +172,99 @@ export default function NewStoryScreen() {
   }
 
   function pickSource(next: PostSource) {
+    if (working) return;
+    setOpenToMeeting(false);
     setSource(next);
     setImage(undefined);
+    setSharedPhoto(undefined);
+    setPhoto(undefined);
     setTodoId(undefined);
     setError(undefined);
     if (next !== "todo") void choosePhoto(next);
   }
 
-  function share() {
+  function chooseAvatarFrame() {
+    setError(undefined);
+    setTodoId(AVATAR_FRAME);
+    setPhoto(undefined);
+    setImage(sceneArt("day", avatar));
+    setCaption((c) => c || uiText("Karakterim"));
+  }
+
+  async function shareOnMap(text: string) {
     if (!image) return;
-    const animate = motion && premium.consume("motionPhoto");
-    addPost({
-      kind,
-      source,
-      image,
-      caption: caption.trim() || "Bugünün karesi",
-      ...(animate ? { motion: true } : null),
-    });
-    router.back();
+    const owner = useAccount.getState().userId;
+    setError(undefined);
+    setWorking(true);
+    try {
+      let art: PixelArt;
+      try {
+        art = await prepareMapStoryArt(image);
+      } catch {
+        setError({ text: MAP_STORY_ERROR_TEXT.invalid_story });
+        return;
+      }
+      const r = request.current;
+      if (r.image !== art || r.caption !== text)
+        request.current = { image: art, caption: text, id: newRequestId() };
+      const failure = await publishMapStory(owner, art, text, request.current.id);
+      if (!sameAccount() || useAccount.getState().userId !== owner) return;
+      if (failure) {
+        setError({ text: MAP_STORY_ERROR_TEXT[failure] });
+        return;
+      }
+      addPost({ kind: "map", source, image: art, caption: text });
+      router.back();
+      Alert.alert(uiText("Hikâyen haritada"), uiText("Piksel karen 24 saat boyunca Keşfet’teki Yakındakiler haritasında görünecek."));
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  function share() {
+    if (!sameAccount() || working) return;
+    const text = caption.trim() || uiText("Bugünün karesi");
+    if (isMap) {
+      void shareOnMap(text);
+      return;
+    }
+    if (kind === "explore" && source !== "todo") {
+      if (!sharedPhoto) return;
+      addPost({
+        kind, source, image: sharedPhoto, format: "photo", caption: text,
+        ...(openToMeeting ? { openToMeeting: true } : null),
+      });
+    } else {
+      if (!image) return;
+      const animate = motion && premium.consume("motionPhoto");
+      addPost({ kind, source, image, caption: text, ...(animate ? { motion: true } : null) });
+    }
+    if (kind === "explore" && params.from !== "home") router.dismissTo({ pathname: "/(tabs)/explore", params: { view: "feed", panel: "questions" } });
+    else router.back();
   }
 
   return (
-    <FrameScreen title="Paylaş" back>
+    <FrameScreen title={isMap ? uiText("Haritada hikâye") : uiText("Paylaş")} back>
       <View style={s.section}>
-        <SegmentedControl
+        {isMap ? (
+          <View style={s.mapMode}>
+            <Text style={s.mapModeText}>{uiText("Haritada hikâye · 24 saat")}</Text>
+          </View>
+        ) : <SegmentedControl
           segments={DESTINATIONS}
           activeKey={kind}
-          onSelect={(k) => setKind(k as PostKind)}
-        />
+          onSelect={(k) => {
+            if (working || k === kind) return;
+            setOpenToMeeting(false);
+            if (source !== "todo") {
+              setPhoto(undefined);
+              setImage(undefined);
+              setSharedPhoto(undefined);
+              setError(undefined);
+            }
+            setKind(k as PostKind);
+          }}
+        />}
       </View>
 
       <View style={s.sources}>
@@ -185,12 +293,16 @@ export default function NewStoryScreen() {
       </View>
 
       <Paper style={s.card}>
-        {image || working ? (
+        {isExplorePhoto && (sharedPhoto || working) ? (
+          sharedPhoto
+            ? <Image source={{ uri: sharedPhoto }} resizeMode="contain" style={s.photoPreview} accessibilityLabel={uiText("Paylaşılacak fotoğraf")} />
+            : <View style={s.empty}><Text style={s.emptyText}>{uiText("Fotoğraf hazırlanıyor…")}</Text></View>
+        ) : image || working ? (
           <PhotoPixelate
             source={source === "todo" ? undefined : photo}
             image={image}
             label={
-              image ? "Paylaşılacak piksel kare" : "Fotoğraf piksellere çevriliyor"
+              image ? uiText("Paylaşılacak piksel kare") : uiText("Fotoğraf piksellere çevriliyor")
             }
           />
         ) : (
@@ -198,13 +310,15 @@ export default function NewStoryScreen() {
             <Text style={s.emptyText}>
               {source === "todo"
                 ? done.length
-                  ? "Aşağıdan tamamladığın bir görevi seç."
-                  : "Henüz tamamlanan görev yok. Galeriden ya da kameradan bir kare ekleyebilirsin."
-                : "Fotoğraf seçilmedi."}
+                  ? uiText("Aşağıdan tamamladığın bir görevi seç.")
+                  : isMap
+                    ? uiText("Henüz tamamlanan görev yok. Karakterini paylaşabilir ya da galeriden veya kameradan bir kare ekleyebilirsin.")
+                    : uiText("Henüz tamamlanan görev yok. Galeriden ya da kameradan bir kare ekleyebilirsin.")
+                : uiText("Fotoğraf seçilmedi.")}
             </Text>
             {source !== "todo" ? (
               <PillButton
-                label={source === "camera" ? "Kamerayı aç" : "Galeriyi aç"}
+                label={source === "camera" ? uiText("Kamerayı aç") : uiText("Galeriyi aç")}
                 onPress={() => choosePhoto(source)}
               />
             ) : null}
@@ -236,20 +350,54 @@ export default function NewStoryScreen() {
           </View>
         ) : null}
 
+        {isMap && source === "todo" && !done.length ? (
+          <View style={s.todos}>
+            <Pressable
+              accessibilityRole="radio"
+              accessibilityLabel={uiText("Karakterim, kendi piksel karem")}
+              accessibilityState={{ checked: todoId === AVATAR_FRAME }}
+              onPress={chooseAvatarFrame}
+            >
+              <View style={[s.todo, todoId === AVATAR_FRAME && s.todoOn]}>
+                <Text style={[s.todoText, todoId === AVATAR_FRAME && s.todoTextOn]}>{uiText("Karakterim")}</Text>
+              </View>
+            </Pressable>
+          </View>
+        ) : null}
+
         <TextInput
           value={caption}
           onChangeText={setCaption}
-          placeholder="Bir şey yaz… (ör. Sahilde yürüdüm)"
+          placeholder={uiText("Bir şey yaz… (ör. Sahilde yürüdüm)")}
           placeholderTextColor={frame.faint}
           maxLength={80}
           style={[fieldStyle, s.caption]}
-          accessibilityLabel="Açıklama"
+          accessibilityLabel={uiText("Açıklama")}
         />
 
-        <Pressable
+        {isExplorePhoto && sharedPhoto && (
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityLabel={uiText("Tanışmaya açığım")}
+            accessibilityHint={uiText("Bu bilgi yalnızca bu paylaşımda görünür")}
+            accessibilityState={{ checked: openToMeeting }}
+            onPress={() => setOpenToMeeting((current) => !current)}
+            style={s.motionRow}
+          >
+            <View style={[s.meetingCheck, openToMeeting && s.meetingChecked]}>
+              {openToMeeting && <Check size={16} weight="bold" color={frame.accentInk} />}
+            </View>
+            <View style={s.meetingText}>
+              <Text style={s.motionTitle}>{uiText("Tanışmaya açığım")}</Text>
+              <Text style={s.motionSub}>{uiText("Bu bilgi yalnızca bu paylaşımda görünür.")}</Text>
+            </View>
+          </Pressable>
+        )}
+
+        {!isExplorePhoto && !isMap && <Pressable
           accessibilityRole="switch"
           accessibilityState={{ checked: motion }}
-          accessibilityLabel="Hareketli kare, Pro"
+          accessibilityLabel={uiText("Hareketli kare, Pro")}
           onPress={() => toggleMotion(!motion)}
         >
           <View style={s.motionRow}>
@@ -257,11 +405,11 @@ export default function NewStoryScreen() {
               <Sparkle size={18} color={frame.accentInk} weight="fill" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={s.motionTitle}>Hareketli kare</Text>
+              <Text style={s.motionTitle}>{uiText("Hareketli kare")}</Text>
               <Text style={s.motionSub}>
                 {premium.isPremium
-                  ? `Kısa, döngülü piksel hareket · bugün ${Math.max(motionLeft, 0)} hak`
-                  : "Pro ile karen birkaç saniyelik döngüye dönüşür"}
+                  ? uiText("Kısa, döngülü piksel hareket · bugün {{v1}} hak", [Math.max(motionLeft, 0)])
+                  : uiText("Pro ile karen birkaç saniyelik döngüye dönüşür")}
               </Text>
             </View>
             {premium.isPremium ? (
@@ -278,7 +426,7 @@ export default function NewStoryScreen() {
               </View>
             )}
           </View>
-        </Pressable>
+        </Pressable>}
 
         {error ? (
           <View style={s.error} accessibilityRole="alert">
@@ -286,7 +434,7 @@ export default function NewStoryScreen() {
             {error.settings ? (
               <PillButton
                 tone="danger"
-                label="Ayarları aç"
+                label={uiText("Ayarları aç")}
                 onPress={() => Linking.openSettings()}
               />
             ) : null}
@@ -297,17 +445,23 @@ export default function NewStoryScreen() {
       <View style={s.privacy}>
         <ShieldCheck size={18} color={frame.onCanvas} weight="fill" />
         <Text style={s.privacyText}>
-          Fotoğrafının kendisi asla paylaşılmaz.{" "}
-          {kind === "story" ? "Arkadaşların" : "Keşfet’teki herkes"} sadece
-          piksel hâlini görür.
+          {isMap
+            ? uiText("Yakındakiler’de seni görebilen kişiler bu piksel kareyi 24 saat boyunca haritada görür. Haritada yalnızca yaklaşık bölgen gösterilir.")
+            : kind === "story"
+            ? uiText("Hikâyede fotoğrafının piksel hâli görünür.")
+            : uiText("Bu denemede Keşfet paylaşımın bu cihazda kalır.")}
         </Text>
       </View>
 
       <View style={s.footer}>
         <PillButton
           tone="light"
-          label={kind === "story" ? "Hikâyende paylaş" : "Keşfet’te paylaş"}
-          disabled={!image || working}
+          label={
+            isMap
+              ? working && image ? uiText("Paylaşılıyor…") : uiText("Haritada paylaş")
+              : kind === "story" ? uiText("Hikâyende paylaş") : uiText("Keşfet’te paylaş")
+          }
+          disabled={!(isExplorePhoto ? sharedPhoto : image) || working}
           onPress={share}
         />
       </View>
@@ -317,6 +471,14 @@ export default function NewStoryScreen() {
 
 const s = StyleSheet.create({
   section: { paddingHorizontal: 12, marginBottom: 12 },
+  mapMode: {
+    minHeight: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: frame.canvasRaised,
+  },
+  mapModeText: { color: frame.onCanvas, fontSize: 15, fontWeight: "700" },
   sources: {
     flexDirection: "row",
     gap: 8,
@@ -336,6 +498,7 @@ const s = StyleSheet.create({
   sourceText: { color: frame.onCanvasMuted, fontSize: 13, fontWeight: "600" },
   sourceTextOn: { color: frame.ink },
   card: { marginHorizontal: 6, padding: 6, paddingBottom: 12, gap: 10 },
+  photoPreview: { aspectRatio: 1.37, borderRadius: 28, backgroundColor: frame.inset },
   empty: {
     aspectRatio: 1.37,
     borderRadius: 28,
@@ -370,6 +533,12 @@ const s = StyleSheet.create({
   todoText: { color: frame.inkSoft, fontSize: 14, fontWeight: "600" },
   todoTextOn: { color: "white" },
   caption: { marginHorizontal: 4 },
+  meetingCheck: {
+    width: 26, height: 26, borderRadius: 8, borderWidth: 1.5, borderColor: frame.muted,
+    alignItems: "center", justifyContent: "center",
+  },
+  meetingChecked: { backgroundColor: frame.accent, borderColor: frame.accentDeep },
+  meetingText: { flex: 1 },
   motionRow: {
     marginHorizontal: 4,
     flexDirection: "row",

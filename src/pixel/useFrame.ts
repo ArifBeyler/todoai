@@ -20,16 +20,19 @@ export function useFrame() {
     undefined,
   );
   const id = latest?.id,
-    title = latest?.title;
+    title = latest?.title,
+    at = latest ? (latest.completedAt ?? latest.createdAt) : undefined;
   return useMemo(
     () =>
       title && id
         ? {
             title,
             id,
+            /** When the frame's task was finished (ISO). */
+            at,
             image: renderScene(sceneFor(title), avatar ?? defaultAvatar),
           }
         : null,
-    [id, title, avatar],
+    [id, title, at, avatar],
   );
 }

@@ -1,9 +1,11 @@
 // Free text → todo drafts ("her sabah 8'de koşu, yarın akşam annemi ara").
 //
 // `parseTodos` asks the `parse-todo` edge function (Claude) when Supabase is
-// configured and falls back to `parseTodosLocally`, a Turkish rule-based
+// configured and falls back to `parseTodosLocally`, a bilingual rule-based
 // parser, when it is not or when the call fails. Both return the same shape,
 // so the chat screen never cares which one answered.
+import { appLocale } from "@/src/i18n/config";
+import { parseEnglishTodo } from "./parseEnglishTodo";
 import { aiFunctionsEnabled, ensureSession, supabase } from "@services/supabase";
 import { resolveTodoIcon } from "@/src/utils/resolveTodoIcon";
 
@@ -26,22 +28,24 @@ const PRIORITIES = ["low", "medium", "high"] as const;
 export const aiParsingEnabled = aiFunctionsEnabled;
 
 export async function parseTodos(text: string, now = new Date()): Promise<ParseResult> {
+  const locale = appLocale();
   if (aiParsingEnabled) {
     try {
-      const drafts = await parseWithAi(text, now);
+      const drafts = await parseWithAi(text, now, locale);
       if (drafts.length) return { drafts, source: "ai" };
     } catch {
       // Fall through to the on-device parser: adding a task must never fail.
     }
   }
-  return { drafts: parseTodosLocally(text, now), source: "local" };
+  return { drafts: parseTodosLocally(text, now, locale), source: "local" };
 }
 
-async function parseWithAi(text: string, now: Date): Promise<TodoDraft[]> {
+async function parseWithAi(text: string, now: Date, locale: string): Promise<TodoDraft[]> {
   await ensureSession();
   const { data, error } = await supabase.functions.invoke("parse-todo", {
     body: {
       text,
+      locale,
       now: now.toISOString(),
       timezoneOffsetMinutes: -now.getTimezoneOffset(),
     },
@@ -110,7 +114,13 @@ const NOISE = [
   String.raw`\b(?:bana|lütfen|hatırlat(?:ır mısın)?|ekle|görevi?)\b`,
 ].map((src) => rx(src, "g"));
 
-export function parseTodosLocally(text: string, now = new Date()): TodoDraft[] {
+export function parseTodosLocally(text: string, now = new Date(), locale: string = appLocale()): TodoDraft[] {
+  if (locale.startsWith("en")) {
+    // Keep the comma in a calendar date such as "December 5, 2026".
+    return text.split(/\n|;|,(?!\s*\d{4}\b)|\s+(?:and then|then|also)\s+/i)
+      .map(part => parseEnglishTodo(part.trim(), now))
+      .filter((draft): draft is TodoDraft => draft !== null);
+  }
   return text
     .split(/\n|;|,|\s+sonra\s+|\s+ayrıca\s+/i)
     .map((part) => part.trim())

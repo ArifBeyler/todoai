@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 // Animated pieces for the photo → pixel flow.
 // - PixelReveal: a grid of tiles that shimmer while converting, then flip away
 //   in a scattered order to uncover the finished pixel art.
@@ -27,6 +28,7 @@ const ROWS = 5;
 const TILE_COLORS = ["#2A2C31", "#33363C", "#3D4047", "#24262B"];
 
 function Tile({ index, revealed }: { index: number; revealed: boolean }) {
+  useUiLanguage();
   const reduce = useReducedMotion();
   const opacity = useSharedValue(1);
   const pulse = useSharedValue(0);
@@ -83,6 +85,7 @@ export function PixelReveal({
   label: string;
   aspectRatio?: number;
 }) {
+  useUiLanguage();
   return (
     <View
       style={[s.frame, { aspectRatio }]}
@@ -121,6 +124,7 @@ const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
  * a soft studio backdrop with a simple head-and-shoulders silhouette.
  */
 function PortraitStandIn({ sample }: { sample: Sample }) {
+  useUiLanguage();
   const { hair, skin, shirt } = sample.avatar;
   return (
     <LinearGradient colors={sample.tint} style={StyleSheet.absoluteFill}>
@@ -139,6 +143,7 @@ const SWEEP_MS = 1400;
 const HOLD_MS = 2200;
 
 export function StyleShowcase({ samples }: { samples: Sample[] }) {
+  useUiLanguage();
   const reduce = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [width, setWidth] = useState(0);
@@ -177,7 +182,7 @@ export function StyleShowcase({ samples }: { samples: Sample[] }) {
         style={s.showcase}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         accessible
-        accessibilityLabel={`Örnek: ${sample.name} adlı kişinin fotoğrafı piksel karaktere dönüşüyor`}
+        accessibilityLabel={uiText("Örnek: {{v1}} adlı kişinin fotoğrafı piksel karaktere dönüşüyor", [sample.name])}
       >
         <Animated.View
           key={`p${index}`}
@@ -195,10 +200,10 @@ export function StyleShowcase({ samples }: { samples: Sample[] }) {
         </Animated.View>
         <Animated.View style={[s.scan, line]} pointerEvents="none" />
         <View style={[s.tag, s.tagRight]}>
-          <Text style={s.tagText}>Fotoğraf</Text>
+          <Text style={s.tagText}>{uiText("Fotoğraf")}</Text>
         </View>
         <View style={[s.tag, s.tagLeft]}>
-          <Text style={s.tagText}>Piksel</Text>
+          <Text style={s.tagText}>{uiText("Piksel")}</Text>
         </View>
       </View>
       <View

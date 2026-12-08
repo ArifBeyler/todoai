@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage, appLocale } from "@/src/i18n/uiCopy";
 import { router } from "expo-router";
 import { CaretRight, CheckCircle } from "phosphor-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -14,6 +15,7 @@ import {
 } from "@/src/ui/frame";
 
 export default function CompletedStatsScreen() {
+  useUiLanguage();
   const todos = useTodoStore((state) => state.todos);
   const completedTodos = todos
     .filter((item) => item.isCompleted)
@@ -22,28 +24,26 @@ export default function CompletedStatsScreen() {
   const maxCategory = Math.max(1, ...insights.completedByCategory.map((item) => item.completed));
 
   return (
-    <FrameScreen title="Tamamlananlar" back>
-      <Text style={[frameText.onCanvas, styles.intro]}>
-        Tamamladığın todo listesi. Her satırdan todo detay ekranına gidebilirsin.
-      </Text>
+    <FrameScreen title={uiText("Tamamlananlar")} back>
+      <Text style={[frameText.onCanvas, styles.intro]}>{uiText("Tamamladığın todo listesi. Her satırdan todo detay ekranına gidebilirsin.")}</Text>
 
       <Paper>
         <View style={styles.metricsRow}>
-          <Metric value={completedTodos.length} label="Toplam tamamlanan" />
-          <Metric value={`%${insights.completionRate}`} label="Tamamlama oranı" />
+          <Metric value={completedTodos.length} label={uiText("Toplam tamamlanan")} />
+          <Metric value={`%${insights.completionRate}`} label={uiText("Tamamlama oranı")} />
         </View>
       </Paper>
 
-      <Paper title="Kategoriye göre">
+      <Paper title={uiText("Kategoriye göre")}>
         {insights.completedByCategory.length === 0 ? (
-          <EmptyNote title="Henüz tamamlanan kategori verisi yok." />
+          <EmptyNote title={uiText("Henüz tamamlanan kategori verisi yok.")} />
         ) : (
           <View style={styles.bars}>
             {insights.completedByCategory.map((item) => (
               <View key={item.category} style={styles.barRow}>
                 <View style={styles.barHead}>
                   <Text style={styles.barLabel}>{item.category}</Text>
-                  <Text style={styles.barValue}>{item.completed} görev</Text>
+                  <Text style={styles.barValue}>{item.completed}{" " + uiText("görev")}</Text>
                 </View>
                 <View style={styles.track}>
                   <View
@@ -56,9 +56,9 @@ export default function CompletedStatsScreen() {
         )}
       </Paper>
 
-      <Paper title="Tamamlanan görevler">
+      <Paper title={uiText("Tamamlanan görevler")}>
         {completedTodos.length === 0 ? (
-          <EmptyNote title="Henüz tamamlanan görev yok." />
+          <EmptyNote title={uiText("Henüz tamamlanan görev yok.")} />
         ) : (
           <Inset>
             {completedTodos.map((todo, index) => (
@@ -66,7 +66,7 @@ export default function CompletedStatsScreen() {
                 key={todo.id}
                 onPress={() => router.push(`/todo/${todo.id}`)}
                 accessibilityRole="button"
-                accessibilityLabel={`${todo.title} detayını aç`}
+                accessibilityLabel={uiText("{{v1}} detayını aç", [todo.title])}
               >
                 {({ pressed }) => (
                   <View
@@ -82,8 +82,8 @@ export default function CompletedStatsScreen() {
                         {todo.title}
                       </Text>
                       <Text style={styles.todoSub}>
-                        {todo.recurrence === "once" ? "Görev" : "Alışkanlık"} ·{" "}
-                        {new Date(todo.createdAt).toLocaleDateString("tr-TR", {
+                        {todo.recurrence === "once" ? uiText("Görev") : uiText("Alışkanlık")} ·{" "}
+                        {new Date(todo.createdAt).toLocaleDateString(appLocale(), {
                           day: "2-digit",
                           month: "short",
                         })}

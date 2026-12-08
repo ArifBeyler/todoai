@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage, appLocale } from "@/src/i18n/uiCopy";
 import { router, useLocalSearchParams } from "expo-router";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { useMemo } from "react";
@@ -15,19 +16,20 @@ import {
 } from "@/src/ui/frame";
 
 export default function VisualDetailScreen() {
+  useUiLanguage();
   const params = useLocalSearchParams<{ id: string }>();
   const { visuals, todos } = useTodoStore();
   const visual = useMemo(() => visuals.find((item) => item.id === params.id), [params.id, visuals]);
   const close = () => router.back();
-  const closeButton = <IconButton icon={X} label="Kapat" onPress={close} />;
+  const closeButton = <IconButton icon={X} label={uiText("Kapat")} onPress={close} />;
 
   if (!visual) {
     return (
-      <FrameScreen title="Görsel Detayı" right={closeButton}>
+      <FrameScreen title={uiText("Görsel Detayı")} right={closeButton}>
         <Paper>
           <EmptyNote
-            title="Görsel bulunamadı."
-            action={<PillButton label="Geri dön" onPress={close} />}
+            title={uiText("Görsel bulunamadı.")}
+            action={<PillButton label={uiText("Geri dön")} onPress={close} />}
           />
         </Paper>
       </FrameScreen>
@@ -35,14 +37,14 @@ export default function VisualDetailScreen() {
   }
 
   const linkedTodos = todos.filter((todo) => visual.todoIds.includes(todo.id));
-  const dateLabel = new Date(visual.createdAt).toLocaleDateString("tr-TR", {
+  const dateLabel = new Date(visual.createdAt).toLocaleDateString(appLocale(), {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
 
   return (
-    <FrameScreen title="Görsel Detayı" right={closeButton}>
+    <FrameScreen title={uiText("Görsel Detayı")} right={closeButton}>
       <Text style={[frameText.onCanvas, styles.date]}>{dateLabel}</Text>
 
       <View style={styles.imageFrame}>
@@ -51,13 +53,13 @@ export default function VisualDetailScreen() {
           style={styles.image}
           resizeMode="cover"
           accessibilityIgnoresInvertColors
-          accessibilityLabel={`${dateLabel} tarihli görsel`}
+          accessibilityLabel={uiText("{{v1}} tarihli görsel", [dateLabel])}
         />
       </View>
 
-      <Paper title="Bu görsele dahil görevler">
+      <Paper title={uiText("Bu görsele dahil görevler")}>
         {linkedTodos.length === 0 ? (
-          <EmptyNote title="Bu görselde kayıtlı görev bulunmuyor." />
+          <EmptyNote title={uiText("Bu görselde kayıtlı görev bulunmuyor.")} />
         ) : (
           <Inset>
             {linkedTodos.map((todo, index) => (
@@ -72,7 +74,7 @@ export default function VisualDetailScreen() {
           </Inset>
         )}
         <View style={styles.footer}>
-          <PillButton label="Kapat" onPress={close} />
+          <PillButton label={uiText("Kapat")} onPress={close} />
         </View>
       </Paper>
     </FrameScreen>

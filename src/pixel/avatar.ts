@@ -1,3 +1,4 @@
+import { uiText } from "@/src/i18n/uiCopy";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { decode } from "fast-png";
 import { toByteArray } from "base64-js";
@@ -21,7 +22,7 @@ export async function avatarFromPhoto(uri: string): Promise<Avatar> {
         format: SaveFormat.PNG,
         base64: true,
       });
-      if (!base64) throw new Error("Fotoğraf okunamadı.");
+      if (!base64) throw new Error(uiText("Fotoğraf okunamadı."));
       const { data, channels } = decode(toByteArray(base64));
       const pixel = (x: number, y: number) => {
         const i = (y * 16 + x) * channels;

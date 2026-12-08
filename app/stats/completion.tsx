@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { TrendDown, TrendUp } from "phosphor-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import { useTodoStore } from "@state/useTodoStore";
@@ -13,11 +14,12 @@ import {
 } from "@/src/ui/frame";
 
 const TrendChip = ({ delta }: { delta: number }) => {
+  useUiLanguage();
   if (delta > 0) {
     return (
       <View style={[styles.trendChip, { backgroundColor: frame.successSoft }]}>
         <TrendUp size={14} color={frame.success} weight="bold" />
-        <Text style={[styles.trendText, { color: frame.success }]}>+{delta} haftalık ivme</Text>
+        <Text style={[styles.trendText, { color: frame.success }]}>+{delta}{" " + uiText("haftalık ivme")}</Text>
       </View>
     );
   }
@@ -26,7 +28,7 @@ const TrendChip = ({ delta }: { delta: number }) => {
     return (
       <View style={[styles.trendChip, { backgroundColor: frame.dangerSoft }]}>
         <TrendDown size={14} color={frame.danger} weight="bold" />
-        <Text style={[styles.trendText, { color: frame.danger }]}>{delta} haftalık ivme</Text>
+        <Text style={[styles.trendText, { color: frame.danger }]}>{delta}{" " + uiText("haftalık ivme")}</Text>
       </View>
     );
   }
@@ -34,32 +36,31 @@ const TrendChip = ({ delta }: { delta: number }) => {
   return (
     <View style={styles.trendChip}>
       <View style={styles.trendDot} />
-      <Text style={styles.trendText}>Dengeli ivme</Text>
+      <Text style={styles.trendText}>{uiText("Dengeli ivme")}</Text>
     </View>
   );
 };
 
 export default function CompletionStatsScreen() {
+  useUiLanguage();
   const todos = useTodoStore((state) => state.todos);
   const insights = calculateMockProductivityInsights(todos);
   const maxCategory = Math.max(1, ...insights.completedByCategory.map((item) => item.completed));
   const breakdown = [
-    { label: "Görev ekleme puanı", value: insights.pointBreakdown.addedPoints },
-    { label: "Tamamlama puanı", value: insights.pointBreakdown.completedPoints },
-    { label: "Tutarlılık bonusu", value: insights.pointBreakdown.consistencyBonus },
+    { label: uiText("Görev ekleme puanı"), value: insights.pointBreakdown.addedPoints },
+    { label: uiText("Tamamlama puanı"), value: insights.pointBreakdown.completedPoints },
+    { label: uiText("Tutarlılık bonusu"), value: insights.pointBreakdown.consistencyBonus },
   ];
 
   return (
-    <FrameScreen title="Tamamlama Analizi" back>
-      <Text style={[frameText.onCanvas, styles.intro]}>
-        Skor mantığını, puan kırılımlarını ve haftalık performansını detaylı inceleyebilirsin.
-      </Text>
+    <FrameScreen title={uiText("Tamamlama Analizi")} back>
+      <Text style={[frameText.onCanvas, styles.intro]}>{uiText("Skor mantığını, puan kırılımlarını ve haftalık performansını detaylı inceleyebilirsin.")}</Text>
 
       <Paper>
-        <Text style={styles.scoreLabel}>Productivity Skoru</Text>
+        <Text style={styles.scoreLabel}>{uiText("Productivity Skoru")}</Text>
         <Text
           style={styles.scoreValue}
-          accessibilityLabel={`Productivity skoru ${insights.score}`}
+          accessibilityLabel={uiText("Productivity skoru {{v1}}", [insights.score])}
         >
           {insights.score}
         </Text>
@@ -67,17 +68,17 @@ export default function CompletionStatsScreen() {
 
         <View style={styles.metricsGrid}>
           <View style={styles.metricsRow}>
-            <Metric value={`%${insights.completionRate}`} label="Tamamlama oranı" />
-            <Metric value={`${insights.streakDays} gün`} label="Streak" />
+            <Metric value={`%${insights.completionRate}`} label={uiText("Tamamlama oranı")} />
+            <Metric value={uiText("{{v1}} gün", [insights.streakDays])} label="Streak" />
           </View>
           <View style={styles.metricsRow}>
-            <Metric value={insights.streakLevel} label="Seviye" />
-            <Metric value={`%${insights.onTimeRate}`} label="Zamanında oran" />
+            <Metric value={insights.streakLevel} label={uiText("Seviye")} />
+            <Metric value={`%${insights.onTimeRate}`} label={uiText("Zamanında oran")} />
           </View>
         </View>
       </Paper>
 
-      <Paper title="Puan kırılımı">
+      <Paper title={uiText("Puan kırılımı")}>
         <Inset>
           {breakdown.map((item) => (
             <View key={item.label} style={[styles.line, styles.lineDivider]}>
@@ -86,13 +87,13 @@ export default function CompletionStatsScreen() {
             </View>
           ))}
           <View style={styles.line}>
-            <Text style={styles.totalLabel}>Toplam etki</Text>
+            <Text style={styles.totalLabel}>{uiText("Toplam etki")}</Text>
             <Text style={styles.totalValue}>{insights.pointBreakdown.total}</Text>
           </View>
         </Inset>
       </Paper>
 
-      <Paper title="Kategori performansı">
+      <Paper title={uiText("Kategori performansı")}>
         {insights.topCategories.length > 0 ? (
           <View style={styles.chipsWrap}>
             {insights.topCategories.map((item) => (
@@ -106,14 +107,14 @@ export default function CompletionStatsScreen() {
         ) : null}
 
         {insights.completedByCategory.length === 0 ? (
-          <EmptyNote title="Henüz kategori bazlı tamamlanan veri yok." />
+          <EmptyNote title={uiText("Henüz kategori bazlı tamamlanan veri yok.")} />
         ) : (
           <View style={styles.bars}>
             {insights.completedByCategory.map((item) => (
               <View key={item.category} style={styles.barBlock}>
                 <View style={styles.barHead}>
                   <Text style={styles.barLabel}>{item.category}</Text>
-                  <Text style={styles.barValue}>{item.completed} görev</Text>
+                  <Text style={styles.barValue}>{item.completed}{" " + uiText("görev")}</Text>
                 </View>
                 <View style={styles.track}>
                   <View
@@ -126,7 +127,7 @@ export default function CompletionStatsScreen() {
         )}
       </Paper>
 
-      <Paper title="Son 7 günlük akış">
+      <Paper title={uiText("Son 7 günlük akış")}>
         <View style={styles.bars}>
           {insights.last7Days.map((day) => {
             const ratio = day.total > 0 ? day.completed / day.total : 0;
@@ -135,7 +136,7 @@ export default function CompletionStatsScreen() {
                 key={day.key}
                 style={styles.dayRow}
                 accessible
-                accessibilityLabel={`${day.label}: ${day.completed}/${day.total} görev, ${day.points} puan`}
+                accessibilityLabel={uiText("{{v1}}: {{v2}}/{{v3}} görev, {{v4}} puan", [day.label, day.completed, day.total, day.points])}
               >
                 <Text style={styles.dayLabel} numberOfLines={1}>
                   {day.label}
@@ -144,15 +145,14 @@ export default function CompletionStatsScreen() {
                   <View style={[styles.fill, { width: `${ratio * 100}%` }]} />
                 </View>
                 <Text style={styles.dayValue}>
-                  {day.completed}/{day.total} · {day.points} puan
-                </Text>
+                  {day.completed}/{day.total} · {day.points}{" " + uiText("puan")}</Text>
               </View>
             );
           })}
         </View>
       </Paper>
 
-      <Paper title="Skor neden bu seviyede?">
+      <Paper title={uiText("Skor neden bu seviyede?")}>
         <Text style={frameText.body}>{insights.explanation}</Text>
       </Paper>
     </FrameScreen>

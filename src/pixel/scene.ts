@@ -44,11 +44,16 @@ function mix(a: number, b: number, ratio: number) {
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
 
-// Paint on a low-resolution grid, then enlarge whole pixels before PNG encoding.
-export function renderScene(
+/** Size of the low-resolution scene grid (one cell = one art pixel). */
+export const SCENE_W = W;
+export const SCENE_H = H;
+
+/** Paint a scene on its W×H grid; each cell is a 0xRRGGBB color. */
+export function paintScene(
   scene: Scene,
   avatar: Avatar = defaultAvatar,
-): string {
+  companion?: Avatar,
+): Uint32Array {
   const pixels = new Uint32Array(W * H);
   function rect(x: number, y: number, w: number, h: number, color: number) {
     const left = Math.max(0, x),
@@ -95,8 +100,8 @@ export function renderScene(
     rect(x - 7, y - 13, 4, 2, 0xa0c59b);
     rect(x + 3, y - 7, 4, 2, 0x9dc49a);
   }
-  function person(x: number, y: number, working: boolean) {
-    const { hair, skin, shirt, face } = avatar;
+  function person(x: number, y: number, working: boolean, look = avatar) {
+    const { hair, skin, shirt, face } = look;
     oval(x, y + 1, 9, 2, 0x8b927b);
     rect(x - 5, y - 11, 4, 10, 0x4e5773);
     rect(x + 2, y - 11, 4, 10, 0x606d8a);
@@ -172,6 +177,7 @@ export function renderScene(
       plant(93, 57);
     }
     person(44, 65, true);
+    if (companion) person(72, 66, true, companion);
   } else {
     rect(0, 0, W, H, 0xc4e3e9);
     oval(87, 14, 7, 7, 0xffe7aa);
@@ -198,7 +204,9 @@ export function renderScene(
       if (i % 3 === 0) rect(x, y - 1, 1, 1, 0xffecd4);
     }
     person(46, 67, scene !== "day");
-    if (scene === "walk" || scene === "feed") {
+    if (companion) {
+      person(69, 66, scene !== "day", companion);
+    } else if (scene === "walk" || scene === "feed") {
       const cat = scene === "feed",
         fur = cat ? 0xb7845b : 0x9a7155;
       oval(73, 67, 10, 2, 0xb2ac8a);
@@ -224,13 +232,31 @@ export function renderScene(
       line(65, 57, 70, 51, leaf);
     }
   }
+  return pixels;
+}
+
+// Paint on a low-resolution grid, then enlarge whole pixels before PNG encoding.
+export function renderScene(
+  scene: Scene,
+  avatar: Avatar = defaultAvatar,
+  companion?: Avatar,
+): string {
+  return encodeRegion(paintScene(scene, avatar, companion), 0, 0, W, H);
+}
+
+/** Head and shoulders of the day-scene character centred at (46, 67). */
+export function renderPortrait(avatar: Avatar): string {
+  return encodeRegion(paintScene("day", avatar), 34, 30, 24, 24);
+}
+
+function encodeRegion(pixels: Uint32Array, left: number, top: number, cols: number, rows: number): string {
   const scale = 3,
-    width = W * scale,
-    height = H * scale,
+    width = cols * scale,
+    height = rows * scale,
     data = new Uint8Array(width * height * 3);
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
-      const v = pixels[Math.floor(y / scale) * W + Math.floor(x / scale)],
+      const v = pixels[(top + Math.floor(y / scale)) * W + left + Math.floor(x / scale)],
         i = (y * width + x) * 3;
       data[i] = v >> 16;
       data[i + 1] = v >> 8;

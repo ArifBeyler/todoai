@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage, appLocale } from "@/src/i18n/uiCopy";
 import { router } from "expo-router";
 import { CaretRight, CircleIcon } from "phosphor-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -15,22 +16,23 @@ import {
 
 const getNearestLabel = (createdAt: string) => {
   const parsed = new Date(createdAt);
-  if (Number.isNaN(parsed.getTime())) return "Yakın";
+  if (Number.isNaN(parsed.getTime())) return uiText("Yakın");
 
   const diffMs = Math.abs(Date.now() - parsed.getTime());
   const diffMinutes = Math.floor(diffMs / (1000 * 60));
-  if (diffMinutes < 60) return `${diffMinutes} dk önce`;
+  if (diffMinutes < 60) return uiText("{{v1}} dk önce", [diffMinutes]);
 
   const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours} sa önce`;
+  if (diffHours < 24) return uiText("{{v1}} sa önce", [diffHours]);
 
   const diffDays = Math.floor(diffHours / 24);
-  if (diffDays === 1) return "Dün";
-  if (diffDays <= 7) return `${diffDays} gün önce`;
-  return parsed.toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
+  if (diffDays === 1) return uiText("Dün");
+  if (diffDays <= 7) return uiText("{{v1}} gün önce", [diffDays]);
+  return parsed.toLocaleDateString(appLocale(), { day: "2-digit", month: "short" });
 };
 
 export default function ActiveStatsScreen() {
+  useUiLanguage();
   const todos = useTodoStore((state) => state.todos);
   const activeTodos = todos.filter((item) => !item.isCompleted);
   const nearestTodos = [...activeTodos].sort((a, b) => {
@@ -41,27 +43,24 @@ export default function ActiveStatsScreen() {
   });
   const insights = calculateMockProductivityInsights(todos);
   const priorities = [
-    { key: "low", label: "Düşük", value: insights.activeByPriority.low },
-    { key: "medium", label: "Orta", value: insights.activeByPriority.medium },
-    { key: "high", label: "Yüksek", value: insights.activeByPriority.high },
+    { key: "low", label: uiText("Düşük"), value: insights.activeByPriority.low },
+    { key: "medium", label: uiText("Orta"), value: insights.activeByPriority.medium },
+    { key: "high", label: uiText("Yüksek"), value: insights.activeByPriority.high },
   ];
   const priorityTotal = Math.max(1, priorities.reduce((sum, p) => sum + p.value, 0));
 
   return (
-    <FrameScreen title="Aktif Görevler" back>
-      <Text style={[frameText.onCanvas, styles.intro]}>
-        En yakın zamanda eklediğin aktif todo’lar burada listelenir. Her satırdan detay ekranına
-        gidebilirsin.
-      </Text>
+    <FrameScreen title={uiText("Aktif Görevler")} back>
+      <Text style={[frameText.onCanvas, styles.intro]}>{uiText("En yakın zamanda eklediğin aktif todo’lar burada listelenir. Her satırdan detay ekranına gidebilirsin.")}</Text>
 
       <Paper>
         <View style={styles.metricsRow}>
-          <Metric value={activeTodos.length} label="Toplam aktif" />
-          <Metric value={insights.activeByPriority.high} label="Yüksek öncelik" />
+          <Metric value={activeTodos.length} label={uiText("Toplam aktif")} />
+          <Metric value={insights.activeByPriority.high} label={uiText("Yüksek öncelik")} />
         </View>
       </Paper>
 
-      <Paper title="Öncelik dağılımı">
+      <Paper title={uiText("Öncelik dağılımı")}>
         <View style={styles.bars}>
           {priorities.map((p) => (
             <View key={p.key} style={styles.barRow}>
@@ -75,9 +74,9 @@ export default function ActiveStatsScreen() {
         </View>
       </Paper>
 
-      <Paper title="En yakındaki todo’lar">
+      <Paper title={uiText("En yakındaki todo’lar")}>
         {nearestTodos.length === 0 ? (
-          <EmptyNote title="Aktif görev bulunmuyor." />
+          <EmptyNote title={uiText("Aktif görev bulunmuyor.")} />
         ) : (
           <Inset>
             {nearestTodos.map((todo, index) => (
@@ -85,7 +84,7 @@ export default function ActiveStatsScreen() {
                 key={todo.id}
                 onPress={() => router.push(`/todo/${todo.id}`)}
                 accessibilityRole="button"
-                accessibilityLabel={`${todo.title} detayını aç`}
+                accessibilityLabel={uiText("{{v1}} detayını aç", [todo.title])}
               >
                 {({ pressed }) => (
                   <View
@@ -102,11 +101,10 @@ export default function ActiveStatsScreen() {
                       </Text>
                       <Text style={styles.todoSub}>
                         {todo.priority === "high"
-                          ? "Yüksek"
+                          ? uiText("Yüksek")
                           : todo.priority === "medium"
-                            ? "Orta"
-                            : "Düşük"}{" "}
-                        öncelik · {getNearestLabel(todo.createdAt)}
+                            ? uiText("Orta")
+                            : uiText("Düşük")}{" "}{uiText("öncelik ·") + " "}{getNearestLabel(todo.createdAt)}
                       </Text>
                     </View>
                     <CaretRight size={15} color={frame.faint} />

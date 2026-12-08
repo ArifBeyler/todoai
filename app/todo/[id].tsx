@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage, appLocale } from "@/src/i18n/uiCopy";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { Image, StyleSheet, Text, TextInput, View } from "react-native";
@@ -28,33 +29,35 @@ import {
 } from "@/src/ui/frame";
 
 const PRIORITY_META: Record<string, { label: string; accent: string; bg: string }> = {
-  low: { label: "Düşük", accent: "#4F7A62", bg: "#E2EFE6" },
-  medium: { label: "Orta", accent: "#8A5F35", bg: "#F3E8DC" },
-  high: { label: "Yüksek", accent: frame.danger, bg: frame.dangerSoft },
+  low: { get label() { return uiText("Düşük"); }, accent: "#4F7A62", bg: "#E2EFE6" },
+  medium: { get label() { return uiText("Orta"); }, accent: "#8A5F35", bg: "#F3E8DC" },
+  high: { get label() { return uiText("Yüksek"); }, accent: frame.danger, bg: frame.dangerSoft },
 };
 
 const RECURRENCE_MAP: Record<string, string> = {
-  once: "Bir kez",
-  daily: "Her gün",
-  weekly: "Her hafta",
-  weekend: "Hafta sonu",
+  get once() { return uiText("Bir kez"); },
+  get daily() { return uiText("Her gün"); },
+  get weekly() { return uiText("Her hafta"); },
+  get weekend() { return uiText("Hafta sonu"); },
+  get weekdays() { return uiText("Hafta içi"); },
 };
 
 const CATEGORY_LABELS: Record<string, string> = {
-  housework: "Ev İşi",
-  sports: "Spor",
-  work: "İş",
-  social: "Sosyal",
-  shopping: "Alışveriş",
-  health: "Sağlık",
-  education: "Eğitim",
-  other: "Diğer",
+  get housework() { return uiText("Ev İşi"); },
+  get sports() { return uiText("Spor"); },
+  get work() { return uiText("İş"); },
+  get social() { return uiText("Sosyal"); },
+  get shopping() { return uiText("Alışveriş"); },
+  get health() { return uiText("Sağlık"); },
+  get education() { return uiText("Eğitim"); },
+  get other() { return uiText("Diğer"); },
 };
 
 const goBack = () =>
   router.canGoBack() ? router.back() : router.replace("/(tabs)/home");
 
 export default function TodoDetailScreen() {
+  useUiLanguage();
   const params = useLocalSearchParams<{ id: string }>();
   const { todos, removeTodo, updateTodo, toggleTodo } = useTodoStore();
   const avatar = useSessionStore((s) => s.pixelAvatar);
@@ -64,7 +67,7 @@ export default function TodoDetailScreen() {
 
   // Hooks stay above the not-found return so their order never changes.
   const resolvedIcon = useMemo(
-    () => (todo ? resolveTodoIcon(todo.title, todo.category) : null),
+    () => (todo ? resolveTodoIcon(todo.title, todo.category, todo.manualIcon) : null),
     [todo],
   );
   const frameImage = useMemo(
@@ -74,12 +77,12 @@ export default function TodoDetailScreen() {
 
   if (!todo || !resolvedIcon) {
     return (
-      <FrameScreen title="Görev Detayı" back={goBack}>
+      <FrameScreen title={uiText("Görev Detayı")} back={goBack}>
         <Paper>
           <EmptyNote
-            title="Görev bulunamadı"
-            body="Bu görev silinmiş ya da taşınmış olabilir."
-            action={<PillButton label="Geri dön" onPress={() => router.back()} />}
+            title={uiText("Görev bulunamadı")}
+            body={uiText("Bu görev silinmiş ya da taşınmış olabilir.")}
+            action={<PillButton label={uiText("Geri dön")} onPress={() => router.back()} />}
           />
         </Paper>
       </FrameScreen>
@@ -90,8 +93,8 @@ export default function TodoDetailScreen() {
   const categoryLabel = CATEGORY_LABELS[todo.category] ?? todo.category;
   const CategoryIcon = resolvedIcon.Icon;
   const frameDate = new Date(todo.completedAt ?? todo.createdAt);
-  const month = frameDate.toLocaleDateString("tr-TR", { month: "long" });
-  const weekday = frameDate.toLocaleDateString("tr-TR", { weekday: "long" });
+  const month = frameDate.toLocaleDateString(appLocale(), { month: "long" });
+  const weekday = frameDate.toLocaleDateString(appLocale(), { weekday: "long" });
 
   const handleSave = () => {
     updateTodo(todo.id, { title: editTitle.trim() || todo.title });
@@ -105,12 +108,12 @@ export default function TodoDetailScreen() {
 
   return (
     <FrameScreen
-      title="Görev Detayı"
+      title={uiText("Görev Detayı")}
       back={goBack}
       right={
         <IconButton
           icon={isEditing ? X : NotePencil}
-          label={isEditing ? "Düzenlemeyi kapat" : "Düzenle"}
+          label={isEditing ? uiText("Düzenlemeyi kapat") : uiText("Düzenle")}
           onPress={() => setIsEditing(!isEditing)}
         />
       }
@@ -121,7 +124,7 @@ export default function TodoDetailScreen() {
           style={styles.photo}
           accessible
           accessibilityRole="image"
-          accessibilityLabel={`${todo.title} sahnesi`}
+          accessibilityLabel={uiText("{{v1}} sahnesi", [todo.title])}
         >
           {frameImage ? (
             <Image
@@ -149,7 +152,7 @@ export default function TodoDetailScreen() {
               <CircleIcon size={14} color="white" />
             )}
             <Text style={styles.statusChipText}>
-              {todo.isCompleted ? "Tamamlanan" : "Aktif"}
+              {todo.isCompleted ? uiText("Tamamlanan") : uiText("Aktif")}
             </Text>
           </View>
         </View>
@@ -163,11 +166,11 @@ export default function TodoDetailScreen() {
                 onChangeText={setEditTitle}
                 multiline
                 autoFocus
-                placeholder="Görev adı"
+                placeholder={uiText("Görev adı")}
                 placeholderTextColor={frame.faint}
-                accessibilityLabel="Görev adı"
+                accessibilityLabel={uiText("Görev adı")}
               />
-              <PillButton label="Değişiklikleri Kaydet" onPress={handleSave} />
+              <PillButton label={uiText("Değişiklikleri Kaydet")} onPress={handleSave} />
             </>
           ) : (
             <>
@@ -178,7 +181,7 @@ export default function TodoDetailScreen() {
                 {todo.title}
               </Text>
               <Text style={styles.subtitle}>
-                {todo.isCompleted ? "Tamamlandı · karen hazır" : "Tamamlayınca karen oluşur"}
+                {todo.isCompleted ? uiText("Tamamlandı · karen hazır") : uiText("Tamamlayınca karen oluşur")}
               </Text>
             </>
           )}
@@ -187,7 +190,7 @@ export default function TodoDetailScreen() {
             {todo.isCompleted ? (
               <View style={[styles.badge, { backgroundColor: frame.successSoft }]}>
                 <CheckCircle size={14} color={frame.success} weight="fill" />
-                <Text style={[styles.badgeText, { color: frame.success }]}>Tamamlandı</Text>
+                <Text style={[styles.badgeText, { color: frame.success }]}>{uiText("Tamamlandı")}</Text>
               </View>
             ) : null}
             <View style={[styles.badge, { backgroundColor: priorityMeta.bg }]}>
@@ -201,30 +204,30 @@ export default function TodoDetailScreen() {
       </View>
 
       {/* Details */}
-      <Paper title="Bilgiler">
+      <Paper title={uiText("Bilgiler")}>
         <Inset>
           <Row
             icon={CategoryIcon}
-            label="Kategori"
+            label={uiText("Kategori")}
             trailing={<Text style={styles.value}>{categoryLabel}</Text>}
           />
           <Row
             icon={Repeat}
-            label="Tekrar"
+            label={uiText("Tekrar")}
             trailing={<Text style={styles.value}>{RECURRENCE_MAP[todo.recurrence]}</Text>}
           />
           <Row
             icon={Flag}
-            label="Öncelik"
+            label={uiText("Öncelik")}
             trailing={<Text style={styles.value}>{priorityMeta.label}</Text>}
           />
           <Row
             icon={CalendarBlank}
-            label="Oluşturulma"
+            label={uiText("Oluşturulma")}
             last
             trailing={
               <Text style={styles.value}>
-                {new Date(todo.createdAt).toLocaleDateString("tr-TR", {
+                {new Date(todo.createdAt).toLocaleDateString(appLocale(), {
                   day: "numeric",
                   month: "long",
                 })}
@@ -237,12 +240,12 @@ export default function TodoDetailScreen() {
       {/* Actions */}
       <Paper style={styles.actions}>
         <PillButton
-          label={todo.isCompleted ? "Tamamlandı — Geri Al" : "Tamamlandı Olarak İşaretle"}
+          label={todo.isCompleted ? uiText("Tamamlandı — Geri Al") : uiText("Tamamlandı Olarak İşaretle")}
           icon={todo.isCompleted ? CheckCircle : CircleIcon}
           tone={todo.isCompleted ? "success" : "dark"}
           onPress={() => toggleTodo(todo.id)}
         />
-        <PillButton label="Görevi Sil" icon={Trash} tone="danger" onPress={handleDelete} />
+        <PillButton label={uiText("Görevi Sil")} icon={Trash} tone="danger" onPress={handleDelete} />
       </Paper>
     </FrameScreen>
   );
