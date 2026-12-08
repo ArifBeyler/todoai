@@ -98,10 +98,10 @@ function emailError(error: AuthErr): EmailResult {
 // What the last email link was for, so the callback screen can word its
 // result and return to the screen that started it.
 const INTENT_KEY = "dayframe:auth-intent";
-export type AuthIntent = { kind: "email-link" | "email-signin"; returnTo: string; at: number };
+export type AuthIntent = { kind: "email-link" | "email-signin"; returnTo: string; at: number; email?: string; userId?: string };
 
-async function saveIntent(kind: AuthIntent["kind"], returnTo: string) {
-  const intent: AuthIntent = { kind, returnTo, at: Date.now() };
+async function saveIntent(kind: AuthIntent["kind"], returnTo: string, email?: string, userId?: string) {
+  const intent: AuthIntent = { kind, returnTo, email, userId, at: Date.now() };
   await AsyncStorage.setItem(INTENT_KEY, JSON.stringify(intent)).catch(() => undefined);
 }
 
@@ -138,6 +138,16 @@ async function snapshotVerifier(): Promise<() => Promise<void>> {
 
 // ── Email ─────────────────────────────────────────────────────────────────
 
+/** Optional for existing accounts that already have a password. */
+export async function signInWithPassword(raw: string, password: string) {
+  if (!backendEnabled || !isEmail(raw) || !password) return false;
+  const { data, error } = await supabase.auth.signInWithPassword({ email: normalizeEmail(raw), password });
+  if (error || !data.user) return false;
+  await clearIntent();
+  await reconcileProfileOwner(data.user.id, false).catch(() => undefined);
+  return true;
+}
+
 /** Add an email to the current anonymous account; the link confirms it. */
 export async function sendEmailLink(raw: string, returnTo: string): Promise<EmailResult> {
   if (!backendEnabled) return { kind: "error" };
@@ -156,7 +166,8 @@ export async function sendEmailLink(raw: string, returnTo: string): Promise<Emai
     await restore();
     return emailError(error);
   }
-  await saveIntent("email-link", returnTo);
+  const linked = (await supabase.auth.getSession()).data.session?.user;
+  await saveIntent("email-link", returnTo, normalizeEmail(raw), linked?.id);
   return { kind: "sent" };
 }
 
@@ -198,6 +209,21 @@ export function completeAuthCode(code: string): Promise<CodeResult> {
     exchanges.set(code, p);
   }
   return p;
+}
+
+/** The email-change confirmation can finish on the server before the callback is delivered.
+ * Only recover the existing session for the same account and confirmed address. */
+export async function recoverConfirmedEmailLink(intent: AuthIntent | null): Promise<boolean> {
+  if (intent?.kind !== "email-link") return false;
+  const local = (await supabase.auth.getSession()).data.session?.user;
+  const expected = intent.email ?? local?.new_email;
+  if (!local || !expected || (intent.userId && intent.userId !== local.id)) return false;
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
+  if (!user || user.id !== local.id || user.is_anonymous !== false || !user.email_confirmed_at ||
+      normalizeEmail(user.email ?? "") !== normalizeEmail(expected)) return false;
+  const refreshed = await supabase.auth.refreshSession();
+  return refreshed.data.user?.id === local.id && refreshed.data.user.is_anonymous === false;
 }
 
 async function exchange(code: string): Promise<CodeResult> {

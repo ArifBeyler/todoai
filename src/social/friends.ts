@@ -1,3 +1,4 @@
+import { uiText } from "@/src/i18n/uiCopy";
 // Real friends and invites (task slice 2 §1, §3). Reads go through RLS
 // (own friendship rows, friends' profiles); every write is an RPC from
 // supabase/migrations/20261204_friendships_invites.sql.
@@ -23,11 +24,11 @@ const isAvatar = (v: unknown): v is Avatar =>
   typeof v === "object" &&
   ["hair", "skin", "shirt"].every((k) => typeof (v as Record<string, unknown>)[k] === "number");
 
-function toFriend(p: ProfileRow): RealFriend {
+export function toFriend(p: ProfileRow): RealFriend {
   const avatar = isAvatar(p.avatar) ? p.avatar : defaultAvatar;
   return {
     id: p.id,
-    name: p.display_name?.trim() || (p.handle ? `@${p.handle}` : "Arkadaşın"),
+    name: p.display_name?.trim() || (p.handle ? `@${p.handle}` : uiText("Arkadaşın")),
     handle: p.handle,
     avatar,
     image: renderScene("day", avatar),
@@ -70,6 +71,7 @@ export function useFriends() {
   return {
     friends: enabled ? (query.data ?? []) : [],
     loading: enabled && query.isPending,
+    fetching: enabled && query.isFetching,
     failed: enabled && query.isError,
     refresh: query.refetch,
   };
@@ -96,26 +98,31 @@ export type InviteError =
   | "expired"
   | "used"
   | "own_code"
+  | "age_restricted"
+  | "unavailable"
   | "rate_limited"
   | "not_real_account"
   | "offline";
 
 export const INVITE_ERROR_TEXT: Record<InviteError, string> = {
-  invalid: "Bu kod geçerli değil. Harfleri kontrol edip yeniden dene.",
-  expired: "Bu davetin süresi dolmuş. Arkadaşından yeni bir kod iste.",
-  used: "Bu davet zaten kullanılmış. Arkadaşından yeni bir kod iste.",
-  own_code: "Bu senin kendi davetin. Kodu arkadaşınla paylaş.",
-  rate_limited: "Çok fazla deneme yapıldı. Biraz bekleyip yeniden dene.",
-  not_real_account: "Davetler için önce hesabını Apple, Google ya da e-postayla bağla.",
-  offline: "Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene.",
+  get invalid() { return uiText("Bu kod geçerli değil. Harfleri kontrol edip yeniden dene."); },
+  get expired() { return uiText("Bu davetin süresi dolmuş. Arkadaşından yeni bir kod iste."); },
+  get used() { return uiText("Bu davet zaten kullanılmış. Arkadaşından yeni bir kod iste."); },
+  get own_code() { return uiText("Bu senin kendi davetin. Kodu arkadaşınla paylaş."); },
+  get age_restricted() { return uiText("Davetler 18 yaşını doldurmuş ve doğum tarihini kaydetmiş hesaplara açık."); },
+  get unavailable() { return uiText("Bu davet şu anda kullanılamıyor."); },
+  get rate_limited() { return uiText("Çok fazla deneme yapıldı. Biraz bekleyip yeniden dene."); },
+  get not_real_account() { return uiText("Davetler için önce hesabını Apple, Google ya da e-postayla bağla."); },
+  get offline() { return uiText("Sunucuya ulaşılamadı. Bağlantını kontrol edip yeniden dene."); },
 };
 
-const serverError = (message: string | undefined): InviteError =>
-  message?.includes("not_real_account") || message?.includes("not_signed_in")
-    ? "not_real_account"
-    : message?.includes("rate_limited")
-      ? "rate_limited"
-      : "offline";
+function serverError(message: string | undefined): InviteError {
+  if (message?.includes("not_real_account") || message?.includes("not_signed_in")) return "not_real_account";
+  for (const error of ["rate_limited", "age_restricted", "unavailable"] as const) {
+    if (message?.includes(error)) return error;
+  }
+  return "offline";
+}
 
 export async function createInvite(): Promise<
   { ok: true; code: string; expiresAt: string } | { ok: false; error: InviteError }

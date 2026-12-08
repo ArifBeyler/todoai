@@ -1,15 +1,26 @@
-// "Profili düzenle": name, handle, bio, city, birth year and interests, on the
+import { useLocalPhoto } from "@/src/profile/localPhoto";
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
+// "Profili düzenle": name, handle, bio, city and interests (birth year and
+// country open their own private steps), on the
 // home-screen language (dark canvas, light paper cards, dark pill). Saves into
 // the persisted session store; leaving with unsaved changes asks first.
-import { router, useNavigation } from "expo-router";
+import { router, useNavigation, type Href } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { MapPin, UserCircle } from "phosphor-react-native";
+import {
+  CalendarBlank,
+  GlobeHemisphereEast,
+  MapPin,
+  NavigationArrow,
+  UserCircle,
+} from "phosphor-react-native";
+import { displayArea, useNearArea } from "@/src/location/nearby";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
@@ -25,26 +36,26 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import {
-  DEFAULT_CITY,
-  PROFILE_LIMITS,
-  useSessionStore,
-} from "@state/useSessionStore";
+import { PROFILE_LIMITS, useSessionStore } from "@state/useSessionStore";
+import { displayAge } from "@/src/profile/birthDate";
+import { countryName } from "@/src/profile/countries";
 import { defaultAvatar, renderScene } from "@/src/pixel/scene";
 import { InterestChip } from "@/src/profile/InterestChip";
+import { useAccount } from "@/src/social/account";
+import { ownsProfile, useProfileOwner } from "@/src/social/appleAccount";
+import { backendEnabled, visualGenerationEnabled } from "@/src/services/supabase";
 import {
-  ageFrom,
   CITY_MAX,
   HANDLE_MAX,
   handleFor,
   INTEREST_OPTIONS,
-  maxBirthYear,
-  MIN_BIRTH_YEAR,
+  interestLabel,
   NAME_MAX,
+  profileDetailHref,
   validateProfile,
   type ProfileDraft,
 } from "@/src/profile/profileModel";
-import { Caption, frame, FrameHeader, Paper, PillButton } from "@/src/ui/frame";
+import { Caption, frame, FrameHeader, Inset, Paper, PillButton, Row } from "@/src/ui/frame";
 import { Appear, haptic } from "@/src/ui/motion";
 
 function sameDraft(a: ProfileDraft, b: ProfileDraft) {
@@ -53,22 +64,21 @@ function sameDraft(a: ProfileDraft, b: ProfileDraft) {
     a.handle === b.handle &&
     a.bio.trim() === b.bio.trim() &&
     a.city.trim() === b.city.trim() &&
-    a.birthYear === b.birthYear &&
     a.interests.length === b.interests.length &&
     a.interests.every((x) => b.interests.includes(x))
   );
 }
 
 function confirmDiscard(onDiscard: () => void) {
-  const title = "Değişiklikler kaydedilmedi";
-  const body = "Çıkarsan yaptığın değişiklikler kaybolacak.";
+  const title = uiText("Değişiklikler kaydedilmedi");
+  const body = uiText("Çıkarsan yaptığın değişiklikler kaybolacak.");
   if (Platform.OS === "web") {
     if (typeof window !== "undefined" && window.confirm(`${title}\n\n${body}`)) onDiscard();
     return;
   }
   Alert.alert(title, body, [
-    { text: "Düzenlemeye devam et", style: "cancel" },
-    { text: "Vazgeç", style: "destructive", onPress: onDiscard },
+    { text: uiText("Düzenlemeye devam et"), style: "cancel" },
+    { text: uiText("Vazgeç"), style: "destructive", onPress: onDiscard },
   ]);
 }
 
@@ -86,7 +96,9 @@ function Field({
   autoCapitalize = "sentences",
   placeholder,
   last,
+  editable = true,
 }: {
+  editable?: boolean;
   label: string;
   value: string;
   onChangeText: (v: string) => void;
@@ -101,6 +113,7 @@ function Field({
   placeholder?: string;
   last?: boolean;
 }) {
+  useUiLanguage();
   const [focused, setFocused] = useState(false);
   return (
     <View style={[s.field, !last && s.fieldGap]}>
@@ -109,7 +122,7 @@ function Field({
           {label}
         </Text>
         {counter ? (
-          <Text style={[s.counter, error && s.counterError]} accessibilityLabel={`${counter} karakter`}>
+          <Text style={[s.counter, error && s.counterError]} accessibilityLabel={uiText("{{v1}} karakter", [counter])}>
             {counter}
           </Text>
         ) : null}
@@ -126,6 +139,7 @@ function Field({
         <TextInput
           value={value}
           onChangeText={onChangeText}
+          editable={editable}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           accessibilityLabel={label}
@@ -139,7 +153,7 @@ function Field({
           autoCapitalize={autoCapitalize}
           autoCorrect={!prefix && keyboardType === undefined}
           selectionColor={frame.accentDeep}
-          style={[s.input, multiline && s.inputMulti]}
+          style={[s.input, multiline && s.inputMulti, !editable && { color: frame.muted }]}
         />
       </View>
       {error ? (
@@ -153,20 +167,59 @@ function Field({
   );
 }
 
+/** A real (non-anonymous) account whose server profile isn't merged locally yet. */
+const awaitingMerge = (userId: string | null, isAnonymous: boolean, owner: string | null) =>
+  backendEnabled && !!userId && !isAnonymous && owner !== userId;
+
 export default function EditProfileScreen() {
+  useUiLanguage();
+  const insets = useSafeAreaInsets();
+  const userId = useAccount((a) => a.userId);
+  const isAnonymous = useAccount((a) => a.isAnonymous);
+  const owner = useProfileOwner((o) => o.owner);
+
+  // Until the connected account's profile is merged, the store still holds the
+  // previous account's values: show a loader, never a form built from them.
+  if (awaitingMerge(userId, isAnonymous, owner)) {
+    const leave = () => {
+      if (router.canGoBack()) router.back();
+      else router.replace("/(tabs)/profile");
+    };
+    return (
+      <View style={s.screen}>
+        <StatusBar style="light" />
+        <FrameHeader title={uiText("Profili düzenle")} back={leave} top={insets.top} />
+        <View style={s.loading} accessibilityLiveRegion="polite">
+          <ActivityIndicator color="white" />
+          <Text style={s.footerNote}>{uiText("Hesabının profili yükleniyor…")}</Text>
+        </View>
+      </View>
+    );
+  }
+  // A new account or owner gets a fresh editor snapshotting the resolved profile.
+  return <ProfileEditor key={`${userId ?? "local"}:${owner ?? "-"}`} />;
+}
+
+function ProfileEditor() {
+  const localPhoto = useLocalPhoto();
+  const language = useUiLanguage();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const store = useSessionStore();
   const avatar = store.pixelAvatar ?? defaultAvatar;
   const portrait = useMemo(() => renderScene("day", avatar), [avatar]);
 
+  // Birth year is not part of this form: it is set once through the age step
+  // (with its own confirmation) and read live from the store, so a stale
+  // snapshot here can never write it.
+  const hasBirthDate = !!store.birthDate;
+  const nearArea = useNearArea();
   const initial = useMemo<ProfileDraft>(
     () => ({
       name: store.profileName ?? "",
       handle: handleFor(store.handle ?? "", store.profileName ?? ""),
       bio: store.bio ?? "",
-      city: store.city ?? DEFAULT_CITY,
-      birthYear: store.birthYear ? String(store.birthYear) : "",
+      city: store.city ?? "",
       interests: store.interests ?? [],
     }),
     // Snapshot once: the form owns the values until it is saved.
@@ -177,9 +230,22 @@ export default function EditProfileScreen() {
   const set = <K extends keyof ProfileDraft>(key: K, value: ProfileDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
 
+  // The draft belongs to the account (and local profile) it was opened for.
+  // If the user signs out or another account takes over meanwhile, the draft
+  // is stale and must not be written into the new profile.
+  const openedFor = useRef({
+    userId: useAccount.getState().userId,
+    onboarded: useSessionStore.getState().onboardingCompleted,
+  });
+  const userId = useAccount((a) => a.userId);
+  const onboarded = store.onboardingCompleted;
+  const stale =
+    (openedFor.current.userId !== null && userId !== openedFor.current.userId) ||
+    (openedFor.current.onboarded && !onboarded);
+
   const errors = validateProfile(draft);
   const valid = Object.keys(errors).length === 0;
-  const dirty = !sameDraft(draft, initial);
+  const dirty = !stale && !sameDraft(draft, initial);
   const canSave = dirty && valid;
 
   // Show an error only once its field differs from what was loaded, so the
@@ -222,12 +288,23 @@ export default function EditProfileScreen() {
 
   const save = () => {
     if (!canSave) return;
-    store.updateProfile({
+    // Re-check at the moment of saving, not just at the last render.
+    const account = useAccount.getState();
+    const now = account.userId;
+    if (
+      (openedFor.current.userId !== null && now !== openedFor.current.userId) ||
+      (openedFor.current.onboarded && !useSessionStore.getState().onboardingCompleted) ||
+      // A real account must own the local profile right now (merge finished).
+      (backendEnabled && !!now && !account.isAnonymous && !ownsProfile(now))
+    ) {
+      return;
+    }
+    // No birthYear here: it is only set through the age step.
+    useSessionStore.getState().updateProfile({
       profileName: draft.name.trim(),
       handle: draft.handle,
       bio: draft.bio.trim(),
-      city: draft.city.trim() || DEFAULT_CITY,
-      birthYear: draft.birthYear ? Number(draft.birthYear) : null,
+      city: draft.city.trim(),
       interests: draft.interests,
     });
     haptic("success");
@@ -243,12 +320,16 @@ export default function EditProfileScreen() {
 
   const editCharacter = () =>
     router.push({ pathname: "/(onboarding)/character", params: { from: "profile" } });
+  // Country is saved directly by the picker (private, outside this draft).
+  const editCountry = () => router.push(profileDetailHref("country"));
+  const country = countryName(store.countryCode, language);
+  // Unconfirmed years go through the age step, which asks before saving.
+  const editBirthDate = () => router.push(profileDetailHref("birthDate"));
+  // Device-only map area; the step saves it directly (never in this draft).
+  const editNearby = () =>
+    router.push({ pathname: "/(onboarding)/nearby", params: { from: "profile" } });
 
-  const age = ageFrom(
-    !errors.birthYear && draft.birthYear ? Number(draft.birthYear) : null,
-  );
-  const previewName = draft.name.trim() || "Adın";
-  const maxYear = maxBirthYear();
+  const previewName = draft.name.trim() || uiText("Adın");
   const count = draft.interests.length;
 
   return (
@@ -264,14 +345,14 @@ export default function EditProfileScreen() {
           keyboardDismissMode="interactive"
           contentContainerStyle={{ paddingBottom: 24 }}
         >
-          <FrameHeader title="Profili düzenle" back={leave} top={insets.top} />
+          <FrameHeader title={uiText("Profili düzenle")} back={leave} top={insets.top} />
 
           {/* (a) Live preview + character */}
           <Appear index={0}>
             <Paper>
               <View style={s.preview}>
                 <Image
-                  source={{ uri: portrait }}
+                  source={{ uri: localPhoto.uri || portrait }}
                   style={StyleSheet.absoluteFill}
                   resizeMode="cover"
                   accessibilityIgnoresInvertColors
@@ -284,63 +365,62 @@ export default function EditProfileScreen() {
                 <View
                   style={s.previewText}
                   accessible
-                  accessibilityLabel={`Önizleme: ${previewName}${age ? `, ${age}` : ""}, ${
-                    draft.city.trim() || DEFAULT_CITY
-                  }`}
+                  accessibilityLabel={uiText("Önizleme: {{v1}}{{v2}}", [previewName, draft.city.trim() ? `, ${draft.city.trim()}` : ""])}
                 >
                   <Text style={s.previewName} numberOfLines={1}>
                     {previewName}
-                    {age ? <Text style={s.previewAge}>{`  ${age}`}</Text> : null}
                   </Text>
                   <View style={s.previewMeta}>
-                    <MapPin size={14} color="white" weight="fill" />
+                    {draft.city.trim() ? <MapPin size={14} color="white" weight="fill" /> : null}
                     <Text style={s.previewCity} numberOfLines={1}>
-                      {draft.city.trim() || DEFAULT_CITY}
-                      {"  ·  @"}
+                      {draft.city.trim() ? `${draft.city.trim()}  ·  ` : ""}
+                      {"@"}
                       {draft.handle || "kullanici"}
                     </Text>
                   </View>
                 </View>
               </View>
-              <PillButton
+              <PillButton label={uiText("Profil fotoğrafın")} tone="light" style={{marginTop:12}}
+                onPress={() => router.push("/(onboarding)/profile-photo?from=profile" as Href)} />
+              {visualGenerationEnabled && <PillButton
                 icon={UserCircle}
-                label="Karakterini yeniden oluştur"
+                label={uiText("Karakterini yeniden oluştur")}
                 tone="light"
                 onPress={editCharacter}
                 style={{ marginTop: 12 }}
-              />
+              />}
             </Paper>
           </Appear>
 
           {/* (b) Identity */}
           <Appear index={1}>
-            <Paper title="Hakkında">
+            <Paper title={uiText("Hakkında")}>
               <Field
-                label="Ad"
+                label={uiText("Ad")}
                 value={draft.name}
                 onChangeText={(v) => set("name", v)}
                 maxLength={NAME_MAX}
                 autoCapitalize="words"
-                placeholder="Adın"
+                placeholder={uiText("Adın")}
                 error={shown("name")}
               />
               <Field
-                label="Kullanıcı adı"
+                label={uiText("Kullanıcı adı")}
                 prefix="@"
                 value={draft.handle}
                 onChangeText={(v) => set("handle", v.toLowerCase().replace(/\s+/g, "_"))}
                 maxLength={HANDLE_MAX}
                 autoCapitalize="none"
-                hint="Küçük harf, rakam ve _ · 3–20 karakter"
+                hint={uiText("Küçük harf, rakam ve _ · 3–20 karakter")}
                 error={shown("handle")}
               />
               <Field
-                label="Biyografi"
+                label={uiText("Biyografi")}
                 value={draft.bio}
                 onChangeText={(v) => set("bio", v.replace(/\n{2,}/g, "\n"))}
                 multiline
                 maxLength={PROFILE_LIMITS.bio}
-                placeholder="Günlerini birkaç kelimeyle anlat"
+                placeholder={uiText("Günlerini birkaç kelimeyle anlat")}
                 counter={`${draft.bio.length}/${PROFILE_LIMITS.bio}`}
                 error={shown("bio")}
                 last
@@ -350,67 +430,82 @@ export default function EditProfileScreen() {
 
           {/* (c) Place and age */}
           <Appear index={2}>
-            <Paper title="Konum ve yaş">
+            <Paper title={uiText("Konum ve özel bilgiler")}>
               <Field
-                label="Şehir"
+                label={uiText("Şehir")}
                 value={draft.city}
                 onChangeText={(v) => set("city", v)}
                 maxLength={CITY_MAX}
                 autoCapitalize="words"
-                placeholder={DEFAULT_CITY}
-                hint="Keşfet haritasında görünür."
+                placeholder={uiText("İsteğe bağlı")}
+                hint={uiText("Profilinde göstermek istediğin şehir.")}
                 error={shown("city")}
               />
-              <Field
-                label="Doğum yılı"
-                value={draft.birthYear}
-                onChangeText={(v) => set("birthYear", v.replace(/[^0-9]/g, ""))}
-                keyboardType="number-pad"
-                maxLength={4}
-                placeholder={`Örn. ${maxYear - 12}`}
-                hint={
-                  draft.birthYear.length > 0 && draft.birthYear.length < 4
-                    ? "Dört haneli bir yıl yaz."
-                    : `İsteğe bağlı · ${MIN_BIRTH_YEAR}–${maxYear}. Profilinde yalnızca yaşın görünür.`
-                }
-                error={draft.birthYear.length === 4 ? shown("birthYear") : undefined}
-                last
-              />
+              <Inset>
+                {hasBirthDate ? (
+                  <Row
+                    icon={CalendarBlank}
+                    label={uiText("Yaş")}
+                    detail={displayAge(store.birthDate) ?? ""}
+                    accessibilityLabel={displayAge(store.birthDate) ?? uiText("Yaş")}
+                  />
+                ) : (
+                  <Row
+                    icon={CalendarBlank}
+                    label={uiText("Yaş")}
+                    detail={uiText("Doğum tarihi ekle")}
+                    onPress={editBirthDate}
+                    accessibilityLabel={uiText("Doğum tarihini ekle")}
+                  />
+                )}
+                <Row
+                  icon={GlobeHemisphereEast}
+                  label={uiText("Ülke")}
+                  detail={country ?? uiText("Seçilmedi")}
+                  onPress={editCountry}
+                  accessibilityLabel={uiText("Ülke: {{v1}}. Değiştir", [country ?? uiText("seçilmedi")])}
+                />
+                <Row
+                  icon={NavigationArrow}
+                  label={uiText("Harita bölgesi")}
+                  detail={nearArea ? displayArea(nearArea.label) : uiText("Seçilmedi")}
+                  onPress={editNearby}
+                  accessibilityLabel={uiText("Harita bölgesi: {{v1}}. Değiştir", [nearArea ? displayArea(nearArea.label) : uiText("seçilmedi")])}
+                  last
+                />
+              </Inset>
+              <Text style={s.hint}>{uiText("Profilinde yalnızca yaşın görünür. Doğum tarihin ve ülken gizli kalır. Yakındakiler’de görünmeyi açarsan yaklaşık harita bölgen paylaşılır.")}</Text>
             </Paper>
           </Appear>
 
           {/* (d) Interests */}
           <Appear index={3}>
             <Paper
-              title="İlgi alanları"
+              title={uiText("İlgi alanları")}
               trailing={
                 <View style={[s.countPill, count === PROFILE_LIMITS.interests && s.countPillFull]}>
                   <Text
                     style={[s.countText, count === PROFILE_LIMITS.interests && s.countTextFull]}
-                    accessibilityLabel={`${count} / ${PROFILE_LIMITS.interests} seçildi`}
+                    accessibilityLabel={uiText("{{v1}} / {{v2}} seçildi", [count, PROFILE_LIMITS.interests])}
                   >
                     {count}/{PROFILE_LIMITS.interests}
                   </Text>
                 </View>
               }
             >
-              <Caption style={{ marginLeft: 0 }}>
-                En fazla {PROFILE_LIMITS.interests} tane seç. Profilinde etiket olarak görünür.
-              </Caption>
+              <Caption style={{ marginLeft: 0 }}>{uiText("En fazla") + " "}{PROFILE_LIMITS.interests}{" " + uiText("tane seç. Profilinde etiket olarak görünür.")}</Caption>
               <Animated.View style={[s.chips, shakeStyle]}>
                 {INTEREST_OPTIONS.map((label) => (
                   <InterestChip
                     key={label}
-                    label={label}
+                    label={interestLabel(label, language)}
                     selected={draft.interests.includes(label)}
                     onPress={() => toggleInterest(label)}
                   />
                 ))}
               </Animated.View>
               {limitNote ? (
-                <Text style={s.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
-                  En fazla {PROFILE_LIMITS.interests} ilgi alanı seçebilirsin. Yenisini eklemek için birini kaldır.
-                </Text>
+                <Text style={s.error} accessibilityRole="alert" accessibilityLiveRegion="polite">{uiText("En fazla") + " "}{PROFILE_LIMITS.interests}{" " + uiText("ilgi alanı seçebilirsin. Yenisini eklemek için birini kaldır.")}</Text>
               ) : null}
             </Paper>
           </Appear>
@@ -424,16 +519,16 @@ export default function EditProfileScreen() {
             style={s.footerFade}
           />
           <PillButton
-            label="Kaydet"
+            label={uiText("Kaydet")}
             tone="light"
             onPress={save}
             disabled={!canSave}
             style={canSave ? s.saveOn : undefined}
           />
-          {!valid && dirty ? (
-            <Text style={s.footerNote} accessibilityLiveRegion="polite">
-              Kaydetmek için işaretli alanları düzelt.
-            </Text>
+          {stale ? (
+            <Text style={s.footerNote} accessibilityLiveRegion="polite">{uiText("Hesap değişti. Bu taslak kaydedilemez; ekranı kapatıp yeniden aç.")}</Text>
+          ) : !valid && dirty ? (
+            <Text style={s.footerNote} accessibilityLiveRegion="polite">{uiText("Kaydetmek için işaretli alanları düzelt.")}</Text>
           ) : null}
         </View>
       </KeyboardAvoidingView>
@@ -443,6 +538,7 @@ export default function EditProfileScreen() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: frame.canvas },
+  loading: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8 },
   preview: {
     height: 220,
     borderRadius: 26,
@@ -458,7 +554,6 @@ const s = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: -1,
   },
-  previewAge: { fontWeight: "300", letterSpacing: -0.5 },
   previewMeta: { flexDirection: "row", alignItems: "center", gap: 5 },
   previewCity: { color: "rgba(255,255,255,0.86)", fontSize: 14, fontWeight: "500", flexShrink: 1 },
   field: {},

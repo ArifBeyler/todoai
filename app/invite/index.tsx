@@ -1,13 +1,17 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
+import { useProfileAge } from "@/src/profile/useProfileAge";
+import { IntroControls } from "@/src/social/IntroControls";
 // Arkadaşlar: real friends (backend), invite a friend, enter a code.
 // Creating or redeeming an invite needs a connected account (Apple, Google or
 // verified email); the connect card appears inline and the screen carries on.
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, Image, Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native";
-import { ShareNetwork, UserPlus } from "phosphor-react-native";
+import { ArrowClockwise, ShareNetwork, UserPlus } from "phosphor-react-native";
 import { backendEnabled } from "@/src/services/supabase";
 import { useAccount, useIsRealAccount } from "@/src/social/account";
 import { AccountConnect } from "@/src/social/AccountConnect";
+import { ProfileCompletion } from "@/src/profile/ProfileCompletion";
 import {
   createInvite,
   groupCode,
@@ -27,57 +31,69 @@ function FriendRow({
   friend,
   last,
   onRemoved,
+  onSafety,
 }: {
   friend: RealFriend;
   last: boolean;
   onRemoved: () => void;
+  onSafety: (msg: string) => void;
 }) {
+  useUiLanguage();
   const [busy, setBusy] = useState(false);
   const remove = () =>
     Alert.alert(
-      `${friend.name} arkadaşlarından çıkarılsın mı?`,
-      "İstersen sonra yeni bir davetle yeniden eklenebilirsiniz.",
+      uiText("{{v1}} arkadaşlarından çıkarılsın mı?", [friend.name]),
+      uiText("İstersen sonra yeni bir davetle yeniden eklenebilirsiniz."),
       [
-        { text: "Vazgeç", style: "cancel" },
+        { text: uiText("Vazgeç"), style: "cancel" },
         {
-          text: "Çıkar",
+          text: uiText("Çıkar"),
           style: "destructive",
           onPress: async () => {
             setBusy(true);
             const ok = await unfriend(friend.id);
             setBusy(false);
             if (ok) onRemoved();
-            else Alert.alert("Çıkarılamadı", "Bağlantını kontrol edip yeniden dene.");
+            else Alert.alert(uiText("Çıkarılamadı"), uiText("Bağlantını kontrol edip yeniden dene."));
           },
         },
       ],
     );
   return (
-    <View style={[s.friend, !last && s.friendLine]}>
-      <Image source={{ uri: friend.image }} style={s.friendImage} accessibilityIgnoresInvertColors />
-      <View style={{ flex: 1 }}>
-        <Text style={s.friendName} numberOfLines={1}>
-          {friend.name}
-        </Text>
-        {friend.handle ? <Text style={s.friendHandle}>@{friend.handle}</Text> : null}
+    <View style={!last && s.friendLine}>
+      <View style={s.friend}>
+        <Image source={{ uri: friend.image }} style={s.friendImage} accessibilityIgnoresInvertColors />
+        <View style={{ flex: 1 }}>
+          <Text style={s.friendName} numberOfLines={1}>
+            {friend.name}
+          </Text>
+          {friend.handle ? <Text style={s.friendHandle}>@{friend.handle}</Text> : null}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={uiText("{{v1}} arkadaşlarından çıkar", [friend.name])}
+          disabled={busy}
+          onPress={remove}
+          hitSlop={8}
+        >
+          <Text style={[s.remove, busy && { opacity: 0.4 }]}>{uiText("Çıkar")}</Text>
+        </Pressable>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${friend.name} arkadaşlarından çıkar`}
-        disabled={busy}
-        onPress={remove}
-        hitSlop={8}
-      >
-        <Text style={[s.remove, busy && { opacity: 0.4 }]}>Çıkar</Text>
-      </Pressable>
+      <IntroControls name={friend.name} target={{ kind: "relationship", id: friend.id }}
+        onDone={(a) => onSafety(a === "report" ? uiText("Bildirim gönderildi ve kişi engellendi.") : uiText("Kişi engellendi."))} />
     </View>
   );
 }
 
 export default function FriendsScreen() {
+  useUiLanguage();
   const real = useIsRealAccount();
+  const { age } = useProfileAge();
+  const adult = age != null && age >= 18;
+  const owner = useAccount((a) => a.userId);
+  const [safety, setSafety] = useState<{ owner: string | null; text: string } | null>(null);
   const ready = useAccount((a) => a.ready);
-  const { friends, loading, failed, refresh } = useFriends();
+  const { friends, loading, fetching, failed, refresh } = useFriends();
   const pending = usePendingInvite((st) => st.code);
   const [invite, setInvite] = useState<{ code: string; expiresAt: string } | null>(null);
   const [creating, setCreating] = useState(false);
@@ -106,7 +122,7 @@ export default function FriendsScreen() {
 
   const shareLink = (code: string) =>
     Share.share({
-      message: `${APP_NAME}'da arkadaş olalım: ${inviteLink(code)}\nKod: ${groupCode(code)}`,
+      message: uiText("{{v1}}'da arkadaş olalım: {{v2}}\nKod: {{v3}}", [APP_NAME, inviteLink(code), groupCode(code)]),
     }).catch(() => undefined);
   // The share sheet's "Kopyala" copies the bare code.
   const shareCode = (code: string) => Share.share({ message: code }).catch(() => undefined);
@@ -118,30 +134,28 @@ export default function FriendsScreen() {
 
   if (!backendEnabled) {
     return (
-      <FrameScreen title="Arkadaşlar" back>
+      <FrameScreen title={uiText("Arkadaşlar")} back>
         <Paper style={s.paper}>
-          <Text style={s.note}>
-            Bu sürümde sunucu bağlı değil. Keşfet ve Birlikte, örnek kişilerle bu telefonda çalışıyor.
-          </Text>
+          <Text style={s.note}>{uiText("Bu sürümde sunucu bağlı değil. Keşfet ve Birlikte, örnek kişilerle bu telefonda çalışıyor.")}</Text>
         </Paper>
       </FrameScreen>
     );
   }
 
   return (
-    <FrameScreen title="Arkadaşlar" back>
+    <FrameScreen title={uiText("Arkadaşlar")} back>
       {pending ? (
         <Appear index={0}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Bekleyen davet ${groupCode(pending)}, devam et`}
+            accessibilityLabel={uiText("Bekleyen davet {{v1}}, devam et", [groupCode(pending)])}
             onPress={() => router.push(`/invite/${pending}`)}
           >
             {({ pressed }) => (
               <View style={[s.pending, pressed && { opacity: 0.8 }]}>
                 <UserPlus size={18} color={frame.accentInk} weight="bold" />
-                <Text style={s.pendingText}>Bekleyen davet: {groupCode(pending)}</Text>
-                <Text style={s.pendingCta}>Devam et</Text>
+                <Text style={s.pendingText}>{uiText("Bekleyen davet:") + " "}{groupCode(pending)}</Text>
+                <Text style={s.pendingCta}>{uiText("Devam et")}</Text>
               </View>
             )}
           </Pressable>
@@ -153,34 +167,41 @@ export default function FriendsScreen() {
           <Paper style={s.paper}>
             <AccountConnect
               returnTo="/invite"
-              reason="Arkadaş davet etmek ve davet kabul etmek için hesabını Apple, Google ya da e-postayla bağla. Profilin ve karelerin aynı kalır."
+              reason={uiText("Arkadaş davet etmek ve davet kabul etmek için hesabını Apple, Google ya da e-postayla bağla. Profilin ve karelerin aynı kalır.")}
             />
           </Paper>
         </Appear>
       ) : null}
 
+      {ready && real ? (
+        <Appear index={1}>
+          <ProfileCompletion style={s.paper} />
+        </Appear>
+      ) : null}
+
       <Appear index={2}>
         <Paper style={s.paper}>
-          <Caption style={s.firstCaption}>Arkadaş davet et</Caption>
-          {invite ? (
+          <Caption style={s.firstCaption}>{uiText("Arkadaş davet et")}</Caption>
+          {real && !adult ? <Text style={s.note}>{INVITE_ERROR_TEXT.age_restricted}</Text> : null}
+          {invite && adult ? (
             <View style={s.codeBox}>
               <Text
                 selectable
                 style={s.code}
-                accessibilityLabel={`Davet kodu ${invite.code.split("").join(" ")}`}
+                accessibilityLabel={uiText("Davet kodu {{v1}}", [invite.code.split("").join(" ")])}
               >
                 {groupCode(invite.code)}
               </Text>
-              <Text style={s.codeHint}>7 gün geçerli · tek kullanımlık · basılı tutup kopyalayabilirsin</Text>
+              <Text style={s.codeHint}>{uiText("7 gün geçerli · tek kullanımlık · basılı tutup kopyalayabilirsin")}</Text>
               <View style={s.buttons}>
                 <PillButton
-                  label="Linki paylaş"
+                  label={uiText("Linki paylaş")}
                   icon={ShareNetwork}
                   onPress={() => shareLink(invite.code)}
                   style={s.grow}
                 />
                 <PillButton
-                  label="Kodu kopyala"
+                  label={uiText("Kodu kopyala")}
                   tone="light"
                   onPress={() => shareCode(invite.code)}
                   style={s.grow}
@@ -188,22 +209,20 @@ export default function FriendsScreen() {
               </View>
             </View>
           ) : (
-            <Text style={s.note}>
-              Arkadaşın linke dokunur ya da kodu girer. Kabul edince ikiniz de birbirinizi listede görürsünüz.
-            </Text>
+            <Text style={s.note}>{uiText("Arkadaşın linke dokunur ya da kodu girer. Kabul edince ikiniz de birbirinizi listede görürsünüz.")}</Text>
           )}
           <PillButton
-            label={invite ? "Yeni davet oluştur" : "Davet oluştur"}
+            label={invite ? uiText("Yeni davet oluştur") : uiText("Davet oluştur")}
             tone={invite ? "light" : "dark"}
             icon={UserPlus}
-            disabled={!real}
+            disabled={!real || !adult}
             loading={creating}
             onPress={make}
             style={s.action}
           />
           {inviteError ? <Text style={s.error}>{inviteError}</Text> : null}
 
-          <Caption style={s.caption}>Davet kodu gir</Caption>
+          <Caption style={s.caption}>{uiText("Davet kodu gir")}</Caption>
           <View style={s.enter}>
             <TextInput
               value={typed}
@@ -213,12 +232,12 @@ export default function FriendsScreen() {
               autoCapitalize="characters"
               autoCorrect={false}
               maxLength={20}
-              accessibilityLabel="Davet kodu"
+              accessibilityLabel={uiText("Davet kodu")}
               returnKeyType="go"
               onSubmitEditing={openTyped}
               style={s.input}
             />
-            <PillButton label="Devam" disabled={typedCode.length < 10} onPress={openTyped} />
+            <PillButton label={uiText("Devam")} disabled={typedCode.length < 10} onPress={openTyped} />
           </View>
         </Paper>
       </Appear>
@@ -226,19 +245,28 @@ export default function FriendsScreen() {
       <Appear index={3}>
         <Paper
           style={s.paper}
-          title="Arkadaşların"
-          trailing={<Text style={s.count}>{friends.length || ""}</Text>}
+          title={uiText("Arkadaşların")}
+          trailing={real ? (
+            <View style={s.friendActions}>
+              {friends.length > 0 ? <Text style={s.count}>{friends.length}</Text> : null}
+              <PillButton
+                label={uiText("Yenile")}
+                icon={ArrowClockwise}
+                tone="light"
+                loading={fetching}
+                onPress={() => void refresh({ cancelRefetch: false })}
+                style={s.refresh}
+              />
+            </View>
+          ) : null}
         >
+          {safety && safety.owner === owner ? <Text style={s.note} accessibilityLiveRegion="polite">{safety.text}</Text> : null}
           {!real ? (
-            <Text style={s.note}>Hesabını bağladıktan sonra arkadaşların burada görünür.</Text>
+            <Text style={s.note}>{uiText("Hesabını bağladıktan sonra arkadaşların burada görünür.")}</Text>
           ) : loading ? (
-            <Text style={s.note}>Yükleniyor…</Text>
+            <Text style={s.note}>{uiText("Yükleniyor…")}</Text>
           ) : failed ? (
-            <Pressable accessibilityRole="button" onPress={() => refresh()}>
-              <Text style={s.note}>
-                Liste yüklenemedi. <Text style={s.retry}>Yeniden dene</Text>
-              </Text>
-            </Pressable>
+            <Text accessibilityLiveRegion="polite" style={s.note}>{uiText("Liste yüklenemedi. Yenile düğmesiyle tekrar dene.")}</Text>
           ) : friends.length ? (
             <View style={s.list}>
               {friends.map((f, i) => (
@@ -247,11 +275,12 @@ export default function FriendsScreen() {
                   friend={f}
                   last={i === friends.length - 1}
                   onRemoved={() => refresh()}
+                  onSafety={(text) => setSafety({ owner, text })}
                 />
               ))}
             </View>
           ) : (
-            <Text style={s.note}>Henüz arkadaşın yok. Bir davet oluşturup arkadaşınla paylaş.</Text>
+            <Text style={s.note}>{uiText("Henüz arkadaşın yok. Bir davet oluşturup arkadaşınla paylaş.")}</Text>
           )}
         </Paper>
       </Appear>
@@ -264,7 +293,6 @@ const s = StyleSheet.create({
   firstCaption: { marginTop: 4 },
   caption: { marginTop: 22 },
   note: { fontSize: 14, lineHeight: 20, color: frame.inkSoft },
-  retry: { color: frame.ink, fontWeight: "700" },
   error: { fontSize: 13, color: frame.danger, fontWeight: "600", marginTop: 8 },
   pending: {
     flexDirection: "row",
@@ -314,6 +342,8 @@ const s = StyleSheet.create({
     color: frame.ink,
   },
   count: { fontSize: 15, color: frame.muted, fontVariant: ["tabular-nums"] },
+  friendActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  refresh: { paddingHorizontal: 12, minHeight: 44 },
   list: {
     backgroundColor: frame.paperRaised,
     borderRadius: frame.radiusInner,

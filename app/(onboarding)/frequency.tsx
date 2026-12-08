@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { router } from "expo-router";
 import { CalendarBlank, CalendarCheck, CalendarX } from "phosphor-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -10,12 +11,13 @@ import {
 } from "@/src/components/OnboardingFrame";
 
 const options = [
-  { value: "daily", title: "Her gün", sub: "Günlük görsel üretimi", Icon: CalendarCheck },
-  { value: "every3days", title: "3 günde bir", sub: "Haftada 2-3 görsel", Icon: CalendarBlank },
-  { value: "weekly", title: "Haftalık", sub: "Haftada 1 görsel", Icon: CalendarX },
+  { value: "daily", get title() { return uiText("Her gün"); }, get sub() { return uiText("Günlük görsel üretimi"); }, Icon: CalendarCheck },
+  { value: "every3days", get title() { return uiText("3 günde bir"); }, get sub() { return uiText("Haftada 2-3 görsel"); }, Icon: CalendarBlank },
+  { value: "weekly", get title() { return uiText("Haftalık"); }, get sub() { return uiText("Haftada 1 görsel"); }, Icon: CalendarX },
 ] as const;
 
 export default function FrequencyScreen() {
+  useUiLanguage();
   const { generationFrequency, setGenerationFrequency } = useSessionStore();
 
   return (
@@ -24,14 +26,14 @@ export default function FrequencyScreen() {
       footer={
         <PillButton
           tone="light"
-          label="Devam Et"
+          label={uiText("Devam Et")}
           onPress={() => router.push("/(onboarding)/notifications")}
         />
       }
     >
       <CanvasHeading
-        title={"Ne sıklıkla\ngörsel üretelim?"}
-        body="Bu ayarı profil bölümünden dilediğiniz zaman değiştirebilirsiniz."
+        title={uiText("Ne sıklıkla\ngörsel üretelim?")}
+        body={uiText("Bu ayarı profil bölümünden dilediğiniz zaman değiştirebilirsiniz.")}
       />
       <Paper>
         <View style={s.list} accessibilityRole="radiogroup">

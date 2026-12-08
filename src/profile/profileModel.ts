@@ -1,5 +1,7 @@
+import { uiText } from "@/src/i18n/uiCopy";
 // Profile helpers shared by the profile tab and the "Profili düzenle" screen:
 // handle derivation, age, the preset interest list and form validation.
+import type { Href } from "expo-router";
 import { PROFILE_LIMITS } from "@state/useSessionStore";
 
 export const INTEREST_OPTIONS = [
@@ -23,12 +25,21 @@ export const INTEREST_OPTIONS = [
   "Konser",
 ] as const;
 
+const presetInterestLabels: Record<string, string> = {
+  Yürüyüş: "Walking", Kahve: "Coffee", Kitap: "Books", Kedi: "Cats", Köpek: "Dogs",
+  Fotoğraf: "Photography", Müzik: "Music", Yoga: "Yoga", Koşu: "Running", Sinema: "Film",
+  Yemek: "Food", Seyahat: "Travel", Oyun: "Games", Resim: "Painting", Bahçe: "Gardening",
+  Bisiklet: "Cycling", Deniz: "The sea", Konser: "Concerts",
+};
+
+export function interestLabel(value: string, language: string): string {
+  return language === "en" ? presetInterestLabels[value] ?? value : value;
+}
+
 export const HANDLE_MIN = 3;
 export const HANDLE_MAX = 20;
 export const NAME_MAX = 40;
 export const CITY_MAX = 40;
-export const MIN_BIRTH_YEAR = 1940;
-export const maxBirthYear = () => new Date().getFullYear() - 13;
 
 /** Turkish-aware slug: "Arif Hikmet" -> "arifhikmet". */
 export function slugify(name: string) {
@@ -49,10 +60,27 @@ export function handleFor(handle: string, name: string) {
   return slug.length >= HANDLE_MIN ? slug : "misafir";
 }
 
-export function ageFrom(birthYear: number | null): number | null {
-  if (!birthYear) return null;
-  const age = new Date().getFullYear() - birthYear;
-  return age > 0 && age < 120 ? age : null;
+/** Optional private details an existing account may still be missing. */
+export type MissingDetail = "birthDate" | "country";
+
+export function missingProfileDetails(p: {
+  birthDate: string | null;
+  countryCode: string | null;
+}): MissingDetail[] {
+  const out: MissingDetail[] = [];
+  if (!p.birthDate) out.push("birthDate");
+  if (!p.countryCode) out.push("country");
+  return out;
+}
+
+/**
+ * The onboarding steps reused outside the first-run tour. `from: "profile"`
+ * makes them save and router.back() instead of continuing the tour; profile
+ * edit, account connection and invite return all use the same params.
+ */
+export function profileDetailHref(detail: MissingDetail): Href {
+  const pathname = detail === "birthDate" ? "/(onboarding)/age" : "/(onboarding)/country";
+  return { pathname, params: { from: "profile" } } as unknown as Href;
 }
 
 export type ProfileDraft = {
@@ -60,7 +88,6 @@ export type ProfileDraft = {
   handle: string;
   bio: string;
   city: string;
-  birthYear: string;
   interests: string[];
 };
 
@@ -69,28 +96,21 @@ export type ProfileErrors = Partial<Record<keyof ProfileDraft, string>>;
 export function validateProfile(d: ProfileDraft): ProfileErrors {
   const e: ProfileErrors = {};
   const name = d.name.trim();
-  if (!name) e.name = "Adını yaz.";
-  else if (name.length > NAME_MAX) e.name = `Ad en fazla ${NAME_MAX} karakter olabilir.`;
+  if (!name) e.name = uiText("Adını yaz.");
+  else if (name.length > NAME_MAX) e.name = uiText("Ad en fazla {{v1}} karakter olabilir.", [NAME_MAX]);
 
   if (d.handle.length < HANDLE_MIN || d.handle.length > HANDLE_MAX)
-    e.handle = `Kullanıcı adı ${HANDLE_MIN}–${HANDLE_MAX} karakter olmalı.`;
+    e.handle = uiText("Kullanıcı adı {{v1}}–{{v2}} karakter olmalı.", [HANDLE_MIN, HANDLE_MAX]);
   else if (!/^[a-z0-9_]+$/.test(d.handle))
-    e.handle = "Yalnızca küçük harf (a–z), rakam ve _ kullanabilirsin.";
+    e.handle = uiText("Yalnızca küçük harf (a–z), rakam ve _ kullanabilirsin.");
 
   if (d.bio.length > PROFILE_LIMITS.bio)
-    e.bio = `Biyografi en fazla ${PROFILE_LIMITS.bio} karakter olabilir.`;
+    e.bio = uiText("Biyografi en fazla {{v1}} karakter olabilir.", [PROFILE_LIMITS.bio]);
 
-  if (d.city.trim().length > CITY_MAX) e.city = `Şehir en fazla ${CITY_MAX} karakter olabilir.`;
-
-  if (d.birthYear) {
-    const y = Number(d.birthYear);
-    const max = maxBirthYear();
-    if (!/^\d{4}$/.test(d.birthYear) || y < MIN_BIRTH_YEAR || y > max)
-      e.birthYear = `${MIN_BIRTH_YEAR} ile ${max} arasında bir yıl yaz.`;
-  }
+  if (d.city.trim().length > CITY_MAX) e.city = uiText("Şehir en fazla {{v1}} karakter olabilir.", [CITY_MAX]);
 
   if (d.interests.length > PROFILE_LIMITS.interests)
-    e.interests = `En fazla ${PROFILE_LIMITS.interests} ilgi alanı seçebilirsin.`;
+    e.interests = uiText("En fazla {{v1}} ilgi alanı seçebilirsin.", [PROFILE_LIMITS.interests]);
   return e;
 }
 

@@ -1,13 +1,15 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 // Intro scenes (docs/BIRLIKTE-PLANI.md §1): welcome orbit, photo → pixel wipe,
 // task deck, tag-a-friend, AI-or-own-photo, partner's frame on the widget.
 // Each scene builds itself when `active` turns on (first visit) using
 // transform/opacity only; `current` gates the looping parts (the wipe carousel)
 // so off-screen pages stay idle. Pictures are bundled: fictional people, made
 // for the intro, so the first frame never shows an empty card.
+import { DistortionWaveView } from "@/modules/distortion-wave";
 import { LinearGradient } from "expo-linear-gradient";
 import { Check, Globe, Heart, LockSimple, SquaresFour } from "phosphor-react-native";
-import { useEffect, useState } from "react";
-import { Image, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Image, Pressable, useWindowDimensions, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -21,17 +23,24 @@ import { APP_NAME } from "@/src/brand";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const IMG = {
-  dogPhoto: require("../../assets/images/onboarding/dog-photo.jpg"),
-  dogPixel: require("../../assets/images/onboarding/dog-pixel.png"),
-  mirrorPhoto: require("../../assets/images/onboarding/mirror-photo.jpg"),
+  ceren: require("../../assets/images/onboarding/workout-ceren.jpg"),
+  you: require("../../assets/images/onboarding/workout-you.jpg"),
+  workoutTogether: require("../../assets/images/onboarding/workout-together.jpg"),
+  kissPhoto: require("../../assets/images/onboarding/kiss-photo.jpg"),
+  kissPixel: require("../../assets/images/onboarding/kiss-pixel.jpg"),
+  dogPhoto: require("../../assets/images/onboarding/walk-photo.jpg"),
+  bookPhoto: require("../../assets/images/onboarding/bookshop-photo.jpg"),
+  bookPixel: require("../../assets/images/onboarding/bookshop-pixel.jpg"),
+  pierPhoto: require("../../assets/images/onboarding/pier-photo.jpg"),
+  pierPixel: require("../../assets/images/onboarding/pier-pixel.jpg"),
+  dogPixel: require("../../assets/images/onboarding/walk-pixel.jpg"),
   mirrorPixel: require("../../assets/images/onboarding/mirror-pixel.png"),
-  outfitPhoto: require("../../assets/images/onboarding/outfit-photo.jpg"),
   outfitPixel: require("../../assets/images/onboarding/outfit-pixel.png"),
-  gymPhoto: require("../../assets/images/onboarding/gym-photo.jpg"),
   gymPixel: require("../../assets/images/onboarding/gym-pixel.png"),
-  couplePhoto: require("../../assets/images/onboarding/couple-photo.jpg"),
   couplePixel: require("../../assets/images/onboarding/couple-pixel.png"),
   cafePixel: require("../../assets/images/onboarding/cafe-pixel.png"),
+  coffeePhoto: require("../../assets/images/onboarding/coffee-photo.jpg"),
+  coffeePixel: require("../../assets/images/onboarding/coffee-pixel.png"),
 } as const;
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -39,6 +48,7 @@ export type SceneProps = { active: boolean; current: boolean };
 export const STAGE_H = 340;
 
 function Chip({ icon: I, label, lime }: { icon?: typeof Heart; label: string; lime?: boolean }) {
+  useUiLanguage();
   return (
     <View style={[s.chip, lime && s.chipLime]}>
       {I ? <I size={13} weight="fill" color={lime ? frame.accentInk : frame.onCanvas} /> : null}
@@ -48,6 +58,7 @@ function Chip({ icon: I, label, lime }: { icon?: typeof Heart; label: string; li
 }
 
 function Photo({ source, style }: { source: ImageSourcePropType; style?: object }) {
+  useUiLanguage();
   return (
     <View style={[s.photo, style]}>
       <Image source={source} resizeMode="cover" style={s.fill} />
@@ -56,6 +67,7 @@ function Photo({ source, style }: { source: ImageSourcePropType; style?: object 
 }
 
 function TickBox({ active, delay }: { active: boolean; delay: number }) {
+  useUiLanguage();
   const t = useTimeline(active, delay, 260);
   const fill = useAnimatedStyle(() => ({
     opacity: t.value,
@@ -74,16 +86,17 @@ function TickBox({ active, delay }: { active: boolean; delay: number }) {
 
 const ORBIT = [
   { src: IMG.dogPixel, x: -112, y: -104, r: -8 },
-  { src: IMG.mirrorPixel, x: 110, y: -110, r: 7 },
+  { src: IMG.bookPixel, x: 110, y: -110, r: 7 },
   { src: IMG.gymPixel, x: -128, y: 36, r: 6 },
   { src: IMG.cafePixel, x: 124, y: 28, r: -6 },
-  { src: IMG.outfitPixel, x: -50, y: 132, r: -4 },
+  { src: IMG.pierPixel, x: -50, y: 132, r: -4 },
   { src: IMG.couplePixel, x: 62, y: 128, r: 5 },
 ];
 
 export function WelcomeScene({ active }: SceneProps) {
+  useUiLanguage();
   return (
-    <View style={s.stage} accessible accessibilityLabel={`${APP_NAME} logosu, etrafında piksel kareler`}>
+    <View style={s.stage} accessible accessibilityLabel={uiText("{{v1}} logosu, etrafında piksel kareler", [APP_NAME])}>
       {ORBIT.map((o, i) => (
         <Enter
           key={i}
@@ -104,75 +117,59 @@ export function WelcomeScene({ active }: SceneProps) {
   );
 }
 
-/* ─────────── 1 · Photo → pixel: a wipe that loops through four shots ─────────── */
+/* ─────────── 1 · Same bookshop photo before and after pixelation ─────────── */
 
-const SHOTS = [
-  { photo: IMG.dogPhoto, pixel: IMG.dogPixel, label: "Köpeğimle yürüyüş" },
-  { photo: IMG.mirrorPhoto, pixel: IMG.mirrorPixel, label: "Ayna selfie" },
-  { photo: IMG.outfitPhoto, pixel: IMG.outfitPixel, label: "Bugünün kombini" },
-  { photo: IMG.gymPhoto, pixel: IMG.gymPixel, label: "Spor salonu" },
-];
-const WIPE_W = 228;
-const WIPE_H = 304;
 
-export function PixelScene({ active, current }: SceneProps) {
+type PixelPair = { photo?: ImageSourcePropType; pixel?: ImageSourcePropType; label?: string };
+
+export function PixelScene({
+  current,
+  photo = IMG.bookPhoto,
+  pixel = IMG.bookPixel,
+  label = uiText("Aynı kitapçı portresi fotoğraftan Crushdot piksel stiline dönüşüyor"),
+}: SceneProps & PixelPair) {
+  useUiLanguage();
+  const { width } = useWindowDimensions();
   const reduce = useReducedMotion();
-  const [i, setI] = useState(0);
   const t = useSharedValue(0);
-  const fade = useSharedValue(1);
-
   useEffect(() => {
-    if (!active) return;
-    fade.value = 0;
-    fade.value = withTiming(1, { duration: 220 });
     t.value = 0;
-    t.value = reduce ? 1 : withDelay(600, withTiming(1, { duration: 1100, easing: EASE_OUT }));
-  }, [i, active, reduce, t, fade]);
-
-  useEffect(() => {
-    if (!current) return;
-    const id = setInterval(() => setI((v) => (v + 1) % SHOTS.length), 3200);
-    return () => clearInterval(id);
-  }, [current]);
+    if (current) {
+      t.value = reduce ? 0.5 : withDelay(950, withTiming(1, { duration: 1400, easing: EASE_OUT }));
+    }
+  }, [current, reduce, t]);
 
   // Transform-only wipe: the clip slides right-to-left while its content slides
   // back the same distance, so the pixel layer is revealed in place.
-  const clip = useAnimatedStyle(() => ({ transform: [{ translateX: -(1 - t.value) * WIPE_W }] }));
-  const counter = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - t.value) * WIPE_W }] }));
+  const clip = useAnimatedStyle(() => ({ transform: [{ translateX: -(1 - t.value) * width }] }));
+  const counter = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - t.value) * width }] }));
   const bar = useAnimatedStyle(() => ({
     opacity: t.value > 0.02 && t.value < 0.98 ? 1 : 0,
-    transform: [{ translateX: t.value * WIPE_W - 1.5 }],
+    transform: [{ translateX: t.value * width - 1.5 }],
   }));
-  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
-  const photoTag = useAnimatedStyle(() => ({ opacity: 1 - t.value }));
-  const pixelTag = useAnimatedStyle(() => ({ opacity: t.value }));
-  const shot = SHOTS[i];
-
   return (
-    <View style={s.stage} accessible accessibilityLabel={`${shot.label}: fotoğraf piksel kareye dönüşüyor`}>
-      <Enter active={active} from={{ scale: 0.9 }} style={s.wipeCard}>
-        <Animated.View style={[s.fill, fadeStyle]}>
-          <Image source={shot.photo} resizeMode="cover" style={StyleSheet.absoluteFill} />
-          <Animated.View style={[s.wipeClip, clip]}>
-            <Animated.View style={[s.wipeInner, counter]}>
-              <Image source={shot.pixel} resizeMode="cover" style={s.fill} />
-            </Animated.View>
-          </Animated.View>
-          <Animated.View style={[s.wipeBar, bar]} />
-          <Animated.View style={[s.wipeTag, photoTag]}>
-            <Chip label="Fotoğraf" />
-          </Animated.View>
-          <Animated.View style={[s.wipeTag, pixelTag]}>
-            <Chip label="Piksel" lime />
-          </Animated.View>
+    <View style={StyleSheet.absoluteFill} accessible accessibilityLabel={label}>
+      <Image source={photo} resizeMode="cover" style={s.fill} />
+      <Animated.View style={[StyleSheet.absoluteFill, s.clipPortrait, clip]}>
+        <Animated.View style={[s.fill, counter]}>
+          <Image source={pixel} resizeMode="cover" style={s.fill} />
         </Animated.View>
-      </Enter>
-      <Enter active={active} delay={300} kind="timing" from={{ y: 8 }} style={s.wipeCaption}>
-        <Text key={i} style={s.caption}>
-          {shot.label}
-        </Text>
-      </Enter>
+      </Animated.View>
+      <Animated.View style={[s.wipeBar, bar]} />
     </View>
+  );
+}
+
+/** First-run opener: the same coffee portrait wipes from photo to pixel in one frame. */
+export function CoffeePixelScene(props: SceneProps) {
+  useUiLanguage();
+  return (
+    <PixelScene
+      {...props}
+      photo={IMG.coffeePhoto}
+      pixel={IMG.coffeePixel}
+      label={uiText("Kahvesini tutan aynı portre, aynı karede fotoğraftan Crushdot piksel stiline dönüşüyor")}
+    />
   );
 }
 
@@ -182,22 +179,23 @@ const DECK_W = 156;
 const DECK_H = 200;
 
 export function StackScene({ active }: SceneProps) {
+  useUiLanguage();
   const deck = [
-    { src: IMG.outfitPixel, rot: -6, x: -14 },
-    { src: IMG.gymPixel, rot: 5, x: 14 },
-    { src: IMG.dogPixel, rot: -2, x: 0 },
+    { src: IMG.bookPixel, photo: IMG.bookPhoto, rot: -6, x: -14 },
+    { src: IMG.pierPixel, photo: IMG.pierPhoto, rot: 5, x: 14 },
+    { src: IMG.dogPixel, photo: IMG.dogPhoto, rot: -2, x: 0 },
   ];
   return (
     <View
       style={s.stage}
       accessible
-      accessibilityLabel="Köpeğimi gezdir görevi işaretleniyor, kare destesinin üstüne yürüyüş karesi geliyor"
+      accessibilityLabel={uiText("Köpeğimi gezdir görevi işaretleniyor, kare destesinin üstüne yürüyüş karesi geliyor")}
     >
-      <Enter active={active} kind="timing" from={{ scale: 0.97 }} style={s.panel}>
+      <Enter active={active} kind="timing" float={2} from={{ scale: 0.97 }} style={s.panel}>
         <View style={s.panelInner}>
           <Enter active={active} delay={200} kind="timing" from={{ y: 8 }} style={s.task}>
             <TickBox active={active} delay={520} />
-            <Text style={s.taskText}>Köpeğimi gezdir</Text>
+            <Text style={s.taskText}>{uiText("Köpeğimi gezdir")}</Text>
             <Text style={s.taskTime}>18:30</Text>
           </Enter>
           <View style={s.deck}>
@@ -210,13 +208,18 @@ export function StackScene({ active }: SceneProps) {
                 to={{ rotate: d.rot, x: d.x }}
                 style={s.deckCard}
               >
-                <Photo source={d.src} style={s.deckPhoto} />
+                <View style={[s.deckPhoto, { overflow: "hidden" }]}>
+                  <Photo source={d.photo} style={s.fill} />
+                  <Enter active={active} delay={1300 + i * 180} kind="timing" from={{ opacity: 0 }} style={StyleSheet.absoluteFill}>
+                    <Photo source={d.src} style={s.fill} />
+                  </Enter>
+                </View>
               </Enter>
             ))}
           </View>
           <View style={s.panelFoot}>
             <Enter active={active} delay={1080} kind="timing" from={{ y: 6, scale: 0.96 }}>
-              <Chip label="Bugün 3 kare" lime />
+              <Chip label={uiText("Bugün 3 kare")} lime />
             </Enter>
             <Enter active={active} delay={1200} kind="timing" from={{ y: 6 }} style={s.likes}>
               <View style={s.faces}>
@@ -227,7 +230,7 @@ export function StackScene({ active }: SceneProps) {
                   <Text style={s.faceText}>E</Text>
                 </View>
               </View>
-              <Text style={s.likesText}>Deniz ve Ece beğendi</Text>
+              <Text style={s.likesText}>{uiText("Deniz ve Ece beğendi")}</Text>
             </Enter>
           </View>
         </View>
@@ -238,95 +241,77 @@ export function StackScene({ active }: SceneProps) {
 
 /* ─────────── 3 · Together: tag Ceren, both tick, the joint frame opens ─────────── */
 
-const TYPED = "Ceren ile spor yap";
+const workoutProfiles = [{ name: "Ceren", image: IMG.ceren }, { name: "Sen", image: IMG.you }] as const;
+type TogetherImage = (typeof workoutProfiles)[number]["name"] | "result";
 
-function PhoneCard({
-  name,
-  color,
-  active,
-  delay,
-  tickAt,
-}: {
-  name: string;
-  color: string;
-  active: boolean;
-  delay: number;
-  tickAt: number;
-}) {
-  return (
-    <Enter active={active} delay={delay} kind="timing" from={{ y: 14 }} style={s.mini}>
-      <View style={s.miniHead}>
-        <View style={[s.miniAvatar, { backgroundColor: color }]}>
-          <Text style={s.faceText}>{name[0]}</Text>
-        </View>
-        <Text style={s.miniName}>{name}</Text>
-      </View>
-      <View style={s.miniTask}>
-        <TickBox active={active} delay={tickAt} />
-        <Text style={s.miniTaskText}>Spor yap</Text>
-      </View>
-    </Enter>
+// Dark coral → peach-tinted ink, shown only while the three pictures load.
+const TOGETHER_WAITING = ["#6A3430", "#2E1A19", frame.canvas] as const;
+
+export function TogetherScene({ current }: SceneProps) {
+  useUiLanguage();
+  const { width } = useWindowDimensions();
+  const side = Math.min(164, width * 0.39);
+  const reduced = useReducedMotion();
+  const merge = useSharedValue(0);
+  const [run, setRun] = useState(0);
+  const [loaded, setLoaded] = useState<Record<TogetherImage, boolean>>({ Ceren: false, Sen: false, result: false });
+  const ready = loaded.Ceren && loaded.Sen && loaded.result;
+  // React Native Web re-runs its image-loading effect whenever onLoad changes
+  // identity, and fires onLoad again for an already-cached image. Inline
+  // callbacks plus a fresh state object each time looped until React hit the
+  // maximum update depth. Keep the callbacks stable and make the state write a
+  // no-op once that image is marked loaded.
+  const markLoaded = useCallback((key: TogetherImage) => {
+    setLoaded((v) => (v[key] ? v : { ...v, [key]: true }));
+  }, []);
+  const onLoad = useMemo(
+    () => ({
+      result: () => markLoaded("result"),
+      Ceren: () => markLoaded("Ceren"),
+      Sen: () => markLoaded("Sen"),
+    }),
+    [markLoaded],
   );
-}
-
-export function TogetherScene({ active }: SceneProps) {
-  const reduce = useReducedMotion();
-  const [n, setN] = useState(0);
+  const portraitStyle = useMemo(() => ({ width: side - 10, height: side - 10, borderRadius: 9 }), [side]);
   useEffect(() => {
-    if (!active) return;
-    if (reduce) {
-      setN(TYPED.length);
-      return;
-    }
-    let k = 0;
-    let id: ReturnType<typeof setInterval> | undefined;
-    const start = setTimeout(() => {
-      id = setInterval(() => {
-        k += 1;
-        setN(k);
-        if (k >= TYPED.length && id) clearInterval(id);
-      }, 42);
-    }, 250);
-    return () => {
-      clearTimeout(start);
-      if (id) clearInterval(id);
-    };
-  }, [active, reduce]);
-  const typed = n >= TYPED.length;
-
+    merge.value = 0;
+    if (!current || !ready) return;
+    const timer = setTimeout(() => {
+      merge.value = reduced ? 1 : withTiming(1, { duration: 1300, easing: EASE_OUT });
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [current, ready, run, reduced, merge]);
+  const displacement = (side + 14) / 2;
+  const left = useAnimatedStyle(() => ({
+    opacity: 1 - Math.max(0, (merge.value - 0.52) / 0.48),
+    transform: [{ translateX: displacement * merge.value }, { rotate: `${-6 * (1 - merge.value)}deg` }],
+  }));
+  const right = useAnimatedStyle(() => ({
+    opacity: 1 - Math.max(0, (merge.value - 0.52) / 0.48),
+    transform: [{ translateX: -displacement * merge.value }, { rotate: `${6 * (1 - merge.value)}deg` }],
+  }));
+  const result = useAnimatedStyle(() => ({
+    opacity: Math.min(1, Math.max(0, (merge.value - 0.46) / 0.54)),
+    transform: [{ scale: 0.95 + 0.05 * merge.value }],
+  }));
   return (
-    <View
-      style={s.stage}
-      accessible
-      accessibilityLabel="Ceren ile spor yap yazılıyor, görev iki kişinin listesine düşüyor, ikisi de tamamlayınca ortak kare açılıyor"
-    >
-      <View style={s.together}>
-        <Enter active={active} kind="timing" from={{ y: 8 }} style={s.input}>
-          {typed ? (
-            <View style={s.inputRow}>
-              <View style={s.tag}>
-                <Text style={s.tagText}>@Ceren</Text>
-              </View>
-              <Text style={s.inputText}> ile spor yap</Text>
-            </View>
-          ) : (
-            <Text style={s.inputText}>
-              {TYPED.slice(0, n)}
-              <Text style={s.caret}>|</Text>
-            </Text>
-          )}
-        </Enter>
-        <View style={s.miniRow}>
-          <PhoneCard name="Sen" color="#C6F36B" active={active} delay={1050} tickAt={1500} />
-          <PhoneCard name="Ceren" color="#F4A9B8" active={active} delay={1150} tickAt={1850} />
-        </View>
-        <Enter active={active} delay={2150} from={{ y: 12, scale: 0.88 }} style={s.joint}>
-          <Photo source={IMG.couplePixel} style={s.fill} />
-          <View style={s.jointTag}>
-            <Chip icon={Heart} label="Ortak kareniz hazır" lime />
-          </View>
-        </Enter>
+    <View style={StyleSheet.absoluteFill}>
+      <LinearGradient colors={TOGETHER_WAITING} style={StyleSheet.absoluteFill} />
+      <Animated.View style={[StyleSheet.absoluteFill, result]}>
+        <Image source={IMG.workoutTogether} style={s.fill} resizeMode="cover" onLoad={onLoad.result}
+          accessibilityLabel={uiText("Ceren ve sen, spor kıyafetleriyle aynı piksel karede")} />
+      </Animated.View>
+      <View style={s.sourceRow} pointerEvents="none">
+        {workoutProfiles.map(({ name, image }, i) => (
+          <Animated.View key={name} style={[s.sourceCard, { width: side }, i ? right : left]}>
+            <Image source={image} style={portraitStyle} onLoad={onLoad[name]} />
+            <Text style={s.sourceName}>{name}</Text>
+          </Animated.View>
+        ))}
       </View>
+      <Pressable onPress={() => setRun(value => value + 1)} accessibilityRole="button" accessibilityLabel={uiText("İki fotoğrafın birleşmesini tekrar oynat")} style={s.replay}>
+        <Text style={s.replayText}>{uiText("Tekrar izle")}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -334,39 +319,40 @@ export function TogetherScene({ active }: SceneProps) {
 /* ─────────── 4 · Choice: your own photo (partner only) or the pixel frame ─────────── */
 
 export function ChoiceScene({ active }: SceneProps) {
+  useUiLanguage();
   return (
     <View
       style={s.stage}
       accessible
-      accessibilityLabel="Solda gerçek fotoğraf, yalnızca partnerin görür. Sağda piksel kare, Keşfet'te herkes görür."
+      accessibilityLabel={uiText("Solda kitapçıdaki anın orijinal fotoğrafı, sağda aynı fotoğrafın Keşfet’te paylaşılabilecek piksel hâli.")}
     >
       <View style={s.choiceRow}>
         <View style={s.choiceCol}>
-          <Enter active={active} from={{ x: -20, rotate: -8, scale: 0.92 }} to={{ rotate: -3 }}>
-            <Photo source={IMG.couplePhoto} style={s.choicePhoto} />
+          <Enter active={active} float={3} from={{ x: -20, rotate: -8, scale: 0.92 }} to={{ rotate: -3 }}>
+            <Photo source={IMG.bookPhoto} style={s.choicePhoto} />
           </Enter>
           <Enter active={active} delay={520} kind="timing" from={{ y: 6 }} style={s.choiceLabel}>
             <View style={s.choiceHead}>
               <LockSimple size={13} weight="fill" color={frame.onCanvas} />
-              <Text style={s.choiceTitle}>Kendi fotoğrafın</Text>
+              <Text style={s.choiceTitle}>{uiText("Kendi fotoğrafın")}</Text>
             </View>
-            <Text style={s.choiceSub}>Yalnızca partnerin görür</Text>
+            <Text style={s.choiceSub}>{uiText("Yalnızca partnerin görür")}</Text>
           </Enter>
         </View>
         <View style={s.choiceCol}>
-          <Enter active={active} delay={160} from={{ x: 20, rotate: 8, scale: 0.92 }} to={{ rotate: 3 }}>
-            <Photo source={IMG.couplePixel} style={s.choicePhoto} />
+          <Enter active={active} delay={160} float={4} from={{ x: 20, rotate: 8, scale: 0.92 }} to={{ rotate: 3 }}>
+            <Photo source={IMG.bookPixel} style={s.choicePhoto} />
           </Enter>
           <Enter active={active} delay={640} kind="timing" from={{ y: 6 }} style={s.choiceLabel}>
             <View style={s.choiceHead}>
               <Globe size={13} weight="fill" color={frame.accent} />
-              <Text style={s.choiceTitle}>Piksel karen</Text>
+              <Text style={s.choiceTitle}>{uiText("Piksel karen")}</Text>
             </View>
-            <Text style={s.choiceSub}>Keşfet’te herkes görür</Text>
+            <Text style={s.choiceSub}>{uiText("Keşfet’te paylaşabilirsin")}</Text>
           </Enter>
         </View>
         <Enter active={active} delay={380} from={{ scale: 0.5 }} style={s.or}>
-          <Text style={s.orText}>ya da</Text>
+          <Text style={s.orText}>{uiText("ya da")}</Text>
         </Enter>
       </View>
     </View>
@@ -375,31 +361,64 @@ export function ChoiceScene({ active }: SceneProps) {
 
 /* ─────────── 5 · Widget: Ceren's frame lands on your home screen ─────────── */
 
-export function WidgetScene({ active }: SceneProps) {
-  const swap = useTimeline(active, 1250, 520);
-  const incoming = useAnimatedStyle(() => ({
-    opacity: swap.value,
-    transform: [{ scale: 1.04 - 0.04 * swap.value }],
-  }));
+export function WidgetScene({ active, current, pixel = false }: SceneProps & { pixel?: boolean }) {
+  useUiLanguage();
+  const reduce = useReducedMotion();
+  const [waveFailed, setWaveFailed] = useState(false);
+  const showWave = current && !reduce && !waveFailed && DistortionWaveView;
+  const fallback = useSharedValue(pixel ? 1 : 0);
+  useEffect(() => {
+    fallback.value = reduce ? Number(pixel) : withTiming(Number(pixel), { duration: 850 });
+  }, [pixel, reduce, fallback]);
+  const pixelOpacity = useAnimatedStyle(() => ({ opacity: fallback.value }));
+  // The notification thumbnail and the full widget share one image surface.
+  const delivery = useTimeline(current, 740, 850);
+  const incoming = useAnimatedStyle(() => {
+    const t = reduce ? 1 : delivery.value;
+    return { transform: [
+      { translateX: 82 * (1 - t) }, { translateY: -132 * (1 - t) },
+      { rotate: `${(1 - t) * 7}deg` }, { scale: 0.18 + 0.82 * t },
+    ] };
+  });
+  const sender = useAnimatedStyle(() => ({ opacity: reduce ? 1 : Math.max(0, (delivery.value - 0.75) * 4) }));
   return (
     <View
       style={s.stage}
       accessible
-      accessibilityLabel="Ana ekranda bildirim: Ceren sana bir kare gönderdi. Widget'taki kare Ceren'in gönderdiğiyle değişiyor."
+      accessibilityLabel={uiText("Ceren sana bir fotoğraf gönderiyor. Ana ekranındaki widget’ta öpücük gönderen Ceren görünüyor.")}
     >
-      <Enter active={active} from={{ y: 16, scale: 0.96 }} style={s.phone}>
-        <LinearGradient colors={["#40557A", "#1C2436"]} style={StyleSheet.absoluteFill} />
-        <View style={s.phoneInner}>
-          <View style={s.widget}>
-            <Image source={IMG.gymPixel} resizeMode="cover" style={StyleSheet.absoluteFill} />
-            <Animated.View style={[StyleSheet.absoluteFill, incoming]}>
-              <Image source={IMG.cafePixel} resizeMode="cover" style={s.fill} />
-              <View style={s.widgetFrom}>
-                <Heart size={11} weight="fill" color={frame.accentInk} />
-                <Text style={s.widgetFromText}>Ceren’den</Text>
-              </View>
-            </Animated.View>
+      <Enter active={active} float={3} from={{ y: 16, scale: 0.96 }} style={s.phone}>
+        <LinearGradient colors={["#48583C", "#1D2520", frame.canvas]} style={StyleSheet.absoluteFill} />
+        <Enter active={active} delay={100} kind="timing" from={{ y: -12, scale: 0.96 }} style={s.banner}>
+          <View style={[s.miniAvatar, { backgroundColor: frame.accent }]}>
+            <Text style={s.faceText}>C</Text>
           </View>
+          <View style={s.bannerText}>
+            <Text style={s.bannerTitle}>Ceren</Text>
+            <Text style={s.bannerSub}>{uiText("Sana bir fotoğraf gönderdi")}</Text>
+          </View>
+        </Enter>
+        <View style={s.phoneInner}>
+          <Animated.View style={[s.widget, incoming]}>
+              <Image source={IMG.kissPhoto} resizeMode="cover" style={s.fill} />
+              {showWave && DistortionWaveView ? (
+                <DistortionWaveView
+                  style={StyleSheet.absoluteFill}
+                  before={Image.resolveAssetSource(IMG.kissPhoto).uri}
+                  after={Image.resolveAssetSource(IMG.kissPixel).uri}
+                  revealed={pixel} gentle cornerRadius={0}
+                  onError={() => setWaveFailed(true)}
+                />
+              ) : (
+                <Animated.View style={[StyleSheet.absoluteFill, pixelOpacity]}>
+                  <Image source={IMG.kissPixel} resizeMode="cover" style={s.fill} />
+                </Animated.View>
+              )}
+              <Animated.View style={[s.widgetFrom, sender]}>
+                <Heart size={11} weight="fill" color={frame.accentInk} />
+                <Text style={s.widgetFromText}>{uiText("Ceren’den")}</Text>
+              </Animated.View>
+          </Animated.View>
           <Text style={s.widgetName}>{APP_NAME}</Text>
           <View style={s.icons}>
             {[0, 1, 2, 3].map((k) => (
@@ -407,15 +426,6 @@ export function WidgetScene({ active }: SceneProps) {
             ))}
           </View>
         </View>
-        <Enter active={active} delay={750} kind="timing" from={{ y: -30, scale: 0.96 }} style={s.banner}>
-          <View style={[s.miniAvatar, { backgroundColor: "#F4A9B8" }]}>
-            <Text style={s.faceText}>C</Text>
-          </View>
-          <View style={s.bannerText}>
-            <Text style={s.bannerTitle}>Ceren</Text>
-            <Text style={s.bannerSub}>Sana bir kare gönderdi</Text>
-          </View>
-        </Enter>
       </Enter>
     </View>
   );
@@ -472,18 +482,7 @@ const s = StyleSheet.create({
     boxShadow: "0px 0px 48px rgba(198,243,107,0.45)",
   },
 
-  wipeCard: {
-    width: WIPE_W,
-    height: WIPE_H,
-    borderRadius: 26,
-    overflow: "hidden",
-    backgroundColor: frame.inset,
-    borderWidth: 4,
-    borderColor: frame.paperRaised,
-    boxShadow: "0px 14px 30px rgba(0,0,0,0.5)",
-  },
-  wipeClip: { position: "absolute", top: 0, left: 0, width: WIPE_W, height: WIPE_H, overflow: "hidden" },
-  wipeInner: { width: WIPE_W, height: WIPE_H },
+  clipPortrait: { overflow: "hidden" },
   wipeBar: {
     position: "absolute",
     top: 0,
@@ -492,9 +491,6 @@ const s = StyleSheet.create({
     width: 3,
     backgroundColor: frame.accent,
   },
-  wipeTag: { position: "absolute", top: 10, left: 10 },
-  wipeCaption: { marginTop: 14 },
-
   panel: {
     width: "92%",
     maxWidth: 330,
@@ -542,44 +538,12 @@ const s = StyleSheet.create({
   faceText: { fontSize: 11, fontWeight: "700", color: frame.ink },
   likesText: { flexShrink: 1, color: frame.onCanvasMuted, fontSize: 12, fontWeight: "500" },
 
-  together: { width: "100%", maxWidth: 330, gap: 12 },
-  input: {
-    height: 48,
-    borderRadius: 24,
-    paddingHorizontal: 16,
-    justifyContent: "center",
-    backgroundColor: frame.paperRaised,
-  },
-  inputRow: { flexDirection: "row", alignItems: "center" },
-  inputText: { color: frame.ink, fontSize: 15, fontWeight: "500" },
-  caret: { color: frame.accentDeep, fontWeight: "300" },
-  tag: { backgroundColor: frame.accent, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
-  tagText: { color: frame.accentInk, fontSize: 15, fontWeight: "700" },
-  miniRow: { flexDirection: "row", gap: 12 },
-  mini: {
-    flex: 1,
-    height: 84,
-    borderRadius: 20,
-    padding: 11,
-    justifyContent: "space-between",
-    backgroundColor: frame.canvasRaised,
-    borderWidth: 1,
-    borderColor: frame.lineOnCanvas,
-  },
-  miniHead: { flexDirection: "row", alignItems: "center", gap: 7 },
+  sourceRow: { position: "absolute", left: 0, right: 0, top: "22%", flexDirection: "row", gap: 14, justifyContent: "center" },
+  sourceCard: { padding: 5, borderRadius: 13, backgroundColor: "#E9E8D8", alignItems: "center" },
+  sourceName: { color: frame.ink, fontSize: 16, fontWeight: "700", paddingVertical: 5 },
+  replay: { position: "absolute", top: "13%", alignSelf: "center", justifyContent: "center", minHeight: 44, paddingHorizontal: 15, borderRadius: 22, backgroundColor: "rgba(13,19,16,0.8)" },
+  replayText: { color: frame.onCanvas, fontWeight: "600" },
   miniAvatar: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
-  miniName: { color: frame.onCanvasMuted, fontSize: 12, fontWeight: "600" },
-  miniTask: { flexDirection: "row", alignItems: "center", gap: 8 },
-  miniTaskText: { color: frame.onCanvas, fontSize: 14, fontWeight: "600" },
-  joint: {
-    height: 150,
-    borderRadius: 22,
-    overflow: "hidden",
-    borderWidth: 4,
-    borderColor: frame.paperRaised,
-    backgroundColor: frame.inset,
-  },
-  jointTag: { position: "absolute", left: 10, bottom: 10 },
 
   choiceRow: { flexDirection: "row", gap: 22, alignItems: "flex-start" },
   choiceCol: { alignItems: "center", gap: 14 },

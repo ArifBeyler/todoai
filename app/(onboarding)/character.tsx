@@ -1,117 +1,136 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
+import { useAccount } from "@/src/social/account";
 // Post-login character creation: show before/after samples, take a face photo
 // (gallery or front camera), convert it to pixel art and confirm.
 // The photo itself is never rendered here: only the pixel result is shown.
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Camera, Check, Images, ShieldCheck } from "phosphor-react-native";
-import { useMemo, useState } from "react";
-import { Image, Linking, StyleSheet, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { Alert, Image, Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
+import { VISUAL_STYLES } from "@/src/constants/styles";
 import { useSessionStore } from "@state/useSessionStore";
 import { useFTUEStore } from "@state/useFTUEStore";
 import {
+  generateProfilePortrait,
   pickPhoto,
   PermissionError,
-  toPixelArt,
   type PhotoSource,
 } from "@/src/pixel/convert";
 import { PhotoPixelate } from "@/src/pixel/PhotoPixelate";
-import { StyleShowcase, type Sample } from "@/src/pixel/PixelReveal";
-import { renderScene, type Avatar, type Scene } from "@/src/pixel/scene";
+import type { Avatar } from "@/src/pixel/scene";
 import { frame, Paper, PillButton } from "@/src/ui/frame";
 import {
   CanvasHeading,
   CanvasLink,
   OnboardingScreen,
-  ProgressDots,
 } from "@/src/components/OnboardingFrame";
+import { resumeSetup, useDraftKey, useSameAccount } from "@/src/onboarding/flow";
+import { visualGenerationEnabled } from "@/src/services/supabase";
 
-const SAMPLES: Sample[] = [
-  {
-    name: "Deniz",
-    avatar: { hair: 0x59463d, skin: 0xd9a687, shirt: 0x655da1 },
-    scene: "walk",
-    tint: ["#D9E2EA", "#AFC0CF"],
-  },
-  {
-    name: "Ece",
-    avatar: { hair: 0x241c1a, skin: 0xe2b394, shirt: 0x2b2b30 },
-    scene: "read",
-    tint: ["#E8DED5", "#C9B8A8"],
-  },
-  {
-    name: "Mert",
-    avatar: { hair: 0x6b4a2f, skin: 0xc99573, shirt: 0x5f9e91 },
-    scene: "bed",
-    tint: ["#DDE5DA", "#B4C4AE"],
-  },
-];
+const PHOTO_CONSENT =
+  "Karakterini çizmek için seçtiğin fotoğraf fal.ai üzerinden Google’ın görsel modeline gönderilecek.";
 
-const TIPS = [
-  "Yüzün net ve ortada olsun",
-  "Karede tek kişi olsun",
-  "Gün ışığı en iyi sonucu verir",
-];
+function confirmPhotoUpload(): Promise<boolean> {
+  if (Platform.OS === "web") return Promise.resolve(window.confirm(uiText(PHOTO_CONSENT)));
+  return new Promise((resolve) => Alert.alert(
+    uiText("Fotoğrafın nasıl işlenir?"),
+    uiText(PHOTO_CONSENT),
+    [
+      { text: uiText("Vazgeç"), style: "cancel", onPress: () => resolve(false) },
+      { text: uiText("Gönder ve oluştur"), onPress: () => resolve(true) },
+    ],
+    { cancelable: true, onDismiss: () => resolve(false) },
+  ));
+}
 
-const PREVIEW_SCENES: Scene[] = ["walk", "read", "feed"];
+type Portrait = { avatar: Avatar; image: string; aspectRatio: number };
 
 type Phase =
   | { kind: "intro" }
-  | { kind: "working"; photo: string; result?: { avatar: Avatar; image: string } }
-  | { kind: "done"; avatar: Avatar; image: string }
+  | { kind: "working"; photo: string; result?: Portrait }
+  | ({ kind: "done" } & Portrait)
   | { kind: "error"; message: string; settings?: boolean };
 
 const enter = (i: number) =>
   FadeInDown.delay(80 + i * 90).duration(380).reduceMotion(ReduceMotion.System);
 
 export default function CharacterScreen() {
+  useUiLanguage();
   const { from } = useLocalSearchParams<{ from?: string }>();
+  const key = useDraftKey();
+  if (from !== "profile") return <Redirect href={resumeSetup()} />;
+  if (!visualGenerationEnabled) return <Redirect href="/(tabs)/profile" />;
+  return <CharacterStep key={key} />;
+}
+
+function CharacterStep() {
+  useUiLanguage();
+  const { width, height } = useWindowDimensions();
+  const sameAccount = useSameAccount();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const owner = useAccount((a) => a.userId) ?? "local";
+  const profileStyle = useSessionStore((s) => s.profileStyles[owner]) ?? "blok-avatar";
+  const style = VISUAL_STYLES.find((item) => item.value === profileStyle);
   const setAvatar = useSessionStore((s) => s.setPixelAvatar);
   const setAvatarStatus = useFTUEStore((s) => s.setAvatarStatus);
   const [phase, setPhase] = useState<Phase>({ kind: "intro" });
-
-  const previews = useMemo(
-    () =>
-      phase.kind === "done"
-        ? PREVIEW_SCENES.map((sc) => renderScene(sc, phase.avatar))
-        : [],
-    [phase],
-  );
+  const starting = useRef(false);
 
   async function start(source: PhotoSource) {
+    if (starting.current || phase.kind === "working") return;
+    starting.current = true;
     try {
       const uri = await pickPhoto(source);
-      if (!uri) return;
+      if (!uri || !sameAccount()) return;
+      if (!(await confirmPhotoUpload()) || !sameAccount()) return;
       setPhase({ kind: "working", photo: uri });
       setAvatarStatus("processing");
-      const result = await toPixelArt(uri, "walk");
+      const result = await generateProfilePortrait(uri, profileStyle);
+      const aspectRatio = await new Promise<number>((resolve) => {
+        Image.getSize(
+          result.image,
+          (imageWidth, imageHeight) => resolve(imageWidth > 0 && imageHeight > 0 ? imageWidth / imageHeight : 1),
+          () => resolve(1),
+        );
+      });
+      if (!sameAccount()) return;
       // Stays on the pixelating card until the wipe has uncovered the character.
-      setPhase({ kind: "working", photo: uri, result });
+      setPhase({ kind: "working", photo: uri, result: { ...result, aspectRatio } });
     } catch (e) {
+      if (!sameAccount()) return;
       setAvatarStatus("failed");
+      const code = e instanceof Error ? e.message : "";
       setPhase(
         e instanceof PermissionError
           ? {
               kind: "error",
               message:
-                "Kamera izni kapalı. Ayarlardan açabilir ya da galeriden seçebilirsin.",
+                uiText("Kamera izni kapalı. Ayarlardan açabilir ya da galeriden seçebilirsin."),
               settings: true,
             }
           : {
               kind: "error",
-              message:
-                "Bu fotoğrafı çeviremedim. Yüzünün net göründüğü başka bir fotoğraf dene.",
+              message: code === "daily_limit_reached"
+                ? uiText("Bugünkü görsel üretim sınırına ulaştın. Daha sonra tekrar deneyebilirsin.")
+                : code === "stylize_unavailable"
+                  ? uiText("Görsel üretimi şu anda kullanılamıyor. Daha sonra tekrar deneyebilirsin.")
+                  : uiText("Portre oluşturulamadı. Tekrar deneyebilir veya şimdilik bu adımı geçebilirsin."),
             },
       );
+    } finally {
+      starting.current = false;
     }
   }
 
   function leave() {
-    if (from === "profile") router.back();
-    else router.replace("/(onboarding)/notifications");
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)/profile");
   }
 
   function accept() {
-    if (phase.kind !== "done") return;
+    if (phase.kind !== "done" || !sameAccount()) return;
+    useSessionStore.setState({ pixelPortrait: phase.image });
     setAvatar(phase.avatar);
     setAvatarStatus("ready");
     leave();
@@ -123,74 +142,79 @@ export default function CharacterScreen() {
         <PillButton
           tone="light"
           icon={Check}
-          label="Bu benim, devam et"
+          label={from === "profile" ? uiText("Portreyi kaydet") : uiText("Bu benim, devam et")}
           onPress={accept}
         />
         <CanvasLink
-          label="Başka fotoğraf dene"
+          label={uiText("Başka fotoğraf dene")}
           onPress={() => setPhase({ kind: "intro" })}
         />
       </>
     ) : phase.kind === "working" ? (
-      <PillButton tone="light" label="Piksellere çevriliyor…" loading onPress={() => {}} />
+      <PillButton tone="light" label={uiText("Piksellere çevriliyor…")} loading onPress={() => {}} />
     ) : (
       <>
+        {phase.kind === "error" && (
+          <View style={s.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
+            <Text style={s.errorText}>{phase.message}</Text>
+            {phase.settings && (
+              <CanvasLink label={uiText("Ayarları aç")} onPress={() => Linking.openSettings()} />
+            )}
+          </View>
+        )}
         <PillButton
           tone="light"
           icon={Camera}
-          label="Fotoğraf çek"
+          label={uiText("Fotoğraf çek")}
           onPress={() => start("camera")}
         />
         <PillButton
           icon={Images}
-          label="Galeriden seç"
+          label={uiText("Galeriden seç")}
           onPress={() => start("gallery")}
           style={s.secondary}
         />
         <CanvasLink
-          label={from === "profile" ? "Vazgeç" : "Şimdilik örnek karakterle devam et"}
-          onPress={leave}
+          label={from === "profile" ? uiText("Vazgeç") : uiText("Şimdilik örnek karakterle devam et")}
+          onPress={() => { if (!starting.current) leave(); }}
         />
       </>
     );
 
   return (
     <OnboardingScreen
-      top={from === "profile" ? undefined : <ProgressDots count={3} index={1} />}
       footer={footer}
+      showPrints={false}
+      centered={phase.kind === "done"}
     >
       {phase.kind === "done" ? (
         <>
           <CanvasHeading
-            title="İşte sen, piksel hâlinle."
-            body="Tamamladığın her görev bu karakterle yeni bir kareye dönüşecek."
+            title={uiText("Portren hazır.")}
+            body={uiText("Onayladığında profilinde görünecek.")}
+            align="center"
           />
-          <Paper style={s.card}>
-            <Image
-              source={{ uri: phase.image }}
-              style={s.result}
-              accessibilityLabel="Senin piksel karakterin"
-            />
-            <View style={s.previewRow}>
-              {previews.map((uri, i) => (
-                <Animated.View key={i} entering={enter(i + 2)} style={s.preview}>
-                  <Image source={{ uri }} style={s.previewImage} />
-                </Animated.View>
-              ))}
-            </View>
-          </Paper>
+          <Image
+            source={{ uri: phase.image }}
+            style={[s.result, {
+              width: Math.min(Math.min(width, 520) - 36, height * 0.5 * phase.aspectRatio),
+              aspectRatio: phase.aspectRatio,
+            }]}
+            resizeMode="contain"
+            accessibilityLabel={uiText("Senin portren")}
+          />
         </>
       ) : phase.kind === "working" ? (
         <>
           <CanvasHeading
-            title="Piksellere çeviriyoruz…"
-            body="Yüz hatların, saç ve kıyafet renklerin karaktere aktarılıyor."
+            title={uiText("Piksellere çeviriyoruz…")}
+            body={style ? uiText("{{v1}} portren hazırlanıyor.", [style.label]) : uiText("Portren hazırlanıyor.")}
           />
           <Paper style={s.card}>
             <PhotoPixelate
               source={phase.photo}
               image={phase.result?.image}
-              label="Karakterin hazırlanıyor"
+              label={uiText("Karakterin hazırlanıyor")}
               onRevealed={() => phase.result && setPhase({ kind: "done", ...phase.result })}
             />
           </Paper>
@@ -198,42 +222,27 @@ export default function CharacterScreen() {
       ) : (
         <>
           <CanvasHeading
-            title="Karede sen ol."
-            body="Yüzünün belli olduğu bir fotoğraf ekle, onu bu tarzda bir piksel karaktere çevirelim."
+            title={uiText("Profil fotoğrafını ekle.")}
+            body={style
+              ? uiText("Seçtiğin fotoğraf {{v1}} stilinde portreye dönüşecek.", [style.label])
+              : uiText("Bir fotoğraf seç veya kamerayla çek.")}
           />
-          <Animated.View entering={enter(0)}>
-            <Paper style={s.card}>
-              <StyleShowcase samples={SAMPLES} />
-            </Paper>
-          </Animated.View>
-          <Animated.View entering={enter(1)} style={s.tips}>
-            {TIPS.map((t) => (
-              <View key={t} style={s.tip}>
-                <View style={s.bullet} />
-                <Text style={s.tipText}>{t}</Text>
-              </View>
-            ))}
-          </Animated.View>
+          {style && (
+            <Animated.View
+              entering={enter(0)}
+              style={s.examples}
+              accessible
+              accessibilityLabel={uiText("{{v1}} portre örnekleri", [style.label])}
+            >
+              <Image source={style.woman.portrait} style={s.example} resizeMode="cover" />
+              <Image source={style.man.portrait} style={s.example} resizeMode="cover" />
+            </Animated.View>
+          )}
+          <Text style={s.tip}>{uiText("Yüzün net ve ortada olsun. Doğal ışıkta çekilmiş tek kişilik bir kare seç.")}</Text>
           <Animated.View entering={enter(2)} style={s.privacy}>
             <ShieldCheck size={18} color={frame.onCanvas} weight="fill" />
-            <Text style={s.privacyText}>
-              Fotoğrafın hiçbir yerde paylaşılmaz. Sadece piksel hâli
-              kullanılır, orijinali dönüşümden sonra silinir.
-            </Text>
+            <Text style={s.privacyText}>{uiText("Seçtiğin fotoğraf piksel dönüşümü için işlenir. Profilinde onayladığın piksel portre görünür.")}</Text>
           </Animated.View>
-          {phase.kind === "error" ? (
-            <View style={s.error} accessibilityRole="alert">
-              <Text style={s.errorText}>{phase.message}</Text>
-              {phase.settings ? (
-                <PillButton
-                  tone="danger"
-                  label="Ayarları aç"
-                  onPress={() => Linking.openSettings()}
-                  style={s.settings}
-                />
-              ) : null}
-            </View>
-          ) : null}
         </>
       )}
     </OnboardingScreen>
@@ -242,20 +251,16 @@ export default function CharacterScreen() {
 
 const s = StyleSheet.create({
   card: { padding: 6, paddingBottom: 14, marginHorizontal: 6 },
-  result: { width: "100%", aspectRatio: 1.37, borderRadius: 28, backgroundColor: "#1B1D21" },
+  result: { alignSelf: "center", borderRadius: 24 },
   secondary: { backgroundColor: frame.canvasButton, marginTop: 6 },
-  previewRow: { flexDirection: "row", gap: 6, marginTop: 6 },
-  preview: { flex: 1, borderRadius: 18, overflow: "hidden" },
-  previewImage: { width: "100%", aspectRatio: 1.37 },
-  tips: { paddingHorizontal: 20, paddingTop: 16, gap: 8 },
-  tip: { flexDirection: "row", alignItems: "center", gap: 10 },
-  bullet: { width: 6, height: 6, backgroundColor: frame.onCanvasMuted },
-  tipText: { color: frame.onCanvas, fontSize: 15 },
+  examples: { flexDirection: "row", gap: 8, paddingHorizontal: 16 },
+  example: { flex: 1, aspectRatio: 1, borderRadius: 20, backgroundColor: frame.canvasRaised },
+  tip: { marginHorizontal: 18, marginTop: 12, color: frame.onCanvas, fontSize: 15, lineHeight: 21 },
   privacy: {
     flexDirection: "row",
     gap: 10,
     marginHorizontal: 12,
-    marginTop: 16,
+    marginTop: 10,
     padding: 14,
     borderRadius: 20,
     backgroundColor: frame.canvasRaised,
@@ -267,18 +272,15 @@ const s = StyleSheet.create({
     lineHeight: 19,
   },
   error: {
-    marginHorizontal: 12,
-    marginTop: 12,
+    marginBottom: 4,
     padding: 12,
-    gap: 10,
     borderRadius: 16,
-    backgroundColor: frame.dangerSoft,
+    backgroundColor: frame.canvasRaised,
   },
   errorText: {
-    color: frame.danger,
+    color: frame.onCanvas,
     fontSize: 14,
     lineHeight: 20,
     textAlign: "center",
   },
-  settings: { backgroundColor: "white" },
 });

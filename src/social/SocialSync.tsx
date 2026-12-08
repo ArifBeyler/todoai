@@ -49,6 +49,10 @@ export function SocialSync() {
       queryKey: ["friends"],
       predicate: (q) => q.queryKey[1] !== mine[1],
     });
+    client.removeQueries({
+      queryKey: ["direct-messages"],
+      predicate: (q) => q.queryKey[1] !== userId,
+    });
     if (!userId) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;

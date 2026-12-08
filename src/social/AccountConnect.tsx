@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 // "Hesabını bağla" card for screens that need a real account (invites,
 // friendships, Ayarlar > Hesap). Three ways, each keeping this phone's
 // anonymous account (same user id) when it is new:
@@ -23,6 +24,7 @@ import {
   normalizeEmail,
   sendEmailLink,
   sendSignInLink,
+  signInWithPassword,
   switchToGoogle,
   type EmailResult,
   type GoogleResult,
@@ -37,7 +39,7 @@ function ask(title: string, body: string, yes: string): Promise<boolean> {
       title,
       body,
       [
-        { text: "Vazgeç", style: "cancel", onPress: () => resolve(false) },
+        { text: uiText("Vazgeç"), style: "cancel", onPress: () => resolve(false) },
         { text: yes, onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },
@@ -46,12 +48,11 @@ function ask(title: string, body: string, yes: string): Promise<boolean> {
 }
 
 const EMAIL_TEXT: Record<Exclude<EmailResult["kind"], "sent" | "exists">, string> = {
-  invalid: "Geçerli bir e-posta adresi yaz (ör. ad@gmail.com).",
-  no_account: "Bu e-postayla açılmış bir hesap bulunamadı. Adresi kontrol et ya da bu hesabı bağla.",
-  rate_limited: "Çok sık bağlantı istendi. Bir dakika bekleyip yeniden dene.",
-  not_authorized:
-    "Bu adrese şu an e-posta gönderemiyoruz. Pilot sürümde yalnız izin verilen adreslere bağlantı gidiyor; izinli bir adres dene ya da Apple ile bağlan.",
-  error: "Bağlantı gönderilemedi. İnternet bağlantını kontrol edip yeniden dene.",
+  get invalid() { return uiText("Geçerli bir e-posta adresi yaz (ör. ad@gmail.com)."); },
+  get no_account() { return uiText("Bu e-postayla açılmış bir hesap bulunamadı. Adresi kontrol et ya da bu hesabı bağla."); },
+  get rate_limited() { return uiText("Çok sık bağlantı istendi. Bir dakika bekleyip yeniden dene."); },
+  get not_authorized() { return uiText("Bu adrese şu an e-posta gönderemiyoruz. Pilot sürümde yalnız izin verilen adreslere bağlantı gidiyor; izinli bir adres dene ya da Apple ile bağlan."); },
+  get error() { return uiText("Bağlantı gönderilemedi. İnternet bağlantını kontrol edip yeniden dene."); },
 };
 
 const RESEND_SECONDS = 60;
@@ -72,9 +73,13 @@ export function EmailConnect({
   /** False on a real account: only "sign into another account" is offered. */
   allowLink?: boolean;
 }) {
+  useUiLanguage();
   const pendingEmail = useAccount((a) => a.pendingEmail);
   const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState("");
+  const [usePassword, setUsePassword] = useState(false);
+  const [password, setPassword] = useState("");
+  const passwordEntry = mode === "signin" && usePassword;
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [sentMode, setSentMode] = useState<"link" | "signin">("link");
@@ -99,9 +104,9 @@ export function EmailConnect({
     if (
       !confirmed &&
       !(await ask(
-        "Var olan hesabına geçilsin mi?",
-        `${address} adresine giriş bağlantısı göndereceğiz. Bağlantıyı açınca bu telefonda o hesap kullanılır. ${SWITCH_BODY}`,
-        "Bağlantı gönder",
+        uiText("Var olan hesabına geçilsin mi?"),
+        uiText("{{v1}} adresine giriş bağlantısı göndereceğiz. Bağlantıyı açınca bu telefonda o hesap kullanılır. {{v2}}", [address, uiText(SWITCH_BODY)]),
+        uiText("Bağlantı gönder"),
       ))
     ) {
       return;
@@ -121,6 +126,17 @@ export function EmailConnect({
     setBusy(true);
     setMessage(null);
     try {
+      if (passwordEntry && !resend) {
+        if (!useAccount.getState().isAnonymous && !(await ask(uiText("Hesap değiştirilsin mi?"), uiText(SWITCH_BODY), uiText("Hesaba geç")))) return;
+        if (await signInWithPassword(address, password)) {
+          setPassword("");
+          setEmail("");
+          haptic("success");
+        } else {
+          setMessage(uiText("Giriş yapılamadı. E-posta adresini ve parolanı kontrol et."));
+        }
+        return;
+      }
       if ((resend ? sentMode : mode) === "signin") {
         // A resend repeats a sign-in the user already confirmed.
         await signIn(address, resend);
@@ -132,9 +148,9 @@ export function EmailConnect({
       } else if (res.kind === "exists") {
         if (
           await ask(
-            "Bu e-postanın zaten bir hesabı var",
-            `${address} başka bir ${APP_NAME} hesabına bağlı. O hesaba giriş bağlantısı gönderelim mi? ${SWITCH_BODY}`,
-            "Mevcut hesabıma geç",
+            uiText("Bu e-postanın zaten bir hesabı var"),
+            uiText("{{v1}} başka bir {{v2}} hesabına bağlı. O hesaba giriş bağlantısı gönderelim mi? {{v3}}", [address, APP_NAME, uiText(SWITCH_BODY)]),
+            uiText("Mevcut hesabıma geç"),
           )
         ) {
           await signIn(address, true);
@@ -142,6 +158,8 @@ export function EmailConnect({
       } else {
         setMessage(EMAIL_TEXT[res.kind]);
       }
+    } catch {
+      setMessage(uiText("Bağlantı kurulamadı. İnternet bağlantını kontrol edip yeniden dene."));
     } finally {
       setBusy(false);
     }
@@ -150,20 +168,18 @@ export function EmailConnect({
   if (sentTo) {
     return (
       <View style={s.emailBox}>
-        <Text style={s.sentTitle}>E-postanı kontrol et</Text>
+        <Text style={s.sentTitle}>{uiText("E-postanı kontrol et")}</Text>
         <Text style={s.body}>
-          {sentTo} adresine tek kullanımlık bir bağlantı gönderdik.{" "}
-          <Text style={s.strong}>E-postayı bu telefonda aç</Text> ve bağlantıya dokun; başka bir cihazda
-          açılırsa çalışmaz. Gelmediyse gereksiz klasörüne de bak.
-        </Text>
+          {sentTo}{" " + uiText("adresine tek kullanımlık bir bağlantı gönderdik.")}{" "}
+          <Text style={s.strong}>{uiText("E-postayı bu telefonda aç")}</Text>{" " + uiText("ve bağlantıya dokun; başka bir cihazda açılırsa çalışmaz. Gelmediyse gereksiz klasörüne de bak.")}</Text>
         <Text style={s.note}>
           {sentMode === "link"
-            ? "Bağlantıyı açana kadar bu hesap misafir olarak kalır. Yalnız en son gönderilen bağlantı çalışır."
-            : "Bağlantıyı açana kadar bu telefondaki hesap değişmez. Yalnız en son gönderilen bağlantı çalışır."}
+            ? uiText("Bağlantıyı açana kadar bu hesap misafir olarak kalır. Yalnız en son gönderilen bağlantı çalışır.")
+            : uiText("Bağlantıyı açana kadar bu telefondaki hesap değişmez. Yalnız en son gönderilen bağlantı çalışır.")}
         </Text>
         <View style={s.row}>
           <PillButton
-            label={wait > 0 ? `Yeniden gönder (${wait})` : "Yeniden gönder"}
+            label={wait > 0 ? uiText("Yeniden gönder ({{v1}})", [wait]) : uiText("Yeniden gönder")}
             tone="light"
             disabled={wait > 0}
             loading={busy}
@@ -171,7 +187,7 @@ export function EmailConnect({
             style={s.grow}
           />
           <PillButton
-            label="Farklı e-posta"
+            label={uiText("Farklı e-posta")}
             tone="light"
             onPress={() => {
               setSentTo(null);
@@ -192,10 +208,10 @@ export function EmailConnect({
   return (
     <View style={s.emailBox}>
       <Text style={s.label}>
-        {mode === "link" ? "E-posta ile bağla" : "Var olan hesabına e-posta ile giriş"}
+        {mode === "link" ? uiText("E-posta ile bağla") : uiText("Var olan hesabına e-posta ile giriş")}
       </Text>
       {mode === "link" && pendingEmail ? (
-        <Text style={s.note}>{pendingEmail} için gönderilen bağlantı henüz açılmadı.</Text>
+        <Text style={s.note}>{pendingEmail}{" " + uiText("için gönderilen bağlantı henüz açılmadı.")}</Text>
       ) : null}
       <TextInput
         value={email}
@@ -203,7 +219,7 @@ export function EmailConnect({
           setEmail(t);
           if (message) setMessage(null);
         }}
-        placeholder="ad@gmail.com"
+        placeholder={uiText("ad@gmail.com")}
         placeholderTextColor={frame.faint}
         keyboardType="email-address"
         textContentType="emailAddress"
@@ -211,15 +227,20 @@ export function EmailConnect({
         autoCapitalize="none"
         autoCorrect={false}
         maxLength={254}
-        returnKeyType="send"
-        onSubmitEditing={() => send()}
-        accessibilityLabel="E-posta adresi"
+        returnKeyType={passwordEntry ? "done" : "send"}
+        onSubmitEditing={() => { if (!passwordEntry) void send(); }}
+        accessibilityLabel={uiText("E-posta adresi")}
         style={s.input}
       />
+      {passwordEntry && <TextInput
+        value={password} onChangeText={setPassword} placeholder={uiText("Parola")} accessibilityLabel={uiText("Parola")}
+        secureTextEntry autoCapitalize="none" autoCorrect={false} textContentType="password" autoComplete="current-password"
+        placeholderTextColor={frame.faint} style={s.input} returnKeyType="go" onSubmitEditing={() => { if (password) void send(); }}
+      />}
       <PillButton
-        label="Bağlantı gönder"
+        label={passwordEntry ? uiText("Parolayla giriş yap") : uiText("Bağlantı gönder")}
         icon={EnvelopeSimple}
-        disabled={!email.trim()}
+        disabled={!email.trim() || (passwordEntry && !password)}
         loading={busy}
         onPress={() => send()}
       />
@@ -228,19 +249,25 @@ export function EmailConnect({
           {message}
         </Text>
       ) : null}
+      {mode === "signin" && <Pressable accessibilityRole="button" disabled={busy}
+        onPress={() => { setUsePassword(!usePassword); setPassword(""); setMessage(null); }} style={s.emailLink}>
+        <Text style={s.switchMode}>{passwordEntry ? uiText("E-posta bağlantısı kullan") : uiText("Parola kullan")}</Text>
+      </Pressable>}
       {allowLink ? (
         <Pressable
           accessibilityRole="button"
           onPress={() => {
             setMode(mode === "link" ? "signin" : "link");
+            setPassword("");
+            setUsePassword(false);
             setMessage(null);
           }}
           hitSlop={8}
         >
           <Text style={s.switchMode}>
             {mode === "link"
-              ? "Daha önce açtığın bir hesap mı var? Var olan hesabına giriş yap"
-              : "Bu telefondaki hesabı e-postayla bağla"}
+              ? uiText("Daha önce açtığın bir hesap mı var? Var olan hesabına giriş yap")
+              : uiText("Bu telefondaki hesabı e-postayla bağla")}
           </Text>
         </Pressable>
       ) : null}
@@ -255,15 +282,16 @@ export function EmailConnect({
  * identity already has an account does it offer, after confirmation, to
  * switch to it, so it can never open a blank new account by accident.
  */
-export function GoogleConnect() {
+export function GoogleConnect({ dark = false }: { dark?: boolean } = {}) {
+  useUiLanguage();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   if (!googleEnabled) return null;
 
   const report = (r: GoogleResult) => {
     if (r.kind === "linked" || r.kind === "switched") haptic("success");
-    else if (r.kind === "error") setMessage("Google ile bağlanılamadı. Yeniden dene.");
-    else if (r.kind === "unavailable") setMessage("Google ile giriş bu sürümde kapalı.");
+    else if (r.kind === "error") setMessage(uiText("Google ile bağlanılamadı. Yeniden dene."));
+    else if (r.kind === "unavailable") setMessage(uiText("Google ile giriş bu sürümde kapalı."));
   };
 
   const run = async () => {
@@ -275,9 +303,9 @@ export function GoogleConnect() {
       if (r.kind === "exists") {
         if (
           await ask(
-            `Bu Google hesabının zaten bir ${APP_NAME} hesabı var`,
-            SWITCH_BODY,
-            "Mevcut hesabıma geç",
+            uiText("Bu Google hesabının zaten bir {{v1}} hesabı var", [APP_NAME]),
+            uiText(SWITCH_BODY),
+            uiText("Mevcut hesabıma geç"),
           )
         ) {
           report(await switchToGoogle());
@@ -293,9 +321,9 @@ export function GoogleConnect() {
   return (
     <View>
       <PillButton
-        label="Google ile devam et"
+        label={uiText("Google ile devam et")}
         icon={GoogleLogo}
-        tone="light"
+        tone={dark ? "dark" : "light"}
         loading={busy}
         onPress={run}
       />
@@ -310,7 +338,8 @@ export function GoogleConnect() {
 
 // ── Card ──────────────────────────────────────────────────────────────────
 
-export function AccountConnect({ reason, returnTo }: { reason: string; returnTo: string }) {
+export function AccountConnect({ reason, returnTo, entryMode }: { reason?: string; returnTo: string; entryMode?: "signup" | "signin" }) {
+  useUiLanguage();
   const [appleOk, setAppleOk] = useState<boolean | null>(null);
   const [appleBusy, setAppleBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -330,15 +359,15 @@ export function AccountConnect({ reason, returnTo }: { reason: string; returnTo:
       if (result.kind === "linked") {
         haptic("success");
       } else if (result.kind === "exists") {
-        if (await ask("Bu Apple kimliğinin zaten bir hesabı var", SWITCH_BODY, "Mevcut hesabıma geç")) {
+        if (await ask(uiText("Bu Apple kimliğinin zaten bir hesabı var"), uiText(SWITCH_BODY), uiText("Mevcut hesabıma geç"))) {
           const switched = await switchToApple(result.token);
           if (switched === "switched") haptic("success");
-          else if (switched === "error") setMessage("Hesabına geçilemedi. Yeniden dene.");
+          else if (switched === "error") setMessage(uiText("Hesabına geçilemedi. Yeniden dene."));
         }
       } else if (result.kind === "unavailable") {
-        setMessage("Apple ile giriş bu cihazda kullanılamıyor.");
+        setMessage(uiText("Apple ile giriş bu cihazda kullanılamıyor."));
       } else if (result.kind === "error") {
-        setMessage("Apple ile bağlanılamadı. Yeniden dene.");
+        setMessage(uiText("Apple ile bağlanılamadı. Yeniden dene."));
       }
     } finally {
       setAppleBusy(false);
@@ -346,9 +375,9 @@ export function AccountConnect({ reason, returnTo }: { reason: string; returnTo:
   };
 
   return (
-    <View style={s.card}>
-      <Text style={s.title}>Hesabını bağla</Text>
-      <Text style={s.body}>{reason}</Text>
+    <View style={entryMode ? s.entry : s.card}>
+      {!entryMode && <Text style={s.title}>{uiText("Hesabını bağla")}</Text>}
+      {reason && <Text style={s.body}>{reason}</Text>}
 
       {appleOk === null || appleBusy ? (
         <ActivityIndicator style={s.apple} color={frame.ink} />
@@ -356,7 +385,7 @@ export function AccountConnect({ reason, returnTo }: { reason: string; returnTo:
         <AppleAuthentication.AppleAuthenticationButton
           buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
           buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-          cornerRadius={14}
+          cornerRadius={entryMode ? 26 : 14}
           style={s.apple}
           onPress={runApple}
         />
@@ -367,13 +396,17 @@ export function AccountConnect({ reason, returnTo }: { reason: string; returnTo:
         </Text>
       ) : null}
 
-      <GoogleConnect />
+      <GoogleConnect dark={!!entryMode} />
 
       {showEmail || pendingEmail ? (
-        <EmailConnect mode="link" returnTo={returnTo} />
+        <EmailConnect mode={entryMode === "signin" ? "signin" : "link"} allowLink={!entryMode} returnTo={returnTo} />
+      ) : entryMode ? (
+        <Pressable accessibilityRole="button" onPress={() => setShowEmail(true)} style={s.emailLink}>
+          <Text style={s.strong}>{uiText("E-posta ile devam et")}</Text>
+        </Pressable>
       ) : (
         <PillButton
-          label="E-posta ile devam et"
+          label={uiText("E-posta ile devam et")}
           icon={EnvelopeSimple}
           tone="light"
           onPress={() => setShowEmail(true)}
@@ -384,6 +417,8 @@ export function AccountConnect({ reason, returnTo }: { reason: string; returnTo:
 }
 
 const s = StyleSheet.create({
+  entry: { gap: 9 },
+  emailLink: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   card: {
     gap: 10,
     padding: 16,

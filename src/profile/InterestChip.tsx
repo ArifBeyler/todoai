@@ -15,10 +15,12 @@ import { frame } from "@/src/ui/frame";
 export function InterestChip({
   label,
   selected,
+  disabled = false,
   onPress,
 }: {
   label: string;
   selected: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   const on = useSharedValue(selected ? 1 : 0);
@@ -32,10 +34,11 @@ export function InterestChip({
   return (
     <PressScale
       onPress={onPress}
+      disabled={disabled}
       scale={0.92}
       accessibilityRole="checkbox"
       accessibilityLabel={label}
-      accessibilityState={{ checked: selected }}
+      accessibilityState={{ checked: selected, disabled }}
     >
       <Animated.View style={[s.chip, fill]}>
         {selected ? <Check size={14} color={frame.accentInk} weight="bold" /> : null}

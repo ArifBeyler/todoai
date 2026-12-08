@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
+import { useProfileAge } from "@/src/profile/useProfileAge";
 // Invite confirmation, opened by dayframe://invite/KOD (cold start or while
 // running) or by typing a code. The code is kept (usePendingInvite) until it
 // is used or dismissed, so sign-in (Apple, Google, email link), onboarding or a restart don't lose
@@ -10,6 +12,7 @@ import { Check, UserPlus } from "phosphor-react-native";
 import { backendEnabled } from "@/src/services/supabase";
 import { useAccount, useIsRealAccount } from "@/src/social/account";
 import { AccountConnect } from "@/src/social/AccountConnect";
+import { ProfileCompletion } from "@/src/profile/ProfileCompletion";
 import {
   groupCode,
   INVITE_ERROR_TEXT,
@@ -29,9 +32,12 @@ const FINAL: InviteError[] = ["invalid", "expired", "used", "own_code"];
 const toFriends = () => router.replace("/invite");
 
 export default function InviteScreen() {
+  useUiLanguage();
   const params = useLocalSearchParams<{ code?: string }>();
   const code = normalizeCode(String(params.code ?? ""));
   const real = useIsRealAccount();
+  const { age } = useProfileAge();
+  const adult = age != null && age >= 18;
   const ready = useAccount((a) => a.ready);
   const setPending = usePendingInvite((st) => st.set);
   const onboarded = useSessionStore((st) => st.onboardingCompleted);
@@ -74,9 +80,9 @@ export default function InviteScreen() {
 
   if (!backendEnabled) {
     return (
-      <FrameScreen title="Davet" back>
+      <FrameScreen title={uiText("Davet")} back>
         <Paper style={s.paper}>
-          <Text style={s.body}>Bu sürümde sunucu bağlı değil, davetler kullanılamıyor.</Text>
+          <Text style={s.body}>{uiText("Bu sürümde sunucu bağlı değil, davetler kullanılamıyor.")}</Text>
         </Paper>
       </FrameScreen>
     );
@@ -84,48 +90,50 @@ export default function InviteScreen() {
 
   if (friend) {
     return (
-      <FrameScreen title="Davet" back={toFriends}>
+      <FrameScreen title={uiText("Davet")} back={toFriends}>
         <Appear index={0}>
           <Paper style={[s.paper, s.center]}>
             <Image source={{ uri: friend.who.image }} style={s.portrait} accessibilityIgnoresInvertColors />
             <View style={s.done}>
               <Check size={16} color={frame.success} weight="bold" />
               <Text style={s.doneText}>
-                {friend.already ? "Zaten arkadaşsınız" : "Artık arkadaşsınız"}
+                {friend.already ? uiText("Zaten arkadaşsınız") : uiText("Artık arkadaşsınız")}
               </Text>
             </View>
             <Text style={s.title}>{friend.who.name}</Text>
-            <PillButton label="Arkadaşlarım" onPress={toFriends} style={s.wide} />
+            <PillButton label={uiText("Arkadaşlarım")} onPress={toFriends} style={s.wide} />
           </Paper>
+        </Appear>
+        <Appear index={1}>
+          <ProfileCompletion style={s.paper} />
         </Appear>
       </FrameScreen>
     );
   }
 
   return (
-    <FrameScreen title="Davet" back>
+    <FrameScreen title={uiText("Davet")} back>
       <Appear index={0}>
         <Paper style={s.paper}>
           <View style={s.head}>
             <UserPlus size={22} color={frame.ink} weight="bold" />
-            <Text style={s.title}>Arkadaşlık daveti</Text>
+            <Text style={s.title}>{uiText("Arkadaşlık daveti")}</Text>
           </View>
-          <Text style={s.body}>
-            Kabul edersen davet eden kişiyle arkadaş olursunuz ve birbirinizin piksel profilini görürsünüz.
-          </Text>
-          <Text style={s.code} accessibilityLabel={`Kod ${code.split("").join(" ")}`}>
-            {code ? groupCode(code) : "Kod yok"}
+          <Text style={s.body}>{uiText("Kabul edersen davet eden kişiyle arkadaş olursunuz ve birbirinizin piksel profilini görürsünüz.")}</Text>
+          <Text style={s.code} accessibilityLabel={uiText("Kod {{v1}}", [code.split("").join(" ")])}>
+            {code ? groupCode(code) : uiText("Kod yok")}
           </Text>
 
           {ready && !real ? (
             <View style={s.apple}>
               <AccountConnect
                 returnTo={`/invite/${code}`}
-                reason="Daveti kabul etmek için hesabını Apple, Google ya da e-postayla bağla. Davet bu ekranda seni bekler."
+                reason={uiText("Daveti kabul etmek için hesabını Apple, Google ya da e-postayla bağla. Davet bu ekranda seni bekler.")}
               />
             </View>
           ) : null}
 
+          {real && !adult ? <Text style={s.body}>{INVITE_ERROR_TEXT.age_restricted}</Text> : null}
           {error ? (
             <Text accessibilityLiveRegion="polite" style={s.error}>
               {INVITE_ERROR_TEXT[error]}
@@ -133,14 +141,14 @@ export default function InviteScreen() {
           ) : null}
 
           <PillButton
-            label="Daveti kabul et"
+            label={uiText("Daveti kabul et")}
             icon={Check}
-            disabled={!real || code.length < 10 || (!!error && FINAL.includes(error))}
+            disabled={!real || !adult || code.length < 10 || (!!error && FINAL.includes(error))}
             loading={busy}
             onPress={accept}
             style={s.wide}
           />
-          <PillButton label="Vazgeç" tone="light" onPress={dismiss} style={s.secondary} />
+          <PillButton label={uiText("Vazgeç")} tone="light" onPress={dismiss} style={s.secondary} />
         </Paper>
       </Appear>
     </FrameScreen>
