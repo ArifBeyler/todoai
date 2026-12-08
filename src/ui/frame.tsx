@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 // DayFrame screen kit. Every screen uses the language of the home screen (Günlüğüm):
 // a near-black canvas, light "paper" cards with large radii, dark pill buttons and
 // muted inset surfaces. Use these instead of the older tokens in ./tokens.
@@ -76,6 +77,7 @@ export function FrameScreen({
   bottomPadding,
   contentStyle,
 }: ScreenProps) {
+  useUiLanguage();
   const insets = useSafeAreaInsets();
   const header = (
     <FrameHeader title={title} back={back} right={right} top={insets.top} />
@@ -114,12 +116,13 @@ export function FrameHeader({
   right?: ReactNode;
   top: number;
 }) {
+  useUiLanguage();
   return (
     <View style={[s.header, { marginTop: top + 8 }]}>
       {back ? (
         <IconButton
           icon={ArrowLeft}
-          label="Geri"
+          label={uiText("Geri")}
           onPress={() =>
             typeof back === "function"
               ? back()
@@ -147,21 +150,27 @@ export function IconButton({
   label,
   onPress,
   tone = "canvas",
+  loading = false,
 }: {
   icon: Icon;
   label: string;
+  loading?: boolean;
   onPress: () => void;
   tone?: "canvas" | "paper";
 }) {
+  useUiLanguage();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      disabled={loading}
+      accessibilityState={{ busy: loading, disabled: loading }}
       hitSlop={6}
       onPress={onPress}
     >
       <View style={[s.iconButton, tone === "paper" && s.iconButtonPaper]}>
-        <I size={20} color={tone === "paper" ? frame.ink : "white"} />
+        {loading ? <DotLoader size={18} color={tone === "paper" ? frame.ink : "white"} />
+          : <I size={20} color={tone === "paper" ? frame.ink : "white"} />}
       </View>
     </Pressable>
   );
@@ -179,6 +188,7 @@ export function Paper({
   title?: string;
   trailing?: ReactNode;
 }) {
+  useUiLanguage();
   return (
     <View style={[s.paper, style]}>
       {title ? (
@@ -200,6 +210,7 @@ export function Caption({
   children: ReactNode;
   style?: StyleProp<TextStyle>;
 }) {
+  useUiLanguage();
   return <Text style={[s.caption, style]}>{children}</Text>;
 }
 
@@ -211,6 +222,7 @@ export function Inset({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
+  useUiLanguage();
   return <View style={[s.inset, style]}>{children}</View>;
 }
 
@@ -234,6 +246,7 @@ export function Row({
   /** Overrides the spoken label (defaults to `label`). */
   accessibilityLabel?: string;
 }) {
+  useUiLanguage();
   const content = (
     <View style={[s.row, !last && s.rowLine]}>
       {I ? (
@@ -284,6 +297,7 @@ export function PillButton({
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
+  useUiLanguage();
   const fg =
     tone === "dark"
       ? "white"
@@ -338,6 +352,7 @@ export function CanvasChip({
   icon?: Icon;
   onPress: () => void;
 }) {
+  useUiLanguage();
   return (
     <Pressable
       accessibilityRole="button"
@@ -358,6 +373,7 @@ export function StatStrip({
 }: {
   items: { icon: Icon; label: string; value: string | number }[];
 }) {
+  useUiLanguage();
   return (
     <View style={s.stats}>
       {items.map(({ icon: I, label, value }) => (
@@ -382,6 +398,7 @@ export function Metric({
   label: string;
   style?: StyleProp<ViewStyle>;
 }) {
+  useUiLanguage();
   return (
     <View style={[s.metric, style]}>
       <Text style={s.metricValue}>{value}</Text>
@@ -399,6 +416,7 @@ export function EmptyNote({
   body?: string;
   action?: ReactNode;
 }) {
+  useUiLanguage();
   return (
     <View style={s.empty}>
       <BreathingDots color={frame.ink} size={38} style={{ marginBottom: 6 }} />

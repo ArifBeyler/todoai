@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { ImageBackground, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import type { VisualModel } from "@state/useTodoStore";
 import { LinearGradient } from "expo-linear-gradient";
@@ -22,6 +23,7 @@ export const VisualBanner = ({
   onPressAssistant,
   onPressScore,
 }: VisualBannerProps) => {
+  useUiLanguage();
   const heroSource = visual?.imageUrl ? { uri: visual.imageUrl } : fallbackHero;
 
   if (isGenerating) {
@@ -32,8 +34,8 @@ export const VisualBanner = ({
         end={{ x: 1, y: 1 }}
         style={styles.heroLoading}
       >
-        <Text style={styles.loadingTitle}>Görsel hazırlanıyor...</Text>
-        <Text style={styles.loadingSub}>Yapay zekâ gününüzü sahneye dönüştürüyor.</Text>
+        <Text style={styles.loadingTitle}>{uiText("Görsel hazırlanıyor...")}</Text>
+        <Text style={styles.loadingSub}>{uiText("Yapay zekâ gününüzü sahneye dönüştürüyor.")}</Text>
       </LinearGradient>
     );
   }
@@ -64,7 +66,7 @@ export const VisualBanner = ({
             onPress={onPressAssistant}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel="AI asistanina git"
+            accessibilityLabel={uiText("AI asistanina git")}
           >
             <Sparkle size={14} color="#F8F6F2" weight="fill" />
             <Text style={styles.assistantText}>AI</Text>
@@ -77,7 +79,7 @@ export const VisualBanner = ({
               onPress={onPressScore}
               hitSlop={10}
               accessibilityRole="button"
-              accessibilityLabel="Uretkenlik skor detaylarini ac"
+              accessibilityLabel={uiText("Uretkenlik skor detaylarini ac")}
             >
               <TrendUp size={11} color="#D8F8E4" weight="bold" />
               <Text style={styles.scoreValue}>{productivityScore}</Text>

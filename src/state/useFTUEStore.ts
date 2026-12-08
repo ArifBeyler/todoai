@@ -32,6 +32,7 @@ export type GenerationEligibility =
   | "failed";
 
 type FTUEState = {
+  introPage: number;
   onboardingSlidesCompleted: boolean;
   pixelTourSeen: boolean;
   accountGateCompleted: boolean;
@@ -76,6 +77,7 @@ export const isPaywallOnCooldown = (dismissedAt: number | null): boolean => {
 export const useFTUEStore = create<FTUEState>()(
   persist(
     (set) => ({
+      introPage: 0,
       onboardingSlidesCompleted: false,
       pixelTourSeen: false,
       accountGateCompleted: false,
@@ -140,7 +142,8 @@ export const useFTUEStore = create<FTUEState>()(
 
       resetFTUE: () =>
         set({
-          onboardingSlidesCompleted: false,
+          introPage: 0,
+      onboardingSlidesCompleted: false,
       pixelTourSeen: false,
           accountGateCompleted: false,
           isGuestUser: false,
@@ -158,6 +161,13 @@ export const useFTUEStore = create<FTUEState>()(
     }),
     {
       name: "dayframe-ftue",
+      version: 1,
+      migrate: (persisted) => {
+        const state = persisted as Partial<FTUEState>;
+        // Keep the same content for users who already advanced in the three-page intro.
+        const page = state.introPage ?? 0;
+        return { ...state, introPage: page > 0 ? Math.min(3, page + 1) : 0 } as FTUEState;
+      },
       skipHydration: true,
       storage: createJSONStorage(() => AsyncStorage),
     },

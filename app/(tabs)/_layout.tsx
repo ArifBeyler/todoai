@@ -1,69 +1,53 @@
-import { Tabs } from "expo-router";
-import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { useContext, useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { useSharedValue } from "react-native-reanimated";
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
+import { Redirect, Tabs } from "expo-router";
 import { CustomTabBar } from "@/src/components/CustomTabBar";
-import { ExpandingMap, HomeMapScroll } from "@/src/discovery/ExpandingMap";
+import { useAccount, useIsRealAccount } from "@/src/social/account";
+import { backendEnabled } from "@/src/services/supabase";
+import { useSessionStore } from "@state/useSessionStore";
 import { frame } from "@/src/ui/frame";
+import { Easing } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 
-// The map lives here, above the tab scenes, so it can grow out of the home
-// preview and keep one camera between the two. Keşfet is now its own feed.
-function MapAndTabBar(props: BottomTabBarProps) {
-  const current = props.state.routes[props.state.index];
-  const scrollY = useContext(HomeMapScroll);
-  const [height, setHeight] = useState(0);
-  const focus = (current.params as { focus?: string } | undefined)?.focus;
-
-  return (
-    <>
-      {current.name === "map" && (
-        <View
-          pointerEvents="box-none"
-          onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
-          style={StyleSheet.absoluteFill}
-        >
-          {scrollY && height > 0 && (
-            <ExpandingMap
-              expanded
-              focus={focus}
-              close={() => props.navigation.navigate("home")}
-              top={props.insets.top + 8}
-              height={height}
-              scrollY={scrollY}
-            />
-          )}
-        </View>
-      )}
-      <CustomTabBar {...props} />
-    </>
-  );
-}
+// Slightly longer than the 150ms linear default, with an ease-out so the
+// incoming tab settles softly instead of blinking in.
+const TAB_FADE = {
+  animation: "timing",
+  config: { duration: 200, easing: Easing.out(Easing.cubic) },
+} as const;
+const REDUCED_FADE = {
+  animation: "timing",
+  config: { duration: 120, easing: Easing.linear },
+} as const;
 
 export default function TabsLayout() {
-  const scrollY = useSharedValue(0);
+  useUiLanguage();
+  const reduceMotion = useReducedMotion();
+  const ready = useAccount(s => s.ready);
+  const real = useIsRealAccount();
+  const onboarded = useSessionStore(s => s.onboardingCompleted);
+  if (backendEnabled && !ready) return null;
+  if (backendEnabled && !real) return <Redirect href="/auth" />;
+  if (!onboarded) return <Redirect href="/" />;
   return (
-    <HomeMapScroll.Provider value={scrollY}>
-      <Tabs
-        initialRouteName="home"
-        tabBar={(props) => <MapAndTabBar {...props} />}
-        screenOptions={{
-          headerShown: false,
-          // Cross-fade between tabs; the canvas colour behind avoids white flashes.
-          animation: "fade",
-          sceneStyle: { backgroundColor: frame.canvas },
-        }}
-      >
-        <Tabs.Screen name="home" options={{ title: "Bugün" }} />
-        {/* Navbar order: Bugün · Harita · Mesajlar · Keşfet */}
-        <Tabs.Screen
-          name="map"
-          options={{ title: "Harita", sceneStyle: { backgroundColor: "transparent" } }}
-        />
-        <Tabs.Screen name="messages" options={{ title: "Mesajlar" }} />
-        <Tabs.Screen name="explore" options={{ title: "Keşfet" }} />
-        <Tabs.Screen name="profile" options={{ title: "Profil" }} />
-      </Tabs>
-    </HomeMapScroll.Provider>
+    <Tabs
+      initialRouteName="home"
+      tabBar={(props) => <CustomTabBar {...props} />}
+      screenOptions={{
+        headerShown: false,
+        // Cross-fade between tabs; the canvas colour behind avoids white flashes.
+        // Native-driven opacity only, so tabs (and the Keşfet map) stay mounted.
+        // Reduce Motion keeps a brief fade, the system's own calm substitute.
+        animation: "fade",
+        transitionSpec: reduceMotion ? REDUCED_FADE : TAB_FADE,
+        sceneStyle: { backgroundColor: frame.canvas },
+      }}
+    >
+      <Tabs.Screen name="home" options={{ title: uiText("Bugün") }} />
+      <Tabs.Screen name="tasks" options={{ title: uiText("Görevler") }} />
+      <Tabs.Screen name="messages" options={{ title: uiText("Mesajlar") }} />
+      <Tabs.Screen name="explore" options={{ title: uiText("Keşfet") }} />
+      <Tabs.Screen name="profile" options={{ title: uiText("Profil") }} />
+      <Tabs.Screen name="map" options={{ href: null }} />
+    </Tabs>
   );
 }

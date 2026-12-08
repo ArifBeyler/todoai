@@ -1,4 +1,5 @@
-import { aiFunctionsEnabled, supabase } from "./supabase";
+import { uiText } from "@/src/i18n/uiCopy";
+import { visualGenerationEnabled, supabase } from "./supabase";
 
 type GenerateVisualInput = {
   prompt: string;
@@ -27,8 +28,8 @@ export const generateVisual = async ({
   todoIds = [],
   jobType = "daily_scene",
 }: GenerateVisualInput): Promise<string> => {
-  if (!aiFunctionsEnabled) {
-    throw new Error("Görsel üretim servisi bağlı değil.");
+  if (!visualGenerationEnabled) {
+    throw new Error(uiText("Görsel üretim servisi bağlı değil."));
   }
   const { data: queueData, error: queueError } = await supabase.functions.invoke("generate-visual", {
     body: {
@@ -40,7 +41,7 @@ export const generateVisual = async ({
   });
 
   if (queueError || !queueData?.job?.id) {
-    throw new Error("Görsel hazırlanamadı.");
+    throw new Error(uiText("Görsel hazırlanamadı."));
   }
 
   const jobId = String(queueData.job.id);
@@ -64,5 +65,5 @@ export const generateVisual = async ({
     await sleep(parsed?.recommendedPollAfterMs ?? 3000);
   }
 
-  throw new Error("Görsel hazırlanamadı.");
+  throw new Error(uiText("Görsel hazırlanamadı."));
 };

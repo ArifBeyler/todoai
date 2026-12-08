@@ -1,1 +1,33 @@
-export const VISUAL_STYLES = [{ value: "illustration", label: "Illustration" },{ value: "watercolor", label: "Watercolor" },{ value: "anime", label: "Anime" },{ value: "minimal", label: "Minimal" },{ value: "comic", label: "Comic" },{ value: "pixel", label: "Pixel Art" }] as const;
+import { uiText } from "@/src/i18n/uiCopy";
+export const VISUAL_STYLES = [
+  { value: "cizgi-yuz", get label() { return uiText("Çizgi Yüz"); },
+    scene: require("../../assets/images/profile-styles/cizgi-yuz-scene.jpg"),
+    woman: { portrait: require("../../assets/images/profile-styles/cizgi-yuz-woman-portrait.jpg"), figure: require("../../assets/images/profile-styles/cizgi-yuz-woman-figure.jpg") },
+    man: { portrait: require("../../assets/images/profile-styles/cizgi-yuz-man-portrait.jpg"), figure: require("../../assets/images/profile-styles/cizgi-yuz-man-figure.jpg") } },
+  { value: "mini-manga", get label() { return uiText("Mini Manga"); },
+    scene: require("../../assets/images/profile-styles/mini-manga-scene.jpg"),
+    woman: { portrait: require("../../assets/images/profile-styles/mini-manga-woman-portrait.jpg"), figure: require("../../assets/images/profile-styles/mini-manga-woman-figure.jpg") },
+    man: { portrait: require("../../assets/images/profile-styles/mini-manga-man-portrait.jpg"), figure: require("../../assets/images/profile-styles/mini-manga-man-figure.jpg") } },
+  { value: "blok-avatar", get label() { return uiText("Blok Avatar"); },
+    scene: require("../../assets/images/profile-styles/blok-avatar-scene.jpg"),
+    woman: { portrait: require("../../assets/images/profile-styles/blok-avatar-woman-portrait.jpg"), figure: require("../../assets/images/profile-styles/blok-avatar-woman-figure.jpg") },
+    man: { portrait: require("../../assets/images/profile-styles/blok-avatar-man-portrait.jpg"), figure: require("../../assets/images/profile-styles/blok-avatar-man-figure.jpg") } },
+  { value: "anime-piksel", get label() { return uiText("Anime Piksel"); },
+    scene: require("../../assets/images/profile-styles/anime-piksel-scene.jpg"),
+    woman: { portrait: require("../../assets/images/profile-styles/anime-piksel-woman-portrait.jpg"), figure: require("../../assets/images/profile-styles/anime-piksel-woman-figure.jpg") },
+    man: { portrait: require("../../assets/images/profile-styles/anime-piksel-man-portrait.jpg"), figure: require("../../assets/images/profile-styles/anime-piksel-man-figure.jpg") } },
+  { value: "kil-figur", get label() { return uiText("Kil Figür"); },
+    scene: require("../../assets/images/profile-styles/kil-figur-scene.jpg"),
+    woman: { portrait: require("../../assets/images/profile-styles/kil-figur-woman-portrait.jpg"), figure: require("../../assets/images/profile-styles/kil-figur-woman-figure.jpg") },
+    man: { portrait: require("../../assets/images/profile-styles/kil-figur-man-portrait.jpg"), figure: require("../../assets/images/profile-styles/kil-figur-man-figure.jpg") } },
+  { value: "chibi-eskiz", get label() { return uiText("Chibi Eskiz"); },
+    scene: require("../../assets/images/profile-styles/chibi-eskiz-scene.jpg"),
+    woman: { portrait: require("../../assets/images/profile-styles/chibi-eskiz-woman-portrait.jpg"), figure: require("../../assets/images/profile-styles/chibi-eskiz-woman-figure.jpg") },
+    man: { portrait: require("../../assets/images/profile-styles/chibi-eskiz-man-portrait.jpg"), figure: require("../../assets/images/profile-styles/chibi-eskiz-man-figure.jpg") } },
+  { value: "yildiz-toka", get label() { return uiText("Yıldız Toka"); },
+    scene: require("../../assets/images/profile-styles/yildiz-toka-scene.jpg"),
+    woman: { portrait: require("../../assets/images/profile-styles/yildiz-toka-woman-portrait.jpg"), figure: require("../../assets/images/profile-styles/yildiz-toka-woman-figure.jpg") },
+    man: { portrait: require("../../assets/images/profile-styles/yildiz-toka-man-portrait.jpg"), figure: require("../../assets/images/profile-styles/yildiz-toka-man-figure.jpg") } },
+] as const;
+
+export type ProfileStyle = (typeof VISUAL_STYLES)[number]["value"];

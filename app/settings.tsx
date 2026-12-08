@@ -1,3 +1,7 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
+import { LanguageSetting } from "@/src/i18n/LanguageSetting";
+import { ageOnDate } from "@/src/profile/birthDate";
+import { MessagePushSetting } from "@/src/notifications/MessagePushSetting";
 // Ayarlar: profile header, Pro status, then grouped preferences (account,
 // privacy, notifications, frames, app) and sign-out. Same language as Profili
 // düzenle: dark canvas, light paper, inset groups. Prefs live in useSettingsStore.
@@ -8,7 +12,6 @@ import {
   ArrowRight,
   Bell,
   BellRinging,
-  ChatCircleDots,
   Crown,
   Eye,
   Globe,
@@ -22,6 +25,8 @@ import {
   UserFocus,
   Vibrate,
 } from "phosphor-react-native";
+import { RequestPreference } from "@/src/social/RequestPreference";
+import { WidgetGiftSetting } from "@/src/together/WidgetGiftPanel";
 import { SegmentedControl } from "@/src/components/SegmentedControl";
 import { defaultAvatar, renderScene } from "@/src/pixel/scene";
 import { usePremium } from "@/src/premium/usePremium";
@@ -31,18 +36,15 @@ import { useSessionStore, type Frequency } from "@state/useSessionStore";
 import { Caption, FrameScreen, Inset, Paper, Row, frame } from "@/src/ui/frame";
 import { Appear, haptic } from "@/src/ui/motion";
 import { APP_NAME } from "@/src/brand";
-import { backendEnabled } from "@/src/services/supabase";
+import { backendEnabled, visualGenerationEnabled } from "@/src/services/supabase";
+import { useAccount } from "@/src/social/account";
+import { useProfileOwner } from "@/src/social/appleAccount";
+import { signOutToGuest } from "@/src/hooks/useAuth";
 
 const FREQUENCIES: { key: Frequency; label: string }[] = [
-  { key: "daily", label: "Her gün" },
-  { key: "every3days", label: "3 günde bir" },
-  { key: "weekly", label: "Haftalık" },
-];
-
-const REQUESTS_FROM: { key: Settings["requestsFrom"]; label: string }[] = [
-  { key: "everyone", label: "Herkes" },
-  { key: "mutuals", label: "Ortak arkadaş" },
-  { key: "nobody", label: "Kimse" },
+  { key: "daily", get label() { return uiText("Her gün"); } },
+  { key: "every3days", get label() { return uiText("3 günde bir"); } },
+  { key: "weekly", get label() { return uiText("Haftalık"); } },
 ];
 
 const TRACK_OFF = "#D3D2CF";
@@ -52,6 +54,7 @@ type BoolKey = {
 }[keyof Settings];
 
 function Toggle({ k, label }: { k: BoolKey; label: string }) {
+  useUiLanguage();
   const value = useSettingsStore((st) => st[k]);
   const set = useSettingsStore((st) => st.set);
   return (
@@ -71,48 +74,69 @@ function Toggle({ k, label }: { k: BoolKey; label: string }) {
   );
 }
 
+function notify(title: string, body: string) {
+  if (Platform.OS === "web") {
+    if (typeof window !== "undefined") window.alert(`${title}\n\n${body}`);
+    return;
+  }
+  Alert.alert(title, body);
+}
+
 function confirmSignOut(onConfirm: () => void) {
-  const title = "Çıkış yapılsın mı?";
-  const body = "Görevlerin ve karelerin bu telefonda kalır.";
+  const title = uiText("Çıkış yapılsın mı?");
+  const body = backendEnabled
+    ? uiText("Bu telefondaki profil bilgilerin silinir ve misafir olarak yeniden başlarsın. Hesabına sonra tekrar giriş yapabilirsin.")
+    : uiText("Bu telefondaki profil bilgilerin silinir ve baştan başlarsın.");
   if (Platform.OS === "web") {
     if (typeof window !== "undefined" && window.confirm(`${title}\n\n${body}`)) onConfirm();
     return;
   }
   Alert.alert(title, body, [
-    { text: "Vazgeç", style: "cancel" },
-    { text: "Çıkış yap", style: "destructive", onPress: onConfirm },
+    { text: uiText("Vazgeç"), style: "cancel" },
+    { text: uiText("Çıkış yap"), style: "destructive", onPress: onConfirm },
   ]);
 }
 
+async function runSignOut() {
+  const result = await signOutToGuest();
+  if (result === "signed_out") router.replace("/auth");
+  if (result === "error") {
+    notify(uiText("Çıkış yapılamadı"), uiText("Bağlantını kontrol edip tekrar dene. Hesabın ve bilgilerin değişmedi."));
+  }
+}
+
 export default function SettingsScreen() {
+  useUiLanguage();
   const {
     profileName,
     handle,
     pixelAvatar,
     generationFrequency,
     setGenerationFrequency,
-    signOut,
   } = useSessionStore();
+  const age = ageOnDate(useSessionStore(s => s.birthDate));
   const premium = usePremium();
-  const requestsFrom = useSettingsStore((st) => st.requestsFrom);
-  const setSetting = useSettingsStore((st) => st.set);
+  const userId = useAccount((a) => a.userId);
+  const isAnonymous = useAccount((a) => a.isAnonymous);
+  const owner = useProfileOwner((o) => o.owner);
+  const pending = backendEnabled && !!userId && !isAnonymous && owner !== userId;
   const portrait = useMemo(
-    () => renderScene("day", pixelAvatar ?? defaultAvatar),
-    [pixelAvatar],
+    () => renderScene("day", pending ? defaultAvatar : (pixelAvatar ?? defaultAvatar)),
+    [pending, pixelAvatar],
   );
-  const name = profileName?.trim() || "Misafir";
+  const name = pending ? uiText("Profilin hazırlanıyor") : profileName?.trim() || uiText("Misafir");
   const editProfile = () => router.push("/profile/edit");
   const openCharacter = () =>
     router.push({ pathname: "/(onboarding)/character", params: { from: "profile" } });
   const motionLeft = Math.max(0, premium.remaining("motionPhoto"));
 
   return (
-    <FrameScreen title="Ayarlar" back>
+    <FrameScreen title={uiText("Ayarlar")} back>
       <Appear index={0}>
         <Paper style={s.paper}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${name}, profili düzenle`}
+            accessibilityLabel={uiText("{{v1}}, profili düzenle", [name])}
             onPress={editProfile}
           >
             {({ pressed }) => (
@@ -123,7 +147,7 @@ export default function SettingsScreen() {
                     {name}
                   </Text>
                   <Text style={s.meSub} numberOfLines={1}>
-                    @{handleFor(handle ?? "", name)} · Profili düzenle
+                    {pending ? uiText("Profili düzenle") : "@" + handleFor(handle ?? "", name) + " " + uiText("· Profili düzenle")}
                   </Text>
                 </View>
                 <View style={s.meArrow}>
@@ -136,7 +160,7 @@ export default function SettingsScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
-              premium.isPremium ? "Aboneliği yönet" : `${APP_NAME} Pro planlarını gör`
+              premium.isPremium ? uiText("Aboneliği yönet") : uiText("{{v1}} Pro planlarını gör", [APP_NAME])
             }
             onPress={() => router.push("/paywall")}
           >
@@ -145,15 +169,15 @@ export default function SettingsScreen() {
                 <Crown size={20} color={frame.accent} weight="fill" />
                 <View style={{ flex: 1 }}>
                   <Text style={s.proTitle}>
-                    {premium.isPremium ? `${APP_NAME} Pro aktif` : `${APP_NAME} Pro`}
+                    {premium.isPremium ? uiText("{{v1}} Pro aktif", [APP_NAME]) : `${APP_NAME} Pro`}
                   </Text>
                   <Text style={s.proSub}>
                     {premium.isPremium
-                      ? `Bugün ${motionLeft} hareketli kare hakkın var`
-                      : "Hareketli kareler ve tüm sanat stilleri"}
+                      ? uiText("Bugün {{v1}} hareketli kare hakkın var", [motionLeft])
+                      : uiText("Hareketli kareler ve tüm sanat stilleri")}
                   </Text>
                 </View>
-                <Text style={s.proCta}>{premium.isPremium ? "Yönet" : "Dene"}</Text>
+                <Text style={s.proCta}>{premium.isPremium ? uiText("Yönet") : uiText("Dene")}</Text>
               </View>
             )}
           </Pressable>
@@ -162,38 +186,37 @@ export default function SettingsScreen() {
 
       <Appear index={1}>
         <Paper style={s.paper}>
-          <Caption style={s.firstCaption}>Hesap</Caption>
+          <Caption style={s.firstCaption}>{uiText("Hesap")}</Caption>
           <Inset>
             <Row
               icon={PencilSimple}
-              label="Profili düzenle"
-              detail="Ad, kullanıcı adı, biyografi, ilgi alanları"
+              label={uiText("Profili düzenle")}
+              detail={uiText("Ad, kullanıcı adı, biyografi, ilgi alanları")}
               onPress={editProfile}
+              last={!visualGenerationEnabled && !backendEnabled}
             />
-            <Row
-              icon={UserFocus}
-              label="Piksel karakter"
-              detail="Fotoğraftan yeniden oluştur"
-              onPress={openCharacter}
-              last={!backendEnabled}
-            />
+            {visualGenerationEnabled && <>
+              <Row icon={UserFocus} label={uiText("Stil stüdyosu")} detail={uiText("Profil portren ve paylaştığın fotoğraflar")} onPress={() => router.push({ pathname: "/(onboarding)/style", params: { from: "settings" } })} />
+              <Row icon={UserFocus} label={uiText("Piksel karakter")} detail={uiText("Fotoğraftan yeniden oluştur")}
+                onPress={openCharacter} last={!backendEnabled} />
+            </>}
             {backendEnabled ? (
               <>
                 <Row
                   icon={UserCircle}
-                  label="Hesap bağlantısı"
-                  detail="Apple, Google ya da e-posta"
+                  label={uiText("Hesap bağlantısı")}
+                  detail={uiText("Apple, Google ya da e-posta")}
                   onPress={() => router.push("/account" as Href)}
                 />
                 <Row
                   icon={UserPlus}
-                  label="Arkadaş davet et"
-                  detail="Link ya da kodla"
+                  label={uiText("Arkadaş davet et")}
+                  detail={uiText("Link ya da kodla")}
                   onPress={() => router.push("/invite")}
                 />
                 <Row
                   icon={Ticket}
-                  label="Davet kodu gir"
+                  label={uiText("Davet kodu gir")}
                   onPress={() => router.push("/invite")}
                   last
                 />
@@ -201,62 +224,61 @@ export default function SettingsScreen() {
             ) : null}
           </Inset>
 
-          <Caption style={s.caption}>Gizlilik</Caption>
+          <Caption style={s.caption}>{uiText("Gizlilik")}</Caption>
           <Inset>
             <Row
               icon={Eye}
-              label="Keşfette görün"
-              detail="Kapalıyken paylaşımların harita ve akışta çıkmaz"
-              trailing={<Toggle k="discoverable" label="Keşfette görün" />}
-              last
+              label={uiText("Keşfette görün")}
+              detail={uiText("Kapalıyken paylaşımların harita ve akışta çıkmaz")}
+              trailing={<Toggle k="discoverable" label={uiText("Keşfette görün")} />}
+              last={!backendEnabled}
             />
+            {backendEnabled && userId && !isAnonymous && !pending && age !== null && age >= 18 ? (
+              <Row icon={UserFocus} label={uiText("Crush tercihleri")} detail={uiText("Kimlerle tanışmak istersin?")}
+                onPress={() => router.push("/(onboarding)/matching?from=settings" as Href)} />
+            ) : null}
+            <WidgetGiftSetting last />
           </Inset>
-          <Text style={s.groupLabel}>Arkadaşlık isteği gönderebilir</Text>
-          <SegmentedControl
-            segments={REQUESTS_FROM}
-            activeKey={requestsFrom}
-            onSelect={(key) => setSetting("requestsFrom", key as Settings["requestsFrom"])}
-          />
+          <Text style={s.groupLabel}>{uiText("Arkadaşlık isteği gönderebilir")}</Text>
+          <RequestPreference />
 
-          <Caption style={s.caption}>Bildirimler</Caption>
+          <Caption style={s.caption}>{uiText("Bildirimler")}</Caption>
           <Inset>
             <Row
               icon={BellRinging}
-              label="Görev hatırlatmaları"
-              trailing={<Toggle k="notifyReminders" label="Görev hatırlatmaları" />}
+              label={uiText("Görev hatırlatmaları")}
+              trailing={<Toggle k="notifyReminders" label={uiText("Görev hatırlatmaları")} />}
             />
             <Row
               icon={UserCirclePlus}
-              label="Arkadaşlık istekleri"
-              trailing={<Toggle k="notifyRequests" label="Arkadaşlık isteği bildirimleri" />}
+              label={uiText("Arkadaşlık istekleri")}
+              trailing={<Toggle k="notifyRequests" label={uiText("Arkadaşlık isteği bildirimleri")} />}
             />
-            <Row
-              icon={ChatCircleDots}
-              label="Mesajlar"
-              trailing={<Toggle k="notifyMessages" label="Mesaj bildirimleri" />}
-            />
+            <MessagePushSetting />
             <Row
               icon={Bell}
-              label="Bildirim izni"
-              onPress={() => router.push("/(onboarding)/notifications")}
+              label={uiText("Bildirim tercihleri")}
+              onPress={() =>
+                router.push("/notification-settings")
+              }
               last
             />
           </Inset>
 
-          <Caption style={s.caption}>Kare üretimi</Caption>
-          <SegmentedControl
-            segments={FREQUENCIES}
-            activeKey={generationFrequency}
-            onSelect={(key) => setGenerationFrequency(key as Frequency)}
-          />
+          {visualGenerationEnabled && <>
+            <Caption style={s.caption}>{uiText("Kare üretimi")}</Caption>
+            <SegmentedControl segments={FREQUENCIES} activeKey={generationFrequency}
+              onSelect={(key) => setGenerationFrequency(key as Frequency)} />
+          </>}
 
-          <Caption style={s.caption}>Uygulama</Caption>
+          <Caption style={s.caption}>{uiText("Uygulama")}</Caption>
           <Inset>
-            <Row icon={Vibrate} label="Titreşim" trailing={<Toggle k="haptics" label="Titreşim" />} />
-            <Row icon={Globe} label="Dil" trailing={<Text style={s.value}>Türkçe</Text>} />
+            <Row icon={UserCircle} label={uiText("Hesap kurtarma")} onPress={() => router.push("/account-help")} />
+            <Row icon={Vibrate} label={uiText("Titreşim")} trailing={<Toggle k="haptics" label={uiText("Titreşim")} />} />
+            <LanguageSetting />
             <Row
               icon={Sparkle}
-              label={`${APP_NAME} tanıtımı`}
+              label={uiText("{{v1}} tanıtımı", [APP_NAME])}
               onPress={() => router.push("/(onboarding)/welcome")}
               last
             />
@@ -265,14 +287,19 @@ export default function SettingsScreen() {
           <Inset style={{ marginTop: 12 }}>
             <Row
               icon={SignOut}
-              label="Çıkış yap"
+              label={uiText("Çıkış yap")}
               destructive
-              onPress={() => confirmSignOut(signOut)}
+              onPress={() => confirmSignOut(runSignOut)}
               last
             />
           </Inset>
 
-          <Text style={s.footer}>{APP_NAME} pilot · Veriler bu cihazda tutulur</Text>
+          <Text style={s.footer}>
+            {APP_NAME} pilot ·{" "}
+            {backendEnabled
+              ? uiText("Profilin hesabınla eşitlenir")
+              : uiText("Veriler bu cihazda tutulur")}
+          </Text>
         </Paper>
       </Appear>
     </FrameScreen>

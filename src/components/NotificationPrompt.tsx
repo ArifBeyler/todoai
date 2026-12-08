@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { useCallback, useState } from "react";
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Bell, BellSlash } from "phosphor-react-native";
@@ -14,6 +15,7 @@ export const NotificationPrompt = ({
   visible,
   onClose,
 }: NotificationPromptProps) => {
+  useUiLanguage();
   const { requestPermissions } = usePushNotifications();
   const setNotificationPermission = useFTUEStore(
     (s) => s.setNotificationPermission,
@@ -52,10 +54,8 @@ export const NotificationPrompt = ({
             <Bell size={36} color={semantic.heroStart} weight="duotone" />
           </View>
 
-          <Text style={styles.title}>Görsel hazır bildirimi</Text>
-          <Text style={styles.subtitle}>
-            Yeni görselin hazır olduğunda haber verelim mi?
-          </Text>
+          <Text style={styles.title}>{uiText("Görsel hazır bildirimi")}</Text>
+          <Text style={styles.subtitle}>{uiText("Yeni görselin hazır olduğunda haber verelim mi?")}</Text>
 
           <TouchableOpacity
             style={[styles.primaryButton, shadow.soft]}
@@ -63,10 +63,10 @@ export const NotificationPrompt = ({
             disabled={isRequesting}
             activeOpacity={0.85}
             accessibilityRole="button"
-            accessibilityLabel="Bildirimleri aç"
+            accessibilityLabel={uiText("Bildirimleri aç")}
           >
             <Text style={styles.primaryButtonText}>
-              {isRequesting ? "İzin isteniyor..." : "Bildirimleri Aç"}
+              {isRequesting ? uiText("İzin isteniyor...") : uiText("Bildirimleri Aç")}
             </Text>
           </TouchableOpacity>
 
@@ -75,10 +75,10 @@ export const NotificationPrompt = ({
             onPress={handleSkip}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel="Daha sonra"
+            accessibilityLabel={uiText("Daha sonra")}
           >
             <BellSlash size={15} color={semantic.textSecondary} />
-            <Text style={styles.skipButtonText}>Daha Sonra</Text>
+            <Text style={styles.skipButtonText}>{uiText("Daha Sonra")}</Text>
           </TouchableOpacity>
         </View>
       </View>

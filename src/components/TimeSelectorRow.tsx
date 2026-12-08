@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { CalendarBlank, Clock } from "phosphor-react-native";
 import { radius, spacing } from "@/src/ui/tokens";
@@ -10,6 +11,7 @@ type TimeSelectorRowProps = {
 };
 
 export const TimeSelectorRow = ({ date, time, onPressDate, onPressTime }: TimeSelectorRowProps) => {
+  useUiLanguage();
   return (
     <View style={styles.row}>
       <TouchableOpacity
@@ -17,13 +19,13 @@ export const TimeSelectorRow = ({ date, time, onPressDate, onPressTime }: TimeSe
         onPress={onPressDate}
         activeOpacity={0.85}
         accessibilityRole="button"
-        accessibilityLabel="Tarih seç"
+        accessibilityLabel={uiText("Tarih seç")}
       >
         <View style={styles.iconWrap}>
           <CalendarBlank size={17} color="#5C4E46" weight="regular" />
         </View>
         <Text style={[styles.text, !date && styles.placeholder]}>
-          {date ?? "Tarih seç"}
+          {date ?? uiText("Tarih seç")}
         </Text>
       </TouchableOpacity>
 
@@ -32,13 +34,13 @@ export const TimeSelectorRow = ({ date, time, onPressDate, onPressTime }: TimeSe
         onPress={onPressTime}
         activeOpacity={0.85}
         accessibilityRole="button"
-        accessibilityLabel="Saat seç"
+        accessibilityLabel={uiText("Saat seç")}
       >
         <View style={styles.iconWrap}>
           <Clock size={17} color="#5C4E46" weight="regular" />
         </View>
         <Text style={[styles.text, !time && styles.placeholder]}>
-          {time ?? "Saat seç"}
+          {time ?? uiText("Saat seç")}
         </Text>
       </TouchableOpacity>
     </View>

@@ -1,18 +1,24 @@
+import { uiText } from "@/src/i18n/uiCopy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { create } from "zustand";
 import { buildVisualPrompt } from "@utils/promptBuilder";
 import { generateVisual } from "@services/falService";
 import { useSessionStore } from "./useSessionStore";
+import type { ManualTodoIcon } from "@/src/utils/resolveTodoIcon";
 export type TodoItemModel = {
   id: string;
   title: string;
   category: string;
   priority: "low" | "medium" | "high";
-  recurrence: "once" | "daily" | "weekly" | "weekend";
+  recurrence: "once" | "daily" | "weekly" | "weekend" | "weekdays";
   isCompleted: boolean;
   completedAt?: string;
   createdAt: string;
+  /** Icon the user explicitly picked; absent on older/auto-parsed todos. */
+  manualIcon?: ManualTodoIcon;
+  /** Hex tint the user picked in the manual form. */
+  color?: string;
 };
 export type VisualModel = {
   id: string;
@@ -26,7 +32,9 @@ type AddTodoPayload = {
   title: string;
   category: string;
   priority: "low" | "medium" | "high";
-  recurrence: "once" | "daily" | "weekly" | "weekend";
+  recurrence: "once" | "daily" | "weekly" | "weekend" | "weekdays";
+  manualIcon?: ManualTodoIcon;
+  color?: string;
 };
 type TodoState = {
   todos: TodoItemModel[];
@@ -61,6 +69,9 @@ export const useTodoStore = create<TodoState>()(
               category: payload.category,
               priority: payload.priority,
               recurrence: payload.recurrence,
+              // Only written when set, so auto-created todos keep their old shape.
+              ...(payload.manualIcon ? { manualIcon: payload.manualIcon } : {}),
+              ...(payload.color ? { color: payload.color } : {}),
               isCompleted: false,
               createdAt: new Date().toISOString(),
             },
@@ -105,6 +116,7 @@ export const useTodoStore = create<TodoState>()(
             todoIds: [todo.id],
             jobType: "daily_scene",
           });
+          if (!get().todos.some(item => item.id === id)) return;
           const visual: VisualModel = {
             id: randomId(),
             imageUrl,
@@ -119,9 +131,10 @@ export const useTodoStore = create<TodoState>()(
             isGenerating: false,
           }));
         } catch (_error) {
+          if (!get().todos.some(item => item.id === id)) return;
           set({
             isGenerating: false,
-            generationError: "Gorsel olusturulamadi. Lutfen tekrar deneyin.",
+            generationError: uiText("Gorsel olusturulamadi. Lutfen tekrar deneyin."),
           });
         }
       },

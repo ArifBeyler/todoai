@@ -1,3 +1,6 @@
+import "@/src/premium/nativeStore";
+import { RemoteAlerts } from "@/src/notifications/RemoteAlerts";
+import { useSettingsStore } from "@/src/state/useSettingsStore";
 import { WidgetSync } from "@/src/pixel/WidgetSync";
 import { TogetherPilot } from "@/src/together/TogetherPilot";
 import { useEffect, useState } from "react";
@@ -10,6 +13,7 @@ import { DotSplash } from "@/src/pixel/DotSplash";
 import { ProfileSync } from "@/src/services/profileSync";
 import { SocialSync } from "@/src/social/SocialSync";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useReducedMotion } from "react-native-reanimated";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { I18nProvider } from "@/src/providers/I18nProvider";
@@ -18,6 +22,7 @@ import "../global.css";
 const queryClient = new QueryClient();
 
 export default function RootLayout() {
+  const reduceMotion = useReducedMotion();
   const [restored, setRestored] = useState(false);
   // The dot splash plays once per cold launch, over the app as it loads.
   const [splash, setSplash] = useState(true);
@@ -27,6 +32,7 @@ export default function RootLayout() {
       useSessionStore.persist.rehydrate(),
       useFTUEStore.persist.rehydrate(),
       useTodoStore.persist.rehydrate(),
+      useSettingsStore.persist.rehydrate(),
     ]).then(() => { if (mounted) setRestored(true); });
     return () => { mounted = false; };
   }, []);
@@ -41,11 +47,14 @@ export default function RootLayout() {
               <ProfileSync />
               <SocialSync />
               <TogetherPilot />
+              <RemoteAlerts />
               <Stack
                 screenOptions={{
                   headerShown: false,
                   // Native iOS push with parallax; swipe back from anywhere on the screen.
-                  animation: "default",
+                  // Reduce Motion swaps the slide for a short native cross-fade.
+                  animation: reduceMotion ? "fade" : "default",
+                  ...(reduceMotion && { animationDuration: 200 }),
                   gestureEnabled: true,
                   fullScreenGestureEnabled: true,
                   // Canvas behind every screen so transitions never flash white.
@@ -56,9 +65,12 @@ export default function RootLayout() {
                 <Stack.Screen name="auth" options={{ animation: "fade" }} />
                 <Stack.Screen
                   name="ai-assistant"
-                  options={{ animation: "slide_from_bottom", fullScreenGestureEnabled: false }}
+                  options={{
+                    animation: reduceMotion ? "fade" : "slide_from_bottom",
+                    fullScreenGestureEnabled: false,
+                  }}
                 />
-                <Stack.Screen name="paywall" options={{ presentation: "modal" }} />
+                <Stack.Screen name="paywall" options={{ presentation: "fullScreenModal" }} />
                 <Stack.Screen name="(onboarding)" options={{ animation: "fade" }} />
                 <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
                 <Stack.Screen name="todo" />
@@ -67,7 +79,7 @@ export default function RootLayout() {
                 <Stack.Screen name="profile" />
                 <Stack.Screen name="settings" />
                 <Stack.Screen name="notifications" />
-                <Stack.Screen name="messages" />
+                <Stack.Screen name="messages" options={{ animation: "none" }} />
                 <Stack.Screen name="invite" />
                 <Stack.Screen name="account" />
                 <Stack.Screen

@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Sparkle, Target } from "phosphor-react-native";
 import type { TaskMilestoneStatus } from "@/src/hooks/useFTUE";
@@ -19,6 +20,7 @@ export const TaskProgressBanner = ({
   isSubscribed,
   onPressGenerate,
 }: TaskProgressBannerProps) => {
+  useUiLanguage();
   if (milestoneStatus === "no_tasks") return null;
 
   const progress = Math.min(activeTodoCount / TASK_MILESTONE_THRESHOLD, 1);
@@ -30,16 +32,14 @@ export const TaskProgressBanner = ({
         onPress={onPressGenerate}
         activeOpacity={0.85}
         accessibilityRole="button"
-        accessibilityLabel="AI görselini üret"
+        accessibilityLabel={uiText("AI görselini üret")}
       >
         <View style={styles.eligibleIconWrap}>
           <Sparkle size={20} color={semantic.textOnDark} weight="fill" />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.eligibleTitle}>Görselin hazır!</Text>
-          <Text style={styles.eligibleSub}>
-            İlk kişisel AI görselini üretmek için dokun.
-          </Text>
+          <Text style={styles.eligibleTitle}>{uiText("Görselin hazır!")}</Text>
+          <Text style={styles.eligibleSub}>{uiText("İlk kişisel AI görselini üretmek için dokun.")}</Text>
         </View>
       </TouchableOpacity>
     );
@@ -52,10 +52,8 @@ export const TaskProgressBanner = ({
           <Target size={18} color={semantic.heroStart} weight="fill" />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.milestoneTitle}>3 görev tamamlandı!</Text>
-          <Text style={styles.milestoneSub}>
-            Kişisel AI görselini açmak için premium'u dene.
-          </Text>
+          <Text style={styles.milestoneTitle}>{uiText("3 görev tamamlandı!")}</Text>
+          <Text style={styles.milestoneSub}>{uiText("Kişisel AI görselini açmak için premium'u dene.")}</Text>
         </View>
       </View>
     );
@@ -64,11 +62,9 @@ export const TaskProgressBanner = ({
   return (
     <View style={styles.progressBanner}>
       <View style={styles.progressHeader}>
-        <Text style={styles.progressLabel}>
-          Kişisel görsel için{" "}
+        <Text style={styles.progressLabel}>{uiText("Kişisel görsel için")}{" "}
           <Text style={styles.progressHighlight}>
-            {tasksUntilMilestone} görev daha
-          </Text>
+            {tasksUntilMilestone}{" " + uiText("görev daha")}</Text>
         </Text>
       </View>
       <View style={styles.progressTrack}>

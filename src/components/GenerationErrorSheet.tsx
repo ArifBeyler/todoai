@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { useCallback } from "react";
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { ArrowCounterClockwise, WarningCircle, X } from "phosphor-react-native";
@@ -12,31 +13,27 @@ type GenerationErrorSheetProps = {
 
 const ERROR_CONFIG = {
   generation_failed: {
-    title: "Görsel oluşturulamadı",
-    message:
-      "Yapay zekâ şu an görseli üretemedi. Endişelenme, otomatik olarak tekrar deneniyor.",
-    retryLabel: "Tekrar Dene",
+    get title() { return uiText("Görsel oluşturulamadı"); },
+    get message() { return uiText("Yapay zekâ şu an görseli üretemedi. Endişelenme, otomatik olarak tekrar deneniyor."); },
+    get retryLabel() { return uiText("Tekrar Dene"); },
     showRetry: true,
   },
   photo_quality: {
-    title: "Fotoğraf kalitesi yetersiz",
-    message:
-      "Yüklediğin fotoğraf yeterince net değil. Lütfen iyi aydınlatılmış, net bir selfie dene.",
-    retryLabel: "Yeni Fotoğraf Yükle",
+    get title() { return uiText("Fotoğraf kalitesi yetersiz"); },
+    get message() { return uiText("Yüklediğin fotoğraf yeterince net değil. Lütfen iyi aydınlatılmış, net bir selfie dene."); },
+    get retryLabel() { return uiText("Yeni Fotoğraf Yükle"); },
     showRetry: true,
   },
   network: {
-    title: "Bağlantı sorunu",
-    message:
-      "İnternet bağlantında bir sorun var gibi görünüyor. Bağlantını kontrol edip tekrar dene.",
-    retryLabel: "Tekrar Dene",
+    get title() { return uiText("Bağlantı sorunu"); },
+    get message() { return uiText("İnternet bağlantında bir sorun var gibi görünüyor. Bağlantını kontrol edip tekrar dene."); },
+    get retryLabel() { return uiText("Tekrar Dene"); },
     showRetry: true,
   },
   timeout: {
-    title: "İşlem zaman aşımına uğradı",
-    message:
-      "Sunucu yanıt vermedi. Genellikle birkaç dakika içinde düzelir. Otomatik yeniden deneme zamanlandı.",
-    retryLabel: "Şimdi Dene",
+    get title() { return uiText("İşlem zaman aşımına uğradı"); },
+    get message() { return uiText("Sunucu yanıt vermedi. Genellikle birkaç dakika içinde düzelir. Otomatik yeniden deneme zamanlandı."); },
+    get retryLabel() { return uiText("Şimdi Dene"); },
     showRetry: true,
   },
 } as const;
@@ -47,6 +44,7 @@ export const GenerationErrorSheet = ({
   onRetry,
   onClose,
 }: GenerationErrorSheetProps) => {
+  useUiLanguage();
   const config = ERROR_CONFIG[errorType];
 
   const handleRetry = useCallback(() => {
@@ -68,7 +66,7 @@ export const GenerationErrorSheet = ({
             onPress={onClose}
             hitSlop={12}
             accessibilityRole="button"
-            accessibilityLabel="Kapat"
+            accessibilityLabel={uiText("Kapat")}
           >
             <X size={16} color={semantic.textSecondary} />
           </TouchableOpacity>
@@ -105,9 +103,9 @@ export const GenerationErrorSheet = ({
             style={styles.dismissButton}
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel="Kapat"
+            accessibilityLabel={uiText("Kapat")}
           >
-            <Text style={styles.dismissButtonText}>Tamam</Text>
+            <Text style={styles.dismissButtonText}>{uiText("Tamam")}</Text>
           </TouchableOpacity>
         </View>
       </View>

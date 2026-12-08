@@ -1,3 +1,5 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
+import { useUnread } from "@/src/messages/unread";
 // Floating glass navbar: a frosted pill of round buttons. The selected
 // one fills with the lime accent and pops; the others stay frosted. Five
 // destinations, Mesajlar in the middle; new tasks come from the + in the home header.
@@ -8,16 +10,17 @@ import {
   ChatCircleDots,
   House,
   ImagesSquare,
-  MapTrifold,
+  ListChecks,
   UserCircle,
   type Icon as PhosphorIcon,
 } from "phosphor-react-native";
 import { useEffect } from "react";
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   interpolate,
   interpolateColor,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSequence,
   withSpring,
@@ -27,11 +30,11 @@ import { frame } from "@/src/ui/frame";
 import { haptic, springs } from "@/src/ui/motion";
 
 const tabs: Record<string, { icon: PhosphorIcon; label: string }> = {
-  home: { icon: House, label: "Bugün" },
-  explore: { icon: ImagesSquare, label: "Keşfet" },
-  map: { icon: MapTrifold, label: "Harita" },
-  messages: { icon: ChatCircleDots, label: "Mesajlar" },
-  profile: { icon: UserCircle, label: "Profil" },
+  home: { icon: House, get label() { return uiText("Bugün"); } },
+  tasks: { icon: ListChecks, get label() { return uiText("Görevler"); } },
+  messages: { icon: ChatCircleDots, get label() { return uiText("Mesajlar"); } },
+  explore: { icon: ImagesSquare, get label() { return uiText("Keşfet"); } },
+  profile: { icon: UserCircle, get label() { return uiText("Profil"); } },
 };
 
 const PAD = 8;
@@ -54,6 +57,7 @@ function TabItem({
   onPress,
   onLongPress,
   testID,
+  unread = 0,
 }: {
   icon: PhosphorIcon;
   label: string;
@@ -62,12 +66,23 @@ function TabItem({
   onPress: () => void;
   onLongPress: () => void;
   testID?: string;
+  unread?: number;
 }) {
+  useUiLanguage();
   const progress = useSharedValue(selected ? 1 : 0);
   const pop = useSharedValue(1);
   const pressed = useSharedValue(0);
 
+  const reduceMotion = useReducedMotion();
+
   useEffect(() => {
+    // Reduce Motion: the halo and lime fill switch instantly and the
+    // selection bounce is skipped; the final look stays the same.
+    if (reduceMotion) {
+      progress.value = selected ? 1 : 0;
+      pop.value = 1;
+      return;
+    }
     progress.value = withSpring(selected ? 1 : 0, springs.tab);
     if (selected) {
       pop.value = withSequence(
@@ -75,7 +90,7 @@ function TabItem({
         withSpring(1, { ...springs.snappy, damping: 14 }),
       );
     }
-  }, [selected, progress, pop]);
+  }, [selected, reduceMotion, progress, pop]);
 
   const circle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
@@ -95,7 +110,7 @@ function TabItem({
     <Pressable
       testID={testID}
       accessibilityRole="tab"
-      accessibilityLabel={label}
+      accessibilityLabel={unread ? uiText("{{v1}}, {{v2}} okunmamış mesaj", [label, unread]) : label}
       accessibilityState={{ selected }}
       onPress={onPress}
       onLongPress={onLongPress}
@@ -119,13 +134,18 @@ function TabItem({
             weight={selected ? "fill" : "regular"}
           />
         </Animated.View>
+        {unread > 0 ? <View pointerEvents="none" style={styles.unread}>
+          <Text style={styles.unreadText}>{unread > 99 ? "99+" : unread}</Text>
+        </View> : null}
       </View>
     </Pressable>
   );
 }
 
 export function CustomTabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
+  useUiLanguage();
   const slot = useSlot();
+  const { total } = useUnread();
   const bottom = Math.max(12, insets.bottom + 2);
   const visible = state.routes.filter((r) => tabs[r.name]);
 
@@ -161,6 +181,7 @@ export function CustomTabBar({ state, descriptors, navigation, insets }: BottomT
               label={options.tabBarAccessibilityLabel ?? tab.label}
               selected={selected}
               slot={slot}
+              unread={route.name === "messages" ? total : 0}
               testID={options.tabBarButtonTestID ?? `tab-${route.name}`}
               onPress={() => {
                 const event = navigation.emit({
@@ -184,6 +205,9 @@ export function CustomTabBar({ state, descriptors, navigation, insets }: BottomT
 }
 
 const styles = StyleSheet.create({
+  unread: { position: "absolute", top: 0, right: -2, backgroundColor: frame.accent, minWidth: 18, height: 18,
+    paddingHorizontal: 4, borderRadius: 9, borderColor: frame.canvas, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  unreadText: { color: frame.accentInk, fontSize: 11, fontWeight: "800" },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0 },
   row: {
     position: "absolute",

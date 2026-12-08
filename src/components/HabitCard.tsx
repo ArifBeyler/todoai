@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Fire, TrendUp } from "phosphor-react-native";
 import { radius, semantic, shadow, spacing } from "@/src/ui/tokens";
@@ -19,6 +20,7 @@ export const HabitCard = ({
   onPress,
   onIncrement,
 }: HabitCardProps) => {
+  useUiLanguage();
   const progress = goalCount > 0 ? Math.min(currentCount / goalCount, 1) : 0;
   const isDone = currentCount >= goalCount;
 
@@ -53,7 +55,7 @@ export const HabitCard = ({
       <View style={styles.bottomRow}>
         <View style={styles.trendBadge}>
           <TrendUp size={12} color="#76A28A" weight="bold" />
-          <Text style={styles.trendText}>Günlük</Text>
+          <Text style={styles.trendText}>{uiText("Günlük")}</Text>
         </View>
         <TouchableOpacity
           style={[styles.incrementButton, isDone && styles.incrementDone]}
@@ -62,7 +64,7 @@ export const HabitCard = ({
           activeOpacity={0.85}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Artır"
+          accessibilityLabel={uiText("Artır")}
         >
           <Text style={[styles.incrementText, isDone && styles.incrementTextDone]}>
             {isDone ? "✓" : "+1"}

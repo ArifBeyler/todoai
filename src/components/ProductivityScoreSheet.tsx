@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { TrendDown, TrendUp } from "phosphor-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,6 +12,7 @@ type ProductivityScoreSheetProps = {
 };
 
 const TrendIcon = ({ trend }: { trend: ProductivityInsights["trend"] }) => {
+  useUiLanguage();
   if (trend === "up") {
     return <TrendUp size={16} color="#2F8B68" weight="bold" />;
   }
@@ -23,6 +25,7 @@ const TrendIcon = ({ trend }: { trend: ProductivityInsights["trend"] }) => {
 };
 
 export const ProductivityScoreSheet = ({ visible, insights, onClose }: ProductivityScoreSheetProps) => {
+  useUiLanguage();
   const insets = useSafeAreaInsets();
 
   return (
@@ -32,10 +35,10 @@ export const ProductivityScoreSheet = ({ visible, insights, onClose }: Productiv
         <View style={styles.handle} />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
           <Text style={styles.kicker}>Productivity Pulse</Text>
-          <Text style={styles.title}>Skor Detayi</Text>
+          <Text style={styles.title}>{uiText("Skor Detayi")}</Text>
 
           <View style={styles.scoreCard}>
-            <Text style={styles.scoreLabel}>Mevcut skor</Text>
+            <Text style={styles.scoreLabel}>{uiText("Mevcut skor")}</Text>
             <Text style={styles.scoreValue}>{insights.score}</Text>
             <View style={styles.trendRow}>
               <TrendIcon trend={insights.trend} />
@@ -46,28 +49,28 @@ export const ProductivityScoreSheet = ({ visible, insights, onClose }: Productiv
           <View style={styles.metricsRow}>
             <View style={styles.metricCard}>
               <Text style={styles.metricValue}>+{insights.todayPoints}</Text>
-              <Text style={styles.metricLabel}>Bugunku puan</Text>
+              <Text style={styles.metricLabel}>{uiText("Bugunku puan")}</Text>
             </View>
             <View style={styles.metricCard}>
               <Text style={styles.metricValue}>
                 {insights.weeklyCompleted}/{insights.weeklyTotal}
               </Text>
-              <Text style={styles.metricLabel}>Haftalik tamamlama</Text>
+              <Text style={styles.metricLabel}>{uiText("Haftalik tamamlama")}</Text>
             </View>
           </View>
 
           <View style={styles.rowCard}>
-            <Text style={styles.rowLabel}>Zamaninda tamamlama orani</Text>
+            <Text style={styles.rowLabel}>{uiText("Zamaninda tamamlama orani")}</Text>
             <Text style={styles.rowValue}>%{insights.onTimeRate}</Text>
           </View>
 
           <View style={styles.rowCard}>
-            <Text style={styles.rowLabel}>Tutarlilik serisi</Text>
-            <Text style={styles.rowValue}>{insights.streakDays} gun</Text>
+            <Text style={styles.rowLabel}>{uiText("Tutarlilik serisi")}</Text>
+            <Text style={styles.rowValue}>{insights.streakDays}{" " + uiText("gun")}</Text>
           </View>
 
           <View style={styles.categoriesCard}>
-            <Text style={styles.categoriesTitle}>En guclu kategoriler</Text>
+            <Text style={styles.categoriesTitle}>{uiText("En guclu kategoriler")}</Text>
             <View style={styles.categoriesWrap}>
               {insights.topCategories.map((item) => (
                 <View key={item.category} style={styles.categoryChip}>
@@ -80,7 +83,7 @@ export const ProductivityScoreSheet = ({ visible, insights, onClose }: Productiv
           </View>
 
           <View style={styles.explanationCard}>
-            <Text style={styles.explanationTitle}>Skor neden bu seviyede?</Text>
+            <Text style={styles.explanationTitle}>{uiText("Skor neden bu seviyede?")}</Text>
             <Text style={styles.explanationText}>{insights.explanation}</Text>
           </View>
         </ScrollView>

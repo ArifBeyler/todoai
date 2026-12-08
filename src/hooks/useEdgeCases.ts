@@ -1,3 +1,4 @@
+import { uiText } from "@/src/i18n/uiCopy";
 import { useCallback, useMemo } from "react";
 import { useSessionStore, isTrialActive } from "@state/useSessionStore";
 import { useFTUEStore } from "@state/useFTUEStore";
@@ -137,45 +138,45 @@ export const useEdgeCases = () => {
       switch (edgeCase) {
         case "paywall_dismissed":
           return {
-            title: "Premium'u keşfet",
-            subtitle: "Kişisel AI görselleri seni bekliyor.",
+            title: uiText("Premium'u keşfet"),
+            subtitle: uiText("Kişisel AI görselleri seni bekliyor."),
           };
         case "subscribed_no_photo":
           return {
-            title: "Fotoğrafını yükle",
-            subtitle: "Kişisel görsellerini açmak için bir selfie ekle.",
+            title: uiText("Fotoğrafını yükle"),
+            subtitle: uiText("Kişisel görsellerini açmak için bir selfie ekle."),
           };
         case "photo_skipped":
           return {
-            title: "Kişiselleştirmeyi tamamla",
-            subtitle: "Fotoğrafını yükle, sana özel görseller üretelim.",
+            title: uiText("Kişiselleştirmeyi tamamla"),
+            subtitle: uiText("Fotoğrafını yükle, sana özel görseller üretelim."),
           };
         case "photo_failed":
           return {
-            title: "Fotoğraf yüklenemedi",
-            subtitle: "Lütfen daha net bir fotoğraf ile tekrar dene.",
+            title: uiText("Fotoğraf yüklenemedi"),
+            subtitle: uiText("Lütfen daha net bir fotoğraf ile tekrar dene."),
           };
         case "generation_failed":
           return {
-            title: "Görsel oluşturulamadı",
-            subtitle: "Tekrar denemen yeterli, hemen düzeltiyoruz.",
+            title: uiText("Görsel oluşturulamadı"),
+            subtitle: uiText("Tekrar denemen yeterli, hemen düzeltiyoruz."),
           };
         case "insufficient_tasks":
           return null;
         case "tasks_deleted_below_threshold":
           return {
-            title: "Görsel eşiğinin altına düştün",
-            subtitle: "Yeni bir görsel için en az 3 aktif görev gerekli.",
+            title: uiText("Görsel eşiğinin altına düştün"),
+            subtitle: uiText("Yeni bir görsel için en az 3 aktif görev gerekli."),
           };
         case "trial_expired":
           return {
-            title: "Deneme süren bitti",
-            subtitle: "Premium'a abone olarak kişisel görsellere devam et.",
+            title: uiText("Deneme süren bitti"),
+            subtitle: uiText("Premium'a abone olarak kişisel görsellere devam et."),
           };
         case "processing_interrupted":
           return {
-            title: "İşlem devam ediyor",
-            subtitle: "Görselin hâlâ hazırlanıyor, birazdan hazır olacak.",
+            title: uiText("İşlem devam ediyor"),
+            subtitle: uiText("Görselin hâlâ hazırlanıyor, birazdan hazır olacak."),
           };
         default:
           return null;

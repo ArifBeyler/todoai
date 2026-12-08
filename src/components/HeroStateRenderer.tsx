@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import {
   ActivityIndicator,
   ImageBackground,
@@ -38,7 +39,7 @@ const TopCornerBadges = ({
   onPressAssistant?: () => void;
   onPressScore?: () => void;
   productivityScore: number;
-}) => (
+}) => { useUiLanguage(); return (
   <View style={styles.cornerRow}>
     <TouchableOpacity
       style={styles.assistantBadge}
@@ -46,7 +47,7 @@ const TopCornerBadges = ({
       onPress={onPressAssistant}
       hitSlop={10}
       accessibilityRole="button"
-      accessibilityLabel="AI asistanına git"
+      accessibilityLabel={uiText("AI asistanına git")}
     >
       <Sparkle size={14} color="#F8F6F2" weight="fill" />
       <Text style={styles.assistantText}>AI</Text>
@@ -58,20 +59,20 @@ const TopCornerBadges = ({
       onPress={onPressScore}
       hitSlop={10}
       accessibilityRole="button"
-      accessibilityLabel="Üretkenlik skor detaylarını aç"
+      accessibilityLabel={uiText("Üretkenlik skor detaylarını aç")}
     >
       <TrendUp size={11} color="#D8F8E4" weight="bold" />
       <Text style={styles.scoreValue}>{productivityScore}</Text>
     </TouchableOpacity>
   </View>
-);
+); };
 
 const PlaceholderHero = (
   props: Pick<
     HeroStateRendererProps,
     "onPressAssistant" | "onPressScore" | "productivityScore"
   >,
-) => (
+) => { useUiLanguage(); return (
   <View style={styles.heroCard}>
     <ImageBackground
       source={fallbackHero}
@@ -92,7 +93,7 @@ const PlaceholderHero = (
       <TopCornerBadges {...props} />
     </ImageBackground>
   </View>
-);
+); };
 
 const PremiumTeaserHero = ({
   onPressPremium,
@@ -100,7 +101,7 @@ const PremiumTeaserHero = ({
 }: Pick<
   HeroStateRendererProps,
   "onPressAssistant" | "onPressScore" | "productivityScore" | "onPressPremium"
->) => (
+>) => { useUiLanguage(); return (
   <View style={styles.heroCard}>
     <ImageBackground
       source={fallbackHero}
@@ -125,15 +126,15 @@ const PremiumTeaserHero = ({
           onPress={onPressPremium}
           activeOpacity={0.85}
           accessibilityRole="button"
-          accessibilityLabel="Kişiselleştirmek için premium'u aç"
+          accessibilityLabel={uiText("Kişiselleştirmek için premium'u aç")}
         >
           <Lock size={14} color="#FFF" weight="fill" />
-          <Text style={styles.premiumCTAText}>Bunu sana özel yap</Text>
+          <Text style={styles.premiumCTAText}>{uiText("Bunu sana özel yap")}</Text>
         </TouchableOpacity>
       </View>
     </ImageBackground>
   </View>
-);
+); };
 
 const UploadPromptHero = ({
   onPressUploadPhoto,
@@ -144,7 +145,7 @@ const UploadPromptHero = ({
   | "onPressScore"
   | "productivityScore"
   | "onPressUploadPhoto"
->) => (
+>) => { useUiLanguage(); return (
   <View style={styles.heroCard}>
     <ImageBackground
       source={fallbackHero}
@@ -169,24 +170,22 @@ const UploadPromptHero = ({
           onPress={onPressUploadPhoto}
           activeOpacity={0.85}
           accessibilityRole="button"
-          accessibilityLabel="Fotoğraf yükle"
+          accessibilityLabel={uiText("Fotoğraf yükle")}
         >
           <Camera size={16} color="#FFF" weight="fill" />
-          <Text style={styles.uploadCTAText}>
-            Fotoğrafını yükle, kişiselleştir
-          </Text>
+          <Text style={styles.uploadCTAText}>{uiText("Fotoğrafını yükle, kişiselleştir")}</Text>
         </TouchableOpacity>
       </View>
     </ImageBackground>
   </View>
-);
+); };
 
 const ProcessingHero = (
   props: Pick<
     HeroStateRendererProps,
     "onPressAssistant" | "onPressScore" | "productivityScore"
   >,
-) => (
+) => { useUiLanguage(); return (
   <LinearGradient
     colors={[palette.steelTeal, palette.dolphinGray]}
     start={{ x: 0, y: 0 }}
@@ -196,13 +195,11 @@ const ProcessingHero = (
     <TopCornerBadges {...props} />
     <View style={styles.loadingContent}>
       <ActivityIndicator color="#FDF7EF" size="small" />
-      <Text style={styles.loadingTitle}>Görselin hazırlanıyor...</Text>
-      <Text style={styles.loadingSub}>
-        Yapay zekâ gününüzü sahneye dönüştürüyor.
-      </Text>
+      <Text style={styles.loadingTitle}>{uiText("Görselin hazırlanıyor...")}</Text>
+      <Text style={styles.loadingSub}>{uiText("Yapay zekâ gününüzü sahneye dönüştürüyor.")}</Text>
     </View>
   </LinearGradient>
-);
+); };
 
 const PersonalizedHero = ({
   visual,
@@ -211,6 +208,7 @@ const PersonalizedHero = ({
   HeroStateRendererProps,
   "visual" | "onPressAssistant" | "onPressScore" | "productivityScore"
 >) => {
+  useUiLanguage();
   const heroSource = visual?.imageUrl ? { uri: visual.imageUrl } : fallbackHero;
 
   return (
@@ -246,6 +244,7 @@ export const HeroStateRenderer = ({
   onPressUploadPhoto,
   onPressPremium,
 }: HeroStateRendererProps) => {
+  useUiLanguage();
   const badgeProps = { onPressAssistant, onPressScore, productivityScore };
 
   switch (variant) {

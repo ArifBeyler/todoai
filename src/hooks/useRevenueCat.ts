@@ -1,40 +1,23 @@
-import {
-  useSessionStore,
-  isTrialActive,
-  trialDaysRemaining,
-} from "@state/useSessionStore";
-import { useFTUEStore } from "@state/useFTUEStore";
+// Kept for older imports. It used to mock purchases (Buy set isPremium = true);
+// it now only exposes the store-verified entitlement from src/premium. Nothing
+// here can grant Pro: purchases go through the registered StoreAdapter.
+import { useEntitlementStore } from "@/src/premium/entitlement";
 
 export const useRevenueCat = () => {
-  const { isPremium, startTrial, trialStartedAt, trialDurationDays } =
-    useSessionStore();
-  const markSubscribed = useFTUEStore((s) => s.markSubscribed);
-
-  const trialActive = isTrialActive(trialStartedAt, trialDurationDays);
-  const daysRemaining = trialDaysRemaining(trialStartedAt, trialDurationDays);
-
-  const purchaseTrial = async () => {
-    startTrial();
-    markSubscribed();
-    return { success: true };
-  };
-
-  const purchasePremium = async () => {
-    useSessionStore.getState().setPremium(true);
-    markSubscribed();
-    return { success: true };
-  };
-
-  const restorePurchases = async () => {
-    return { success: false };
-  };
+  const isPremium = useEntitlementStore((s) => s.active);
+  const status = useEntitlementStore((s) => s.status);
+  const products = useEntitlementStore((s) => s.products);
+  const refresh = useEntitlementStore((s) => s.refresh);
+  const purchase = useEntitlementStore((s) => s.purchase);
+  const restore = useEntitlementStore((s) => s.restore);
 
   return {
     isPremium,
-    trialActive,
-    daysRemaining,
-    purchaseTrial,
-    purchasePremium,
-    restorePurchases,
+    status,
+    products,
+    refresh,
+    /** Buys a store product; Pro unlocks only if the store returns the entitlement. */
+    purchase,
+    restorePurchases: async () => ({ success: await restore() }),
   };
 };

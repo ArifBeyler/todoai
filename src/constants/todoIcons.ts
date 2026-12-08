@@ -1,3 +1,4 @@
+import { uiText } from "@/src/i18n/uiCopy";
 import {
   Barbell,
   BookOpen,
@@ -30,20 +31,20 @@ export type TodoIconEntry = {
 };
 
 export const CATEGORY_ICON_MAP: Record<string, TodoIconEntry> = {
-  housework: { icon: House, color: "#C28B58", label: "Ev İşi" },
-  sports: { icon: Barbell, color: "#C86A62", label: "Spor" },
-  work: { icon: CalendarBlank, color: "#5C7CAA", label: "İş" },
-  social: { icon: Users, color: "#9B7DC4", label: "Sosyal" },
-  shopping: { icon: ShoppingCart, color: "#76A28A", label: "Alışveriş" },
-  health: { icon: Sun, color: "#D4A843", label: "Sağlık" },
-  education: { icon: BookOpen, color: "#5C7CAA", label: "Eğitim" },
-  other: { icon: DotsThree, color: "#8A7A70", label: "Diğer" },
+  housework: { icon: House, color: "#C28B58", get label() { return uiText("Ev İşi"); } },
+  sports: { icon: Barbell, color: "#C86A62", get label() { return uiText("Spor"); } },
+  work: { icon: CalendarBlank, color: "#5C7CAA", get label() { return uiText("İş"); } },
+  social: { icon: Users, color: "#9B7DC4", get label() { return uiText("Sosyal"); } },
+  shopping: { icon: ShoppingCart, color: "#76A28A", get label() { return uiText("Alışveriş"); } },
+  health: { icon: Sun, color: "#D4A843", get label() { return uiText("Sağlık"); } },
+  education: { icon: BookOpen, color: "#5C7CAA", get label() { return uiText("Eğitim"); } },
+  other: { icon: DotsThree, color: "#8A7A70", get label() { return uiText("Diğer"); } },
 };
 
 export const DEFAULT_ICON_ENTRY: TodoIconEntry = {
   icon: DotsThree,
   color: "#8A7A70",
-  label: "Diğer",
+  get label() { return uiText("Diğer"); },
 };
 
 type KeywordRule = {

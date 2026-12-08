@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { router } from "expo-router";
 import { CaretLeft } from "phosphor-react-native";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -32,22 +33,22 @@ type StatsHeaderProps = {
   subtitle?: string;
 };
 
-export const StatsHeader = ({ title, subtitle }: StatsHeaderProps) => (
+export const StatsHeader = ({ title, subtitle }: StatsHeaderProps) => { useUiLanguage(); return (
   <View style={styles.wrap}>
     <TouchableOpacity
       style={styles.backButton}
       onPress={() => router.back()}
       activeOpacity={0.9}
       accessibilityRole="button"
-      accessibilityLabel="Geri dön"
+      accessibilityLabel={uiText("Geri dön")}
     >
       <CaretLeft size={16} color="#111111" weight="bold" />
-      <Text style={styles.backText}>Geri</Text>
+      <Text style={styles.backText}>{uiText("Geri")}</Text>
     </TouchableOpacity>
     <Text style={styles.title}>{title}</Text>
     {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
   </View>
-);
+); };
 
 const styles = StyleSheet.create({
   wrap: {

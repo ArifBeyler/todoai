@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { StyleSheet, Switch, Text, View } from "react-native";
 import { Bell, BellSlash } from "phosphor-react-native";
 import { spacing } from "@/src/ui/tokens";
@@ -8,6 +9,7 @@ type ReminderToggleRowProps = {
 };
 
 export const ReminderToggleRow = ({ enabled, onToggle }: ReminderToggleRowProps) => {
+  useUiLanguage();
   const Icon = enabled ? Bell : BellSlash;
 
   return (
@@ -16,7 +18,7 @@ export const ReminderToggleRow = ({ enabled, onToggle }: ReminderToggleRowProps)
         <View style={[styles.iconWrap, enabled && styles.iconWrapActive]}>
           <Icon size={17} color={enabled ? "#3A2E28" : "#8A7A70"} weight={enabled ? "fill" : "regular"} />
         </View>
-        <Text style={styles.label}>Hatırlatma</Text>
+        <Text style={styles.label}>{uiText("Hatırlatma")}</Text>
       </View>
       <Switch
         value={enabled}

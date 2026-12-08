@@ -1,3 +1,4 @@
+import { uiText, appLocale } from "@/src/i18n/uiCopy";
 import type { TodoItemModel } from "@state/useTodoStore";
 
 export type ProductivityTrend = "up" | "stable" | "down";
@@ -77,17 +78,16 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 const normalizeCategory = (category: string) => category.trim().toLowerCase();
 
 const CATEGORY_LABELS: Record<string, string> = {
-  housework: "Ev İşi",
-  sports: "Spor",
-  work: "İş",
-  social: "Sosyal",
-  shopping: "Alışveriş",
-  health: "Sağlık",
-  education: "Eğitim",
-  other: "Diğer",
+  get housework() { return uiText("Ev İşi"); },
+  get sports() { return uiText("Spor"); },
+  get work() { return uiText("İş"); },
+  get social() { return uiText("Sosyal"); },
+  get shopping() { return uiText("Alışveriş"); },
+  get health() { return uiText("Sağlık"); },
+  get education() { return uiText("Eğitim"); },
+  get other() { return uiText("Diğer"); },
 };
 
-const SHORT_DAYS = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
 
 const toDayKey = (date: Date) => {
   const y = date.getFullYear();
@@ -111,7 +111,7 @@ const getInitialLast7Days = (): WeeklyDayInsight[] => {
     day.setDate(today.getDate() - i);
     days.push({
       key: toDayKey(day),
-      label: SHORT_DAYS[day.getDay()],
+      label: day.toLocaleDateString(appLocale(), { weekday: "short" }),
       completed: 0,
       total: 0,
       points: 0,
@@ -122,15 +122,15 @@ const getInitialLast7Days = (): WeeklyDayInsight[] => {
 };
 
 const getStreakLevel = (days: number) => {
-  if (days >= 14) return "Efsane";
-  if (days >= 10) return "Usta";
-  if (days >= 6) return "Güçlü";
-  if (days >= 3) return "İyi";
-  return "Başlangıç";
+  if (days >= 14) return uiText("Efsane");
+  if (days >= 10) return uiText("Usta");
+  if (days >= 6) return uiText("Güçlü");
+  if (days >= 3) return uiText("İyi");
+  return uiText("Başlangıç");
 };
 
 const toDisplayCategory = (category: string) => {
-  if (!category) return "Genel";
+  if (!category) return uiText("Genel");
   return CATEGORY_LABELS[category] ?? (category.charAt(0).toUpperCase() + category.slice(1));
 };
 
@@ -141,7 +141,7 @@ export const calculateMockProductivityInsights = (todos: TodoItemModel[]): Produ
     return {
       score: 58,
       trend: "stable",
-      trendLabel: "Dengeli baslangic",
+      trendLabel: uiText("Dengeli baslangic"),
       scoreDeltaWeekly: 0,
       completionRate: 0,
       todayPoints: 8,
@@ -149,12 +149,12 @@ export const calculateMockProductivityInsights = (todos: TodoItemModel[]): Produ
       weeklyTotal: 5,
       onTimeRate: 72,
       streakDays: 2,
-      streakLevel: "Başlangıç",
+      streakLevel: uiText("Başlangıç"),
       completedCount: 0,
       activeCount: 0,
       topCategories: [
-        { category: "Saglik", points: 10 },
-        { category: "Kisisel", points: 8 },
+        { category: uiText("Saglik"), points: 10 },
+        { category: uiText("Kisisel"), points: 8 },
       ],
       completedByCategory: [],
       activeByPriority: { low: 0, medium: 0, high: 0 },
@@ -166,7 +166,7 @@ export const calculateMockProductivityInsights = (todos: TodoItemModel[]): Produ
       },
       last7Days,
       explanation:
-        "Son gunlerde duzenli baslangic yaptin. Gorev ekleme istikrarin iyi, tamamlamayi artirdikca skorun daha hizli yukselecek.",
+        uiText("Son gunlerde duzenli baslangic yaptin. Gorev ekleme istikrarin iyi, tamamlamayi artirdikca skorun daha hizli yukselecek."),
     };
   }
 
@@ -232,7 +232,7 @@ export const calculateMockProductivityInsights = (todos: TodoItemModel[]): Produ
   const trend: ProductivityTrend =
     scoreDeltaWeekly > 8 ? "up" : scoreDeltaWeekly < -8 ? "down" : "stable";
   const trendLabel =
-    trend === "up" ? "Yukselen ivme" : trend === "down" ? "Dikkat gerektiriyor" : "Dengeli ilerleme";
+    trend === "up" ? uiText("Yukselen ivme") : trend === "down" ? uiText("Dikkat gerektiriyor") : uiText("Dengeli ilerleme");
 
   const topCategories = Object.entries(categoryPoints)
     .map(([category, points]) => ({
@@ -249,8 +249,8 @@ export const calculateMockProductivityInsights = (todos: TodoItemModel[]): Produ
     }))
     .sort((a, b) => b.completed - a.completed);
 
-  const strongestCategory = topCategories[0]?.category ?? "Genel";
-  const explanation = `Skorun; gorev ekleme aliskanligi, tamamlama orani ve tutarlilik bonusundan olusuyor. En guclu alanin ${strongestCategory}. Haftalik ivme puanin ${scoreDeltaWeekly >= 0 ? `+${scoreDeltaWeekly}` : scoreDeltaWeekly}. Zamaninda tamamlama oranini artirarak puani daha hizli yukseltebilirsin.`;
+  const strongestCategory = topCategories[0]?.category ?? uiText("Genel");
+  const explanation = uiText("Skorun; gorev ekleme aliskanligi, tamamlama orani ve tutarlilik bonusundan olusuyor. En guclu alanin {{v1}}. Haftalik ivme puanin {{v2}}. Zamaninda tamamlama oranini artirarak puani daha hizli yukseltebilirsin.", [strongestCategory, scoreDeltaWeekly >= 0 ? `+${scoreDeltaWeekly}` : scoreDeltaWeekly]);
 
   return {
     score,

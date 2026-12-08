@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage, appLocale } from "@/src/i18n/uiCopy";
 // Chat-style quick add: the user types the way they would text a friend
 // ("her sabah 8'de koşu, yarın akşam annemi ara") and each task is created
 // right away, with Geri al on every card. Parsing lives in src/todos/parseTodo
@@ -54,32 +55,32 @@ const EXAMPLES = [
 ];
 
 const RECURRENCE_LABEL: Record<TodoDraft["recurrence"], string> = {
-  once: "Bir kez",
-  daily: "Her gün",
-  weekly: "Her hafta",
-  weekend: "Hafta sonu",
+  get once() { return uiText("Bir kez"); },
+  get daily() { return uiText("Her gün"); },
+  get weekly() { return uiText("Her hafta"); },
+  get weekend() { return uiText("Hafta sonu"); },
 };
 
 const CATEGORY_LABEL: Record<string, string> = {
-  sports: "Spor",
-  work: "Kariyer",
-  education: "Öğrenme",
-  health: "Sağlık",
-  other: "Hedef",
+  get sports() { return uiText("Spor"); },
+  get work() { return uiText("Kariyer"); },
+  get education() { return uiText("Öğrenme"); },
+  get health() { return uiText("Sağlık"); },
+  get other() { return uiText("Hedef"); },
 };
 
 const randomId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 function whenLabel(iso: string | null) {
-  if (!iso) return "Yok";
+  if (!iso) return uiText("Yok");
   const at = new Date(iso);
   const today = new Date();
   const tomorrow = new Date();
   tomorrow.setDate(today.getDate() + 1);
-  const time = at.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-  if (at.toDateString() === today.toDateString()) return `Bugün ${time}`;
-  if (at.toDateString() === tomorrow.toDateString()) return `Yarın ${time}`;
-  return `${at.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "short" })} ${time}`;
+  const time = at.toLocaleTimeString(appLocale(), { hour: "2-digit", minute: "2-digit" });
+  if (at.toDateString() === today.toDateString()) return uiText("Bugün {{v1}}", [time]);
+  if (at.toDateString() === tomorrow.toDateString()) return uiText("Yarın {{v1}}", [time]);
+  return `${at.toLocaleDateString(appLocale(), { weekday: "long", day: "numeric", month: "short" })} ${time}`;
 }
 
 // Small capsule action inside a card. Visuals live on the inner View because
@@ -95,6 +96,7 @@ const CardAction = ({
   tone: "inset" | "ghost" | "dark";
   onPress: () => void;
 }) => {
+  useUiLanguage();
   const fg = tone === "dark" ? "white" : tone === "ghost" ? frame.muted : frame.ink;
   return (
     <Pressable
@@ -130,19 +132,20 @@ const TaskCard = ({
   onUndo: () => void;
   onRedo: () => void;
 }) => {
+  useUiLanguage();
   const { draft } = task;
   const rows: [string, string][] = [
-    ["Tür", draft.kind === "habit" ? "Alışkanlık" : "Görev"],
-    ["Tekrar", RECURRENCE_LABEL[draft.recurrence]],
-    ["Hatırlatma", whenLabel(draft.remindAt)],
-    ["Kategori", CATEGORY_LABEL[draft.category] ?? "Hedef"],
+    [uiText("Tür"), draft.kind === "habit" ? uiText("Alışkanlık") : uiText("Görev")],
+    [uiText("Tekrar"), RECURRENCE_LABEL[draft.recurrence]],
+    [uiText("Hatırlatma"), whenLabel(draft.remindAt)],
+    [uiText("Kategori"), CATEGORY_LABEL[draft.category] ?? uiText("Hedef")],
   ];
-  if (draft.priority === "high") rows.push(["Öncelik", "Yüksek"]);
+  if (draft.priority === "high") rows.push([uiText("Öncelik"), uiText("Yüksek")]);
 
   return (
     <View
       style={[styles.suggestionCard, task.undone && styles.cardUndone]}
-      accessibilityLabel={`${draft.title}, ${task.undone ? "geri alındı" : "eklendi"}`}
+      accessibilityLabel={`${draft.title}, ${task.undone ? uiText("geri alındı") : uiText("eklendi")}`}
     >
       <View style={styles.cardHeader}>
         <Text style={styles.cardTitle} numberOfLines={2}>
@@ -150,7 +153,7 @@ const TaskCard = ({
         </Text>
         <View style={[styles.badge, task.undone && styles.badgeOff]}>
           {task.undone ? null : <Check size={12} color="white" weight="bold" />}
-          <Text style={styles.badgeText}>{task.undone ? "Geri alındı" : "Eklendi"}</Text>
+          <Text style={styles.badgeText}>{task.undone ? uiText("Geri alındı") : uiText("Eklendi")}</Text>
         </View>
       </View>
       <View style={styles.suggestionInset}>
@@ -166,9 +169,9 @@ const TaskCard = ({
       </View>
       <View style={styles.suggestionActions}>
         {task.undone ? (
-          <CardAction label="Yine de ekle" icon={Check} tone="dark" onPress={onRedo} />
+          <CardAction label={uiText("Yine de ekle")} icon={Check} tone="dark" onPress={onRedo} />
         ) : (
-          <CardAction label="Geri al" icon={ArrowCounterClockwise} tone="inset" onPress={onUndo} />
+          <CardAction label={uiText("Geri al")} icon={ArrowCounterClockwise} tone="inset" onPress={onUndo} />
         )}
       </View>
     </View>
@@ -176,6 +179,7 @@ const TaskCard = ({
 };
 
 export default function AiAssistantScreen() {
+  useUiLanguage();
   const insets = useSafeAreaInsets();
   const addTodo = useTodoStore((s) => s.addTodo);
   const removeTodo = useTodoStore((s) => s.removeTodo);
@@ -207,7 +211,7 @@ export default function AiAssistantScreen() {
         if (await requestPermissions()) {
           notificationId = await scheduleLocalNotification(
             draft.title,
-            draft.kind === "habit" ? "Alışkanlık zamanın geldi." : "Görev zamanın geldi.",
+            draft.kind === "habit" ? uiText("Alışkanlık zamanın geldi.") : uiText("Görev zamanın geldi."),
             new Date(draft.remindAt),
           );
         }
@@ -248,7 +252,7 @@ export default function AiAssistantScreen() {
     setMessages((prev) => [
       ...prev,
       { id: randomId(), role: "user", text },
-      { id: replyId, role: "assistant", text: "Anlıyorum…", pending: true },
+      { id: replyId, role: "assistant", text: uiText("Anlıyorum…"), pending: true },
     ]);
 
     // A short beat so the typing dots read as "thinking" even when parsing is instant.
@@ -267,9 +271,9 @@ export default function AiAssistantScreen() {
               role: "assistant",
               text: tasks.length
                 ? tasks.length === 1
-                  ? "Ekledim. Yanlışsa geri alabilirsin."
-                  : `${tasks.length} şey ekledim. Yanlış olanı geri alabilirsin.`
-                : "Burada bir görev bulamadım. “Yarın 9’da toplantı” gibi yazabilirsin.",
+                  ? uiText("Ekledim. Yanlışsa geri alabilirsin.")
+                  : uiText("{{v1}} şey ekledim. Yanlış olanı geri alabilirsin.", [tasks.length])
+                : uiText("Burada bir görev bulamadım. “Yarın 9’da toplantı” gibi yazabilirsin."),
               tasks,
             }
           : m,
@@ -290,20 +294,16 @@ export default function AiAssistantScreen() {
       <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
         <IconButton
           icon={ArrowLeft}
-          label="Geri"
+          label={uiText("Geri")}
           onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/home"))}
         />
         <View style={styles.titleWrap}>
-          <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
-            Yaz, ekleyeyim
-          </Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            Aklına geldiği gibi yaz
-          </Text>
+          <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>{uiText("Yaz, ekleyeyim")}</Text>
+          <Text style={styles.subtitle} numberOfLines={1}>{uiText("Aklına geldiği gibi yaz")}</Text>
         </View>
         <IconButton
           icon={PencilSimple}
-          label="Formla ekle"
+          label={uiText("Formla ekle")}
           onPress={() => router.replace("/todo/new")}
         />
       </View>
@@ -322,11 +322,8 @@ export default function AiAssistantScreen() {
             <View style={styles.emptyIcon}>
               <Sparkle size={20} color="white" weight="fill" />
             </View>
-            <Text style={styles.emptyTitle}>Mesaj atar gibi yaz</Text>
-            <Text style={styles.emptyText}>
-              Saatini, gününü, her gün mü olacağını cümleden anlarım. Bir mesajda birden fazla
-              şey yazabilirsin.
-            </Text>
+            <Text style={styles.emptyTitle}>{uiText("Mesaj atar gibi yaz")}</Text>
+            <Text style={styles.emptyText}>{uiText("Saatini, gününü, her gün mü olacağını cümleden anlarım. Bir mesajda birden fazla şey yazabilirsin.")}</Text>
           </View>
         ) : null}
 
@@ -347,7 +344,7 @@ export default function AiAssistantScreen() {
               ]}
             >
               {message.role === "assistant" && message.pending ? (
-                <TypingDots label="Yazdığın anlaşılıyor" />
+                <TypingDots label={uiText("Yazdığın anlaşılıyor")} />
               ) : message.role === "assistant" ? (
                 <Typewriter text={message.text} style={[styles.messageText, styles.assistantText]} />
               ) : (
@@ -385,7 +382,7 @@ export default function AiAssistantScreen() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.suggestionsContent}
           >
-            {EXAMPLES.map((item) => (
+            {EXAMPLES.map(example => uiText(example)).map((item) => (
               <CanvasChip key={item} label={item} onPress={() => setInputValue(item)} />
             ))}
           </ScrollView>
@@ -397,7 +394,7 @@ export default function AiAssistantScreen() {
           <TextInput
             value={inputValue}
             onChangeText={setInputValue}
-            placeholder="Ör. Yarın akşam annemi ara"
+            placeholder={uiText("Ör. Yarın akşam annemi ara")}
             placeholderTextColor={frame.faint}
             style={styles.input}
             multiline
@@ -414,13 +411,13 @@ export default function AiAssistantScreen() {
                 void handleSend();
               }
             }}
-            accessibilityLabel="Ne eklemek istersin?"
+            accessibilityLabel={uiText("Ne eklemek istersin?")}
             autoFocus
           />
           <Pressable
             onPress={() => void handleSend()}
             accessibilityRole="button"
-            accessibilityLabel="Gönder"
+            accessibilityLabel={uiText("Gönder")}
             accessibilityState={{ disabled: !canSend }}
             disabled={!canSend}
           >
@@ -432,8 +429,8 @@ export default function AiAssistantScreen() {
 
         <Text style={styles.footerHint}>
           {added
-            ? `Bu oturumda ${added} şey eklendi. Bugün ekranında görünür.`
-            : "Yazdığın görev hemen listene eklenir, istersen geri alırsın."}
+            ? uiText("Bu oturumda {{v1}} şey eklendi. Bugün ekranında görünür.", [added])
+            : uiText("Yazdığın görev hemen listene eklenir, istersen geri alırsın.")}
         </Text>
       </View>
     </KeyboardAvoidingView>

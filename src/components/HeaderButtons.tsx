@@ -1,3 +1,5 @@
+import { useLocalPhoto } from "@/src/profile/localPhoto";
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 // Round header controls in the glass style: the user's pixel portrait (opens
 // the profile) and frosted icon buttons. Used on screens without a back button.
 import { router } from "expo-router";
@@ -10,15 +12,17 @@ import { frame } from "@/src/ui/frame";
 import { PressScale } from "@/src/ui/motion";
 
 export function AvatarButton({ size = 44 }: { size?: number }) {
+  useUiLanguage();
+  const photo = useLocalPhoto();
   const avatar = useSessionStore((s) => s.pixelAvatar) ?? defaultAvatar;
   const uri = useMemo(() => renderScene("day", avatar), [avatar]);
   return (
     <PressScale
-      accessibilityLabel="Profilim"
+      accessibilityLabel={uiText("Profilim")}
       onPress={() => router.navigate("/(tabs)/profile")}
       style={[s.avatar, { width: size, height: size, borderRadius: size / 2 }]}
     >
-      <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      <Image source={{ uri: photo.uri || uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
     </PressScale>
   );
 }
@@ -36,9 +40,10 @@ export function GlassButton({
   badge?: number;
   tone?: "glass" | "accent";
 }) {
+  useUiLanguage();
   return (
     <PressScale
-      accessibilityLabel={badge ? `${label}, ${badge} yeni` : label}
+      accessibilityLabel={badge ? uiText("{{v1}}, {{v2}} yeni", [label, badge]) : label}
       onPress={onPress}
       style={[s.button, tone === "accent" && s.accent]}
     >

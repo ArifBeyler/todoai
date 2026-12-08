@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { useCallback, useState } from "react";
 import {
   Image,
@@ -29,15 +30,15 @@ type PhotoValueSheetProps = {
 const PRIVACY_POINTS = [
   {
     icon: ShieldCheck,
-    text: "Fotoğrafın yalnızca senin görsellerini üretmek için kullanılır.",
+    get text() { return uiText("Fotoğrafın yalnızca senin görsellerini üretmek için kullanılır."); },
   },
   {
     icon: UserFocus,
-    text: "Fotoğraf güvenli sunucularda şifrelenerek saklanır.",
+    get text() { return uiText("Fotoğraf güvenli sunucularda şifrelenerek saklanır."); },
   },
   {
     icon: Trash,
-    text: "İstediğin zaman profilinden fotoğrafını silebilirsin.",
+    get text() { return uiText("İstediğin zaman profilinden fotoğrafını silebilirsin."); },
   },
 ];
 
@@ -46,6 +47,7 @@ export const PhotoValueSheet = ({
   onClose,
   onPhotoUploaded,
 }: PhotoValueSheetProps) => {
+  useUiLanguage();
   const [photo, setPhoto] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const { setProfilePhoto } = useSessionStore();
@@ -113,7 +115,7 @@ export const PhotoValueSheet = ({
             onPress={handleDismiss}
             hitSlop={12}
             accessibilityRole="button"
-            accessibilityLabel="Kapat"
+            accessibilityLabel={uiText("Kapat")}
           >
             <X size={18} color={semantic.textSecondary} />
           </TouchableOpacity>
@@ -121,39 +123,32 @@ export const PhotoValueSheet = ({
         </View>
 
         <View style={styles.body}>
-          <Text style={styles.title}>Kişisel görsellerini aç</Text>
-          <Text style={styles.subtitle}>
-            Bir fotoğrafın yükle, AI seni andıran motivasyon görselleri
-            üretsin.
-          </Text>
+          <Text style={styles.title}>{uiText("Kişisel görsellerini aç")}</Text>
+          <Text style={styles.subtitle}>{uiText("Bir fotoğrafın yükle, AI seni andıran motivasyon görselleri üretsin.")}</Text>
 
           <Pressable
             style={[styles.photoArea, shadow.card]}
             onPress={handlePickImage}
             accessibilityRole="button"
-            accessibilityLabel="Fotoğraf seç"
+            accessibilityLabel={uiText("Fotoğraf seç")}
           >
             {photo ? (
               <Image source={{ uri: photo }} style={styles.photoImage} />
             ) : (
               <View style={styles.photoPlaceholder}>
                 <Camera size={34} color={semantic.textSecondary} />
-                <Text style={styles.photoPlaceholderText}>Fotoğraf Seç</Text>
+                <Text style={styles.photoPlaceholderText}>{uiText("Fotoğraf Seç")}</Text>
               </View>
             )}
           </Pressable>
 
           <View style={styles.exampleRow}>
             <View style={styles.exampleDot} />
-            <Text style={styles.exampleText}>
-              Net bir selfie en iyi sonucu verir
-            </Text>
+            <Text style={styles.exampleText}>{uiText("Net bir selfie en iyi sonucu verir")}</Text>
           </View>
 
           <View style={styles.privacySection}>
-            <Text style={styles.privacySectionTitle}>
-              Gizlilik ve güvenlik
-            </Text>
+            <Text style={styles.privacySectionTitle}>{uiText("Gizlilik ve güvenlik")}</Text>
             {PRIVACY_POINTS.map((point) => (
               <View key={point.text} style={styles.privacyRow}>
                 <point.icon
@@ -177,10 +172,10 @@ export const PhotoValueSheet = ({
             onPress={handleUpload}
             disabled={!photo || isUploading}
             accessibilityRole="button"
-            accessibilityLabel="Fotoğrafı yükle"
+            accessibilityLabel={uiText("Fotoğrafı yükle")}
           >
             <Text style={styles.uploadButtonText}>
-              {isUploading ? "Yükleniyor..." : "Fotoğrafı Yükle"}
+              {isUploading ? uiText("Yükleniyor...") : uiText("Fotoğrafı Yükle")}
             </Text>
           </TouchableOpacity>
 
@@ -188,9 +183,9 @@ export const PhotoValueSheet = ({
             style={styles.skipButton}
             onPress={handleSkip}
             accessibilityRole="button"
-            accessibilityLabel="Daha sonra yükle"
+            accessibilityLabel={uiText("Daha sonra yükle")}
           >
-            <Text style={styles.skipButtonText}>Daha Sonra</Text>
+            <Text style={styles.skipButtonText}>{uiText("Daha Sonra")}</Text>
           </TouchableOpacity>
         </View>
       </View>

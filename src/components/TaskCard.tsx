@@ -1,298 +1,249 @@
-import { useMemo, useRef, useState } from "react";
-import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { CheckCircle, Clock } from "phosphor-react-native";
-import { radius, shadow, spacing } from "@/src/ui/tokens";
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
+import { useEffect, type ReactNode } from "react";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
+import { Check, Clock } from "phosphor-react-native";
 import { CATEGORY_ICON_MAP, DEFAULT_ICON_ENTRY } from "@/src/constants/todoIcons";
 import { resolveTodoIcon } from "@/src/utils/resolveTodoIcon";
+import type { TodoItemModel } from "@state/useTodoStore";
+import { frame } from "@/src/ui/frame";
 
 const RECURRENCE_LABEL: Record<string, string> = {
-  daily: "Her gün",
-  weekly: "Her hafta",
-  weekend: "Hafta sonu",
+  get daily() { return uiText("Her gün"); },
+  get weekly() { return uiText("Her hafta"); },
+  get weekend() { return uiText("Hafta sonu"); },
+  get weekdays() { return uiText("Hafta içi"); },
 };
+
+// Overshoots a touch so the check "lands"; Reduce Motion jumps straight to the end.
+const checkSpring = { stiffness: 380, damping: 18, mass: 0.7, reduceMotion: ReduceMotion.System };
+const uncheckTiming = { duration: 140, reduceMotion: ReduceMotion.System };
 
 type TaskCardProps = {
   title: string;
   category: string;
-  priority: string;
+  color?: string;
+  manualIcon?: TodoItemModel["manualIcon"];
   isCompleted: boolean;
   dueTime?: string;
   recurrence?: string;
-  onToggle: () => void;
+  /** A task shared with someone: two overlapping pixel faces and "<name> ile". */
+  companion?: { name: string; avatarUri: string; selfAvatarUri: string };
+  /** Overrides the default "opens details" hint. */
+  pressHint?: string;
+  leading?: ReactNode;
+  progressLabel?: string;
+  /** Commits immediately; the list owns any reordering. */
+  onToggle?: () => void;
   onPress: () => void;
 };
 
+/**
+ * One task as its own rounded paper box. The status change is committed by the
+ * caller right away; this component only animates the check from the new prop,
+ * so nothing is lost if the row moves, scrolls away or is tapped again quickly.
+ */
 export const TaskCard = ({
   title,
   category,
-  priority,
+  color,
+  manualIcon,
   isCompleted,
   dueTime,
   recurrence,
+  companion,
+  pressHint,
+  leading,
+  progressLabel,
   onToggle,
   onPress,
 }: TaskCardProps) => {
+  useUiLanguage();
   const categoryEntry = CATEGORY_ICON_MAP[category] ?? DEFAULT_ICON_ENTRY;
-  const resolved = resolveTodoIcon(title, category);
+  const resolved = resolveTodoIcon(title, category, manualIcon);
+  const iconBackground = color ?? `${resolved.color}1F`;
   const ResolvedIcon = resolved.Icon;
   const recurrenceLabel = recurrence ? RECURRENCE_LABEL[recurrence] : undefined;
-  const [isAnimatingComplete, setIsAnimatingComplete] = useState(false);
-  const cardOpacity = useRef(new Animated.Value(1)).current;
-  const cardTranslateX = useRef(new Animated.Value(0)).current;
-  const contentOpacity = useRef(new Animated.Value(1)).current;
-  const contentScale = useRef(new Animated.Value(1)).current;
-  const checkScale = useRef(new Animated.Value(isCompleted ? 1 : 0.8)).current;
-  const checkOpacity = useRef(new Animated.Value(isCompleted ? 1 : 0)).current;
 
-  const isInteractionLocked = useMemo(() => isAnimatingComplete, [isAnimatingComplete]);
+  // Starts at the current state so mounting (or re-mounting after scrolling)
+  // never replays the animation.
+  const progress = useSharedValue(isCompleted ? 1 : 0);
+  useEffect(() => {
+    progress.value = isCompleted ? withSpring(1, checkSpring) : withTiming(0, uncheckTiming);
+  }, [isCompleted, progress]);
 
-  const resetAnimationState = () => {
-    cardOpacity.setValue(1);
-    cardTranslateX.setValue(0);
-    contentOpacity.setValue(1);
-    contentScale.setValue(1);
-    checkScale.setValue(1);
-    checkOpacity.setValue(1);
-  };
+  const fill = useAnimatedStyle(() => ({
+    opacity: Math.min(1, progress.value * 1.6),
+    transform: [{ scale: 0.55 + 0.45 * progress.value }],
+  }));
+  const tick = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ scale: 0.4 + 0.6 * progress.value }, { rotate: `${(1 - progress.value) * -18}deg` }],
+  }));
 
-  const handleTogglePress = () => {
-    if (isInteractionLocked) return;
-
-    if (isCompleted) {
-      onToggle();
-      return;
-    }
-
-    setIsAnimatingComplete(true);
-    checkOpacity.setValue(0);
-    checkScale.setValue(0.78);
-
-    Animated.sequence([
-      Animated.parallel([
-        Animated.timing(contentOpacity, {
-          toValue: 0.18,
-          duration: 220,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(contentScale, {
-          toValue: 0.97,
-          duration: 220,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-      ]),
-      Animated.parallel([
-        Animated.timing(checkOpacity, {
-          toValue: 1,
-          duration: 180,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.spring(checkScale, {
-          toValue: 1,
-          friction: 7,
-          tension: 180,
-          useNativeDriver: true,
-        }),
-      ]),
-      Animated.delay(260),
-      Animated.parallel([
-        Animated.timing(cardTranslateX, {
-          toValue: -52,
-          duration: 260,
-          easing: Easing.inOut(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.timing(cardOpacity, {
-          toValue: 0,
-          duration: 260,
-          easing: Easing.inOut(Easing.cubic),
-          useNativeDriver: true,
-        }),
-      ]),
-    ]).start(({ finished }) => {
-      if (!finished) {
-        setIsAnimatingComplete(false);
-        return;
-      }
-      onToggle();
-      resetAnimationState();
-      setIsAnimatingComplete(false);
-    });
-  };
+  const withLabel = companion ? uiText("{{v1}} ile", [companion.name]) : undefined;
+  const meta = [withLabel, dueTime, categoryEntry.label, recurrenceLabel].filter(Boolean).join(", ");
 
   return (
-    <View style={styles.pressableWrap}>
-      <Animated.View
-        style={[
-          styles.card,
-          shadow.card,
-          {
-            opacity: cardOpacity,
-            transform: [{ translateX: cardTranslateX }],
-          },
-        ]}
+    <View style={[styles.card, isCompleted && styles.cardDone]}>
+      <Pressable
+        style={styles.main}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${title}${isCompleted ? uiText(", tamamlandı") : ""}. ${meta}${progressLabel ? ". " + progressLabel : ""}`}
+        accessibilityHint={pressHint ?? uiText("Görev ayrıntılarını açar")}
       >
-        <TouchableOpacity style={{flex: 1}} activeOpacity={0.88} onPress={onPress}
-          disabled={isInteractionLocked} accessibilityRole="button" accessibilityLabel={title}>
-        <Animated.View
-          style={[
-            styles.leftContentWrap,
-            {
-              opacity: contentOpacity,
-              transform: [{ scale: contentScale }],
-            },
-          ]}
-        >
-          <View style={[styles.iconArea, { backgroundColor: `${resolved.color}14` }]}>
-            <ResolvedIcon size={20} color={resolved.color} weight="duotone" />
-          </View>
-          <View style={styles.body}>
-            <Text style={[styles.title, isCompleted && styles.titleDone]} numberOfLines={2}>
-              {title}
-            </Text>
-            <View style={styles.metaRow}>
-              {dueTime ? (
-                <>
-                  <Clock size={13} color="#999" />
-                  <Text style={styles.metaText}>{dueTime}</Text>
-                  <Text style={styles.dot}>·</Text>
-                </>
-              ) : null}
-              <Text style={styles.metaText}>{categoryEntry.label}</Text>
-              {recurrenceLabel ? (
-                <>
-                  <Text style={styles.dot}>·</Text>
+        {({ pressed }) => (
+          <View style={[styles.mainInner, pressed && { opacity: 0.6 }]}>
+            {leading ?? <View style={[styles.iconArea, { backgroundColor: iconBackground }, isCompleted && styles.iconDone]}>
+              <ResolvedIcon size={20} color={color ? frame.ink : resolved.color} weight="duotone" />
+            </View>}
+            <View style={styles.body}>
+              <Text style={[styles.title, isCompleted && styles.titleDone]} numberOfLines={2}>
+                {title}
+              </Text>
+              <View style={styles.metaRow}>
+                {companion ? (
+                  <>
+                    <View style={[styles.faces, isCompleted && styles.iconDone]}>
+                      <Image source={{ uri: companion.selfAvatarUri }} style={styles.face} />
+                      <Image source={{ uri: companion.avatarUri }} style={[styles.face, styles.faceOverlap]} />
+                    </View>
+                    <Text style={styles.withText}>{withLabel}</Text>
+                    <Text style={styles.dot}>·</Text>
+                  </>
+                ) : null}
+                {dueTime ? (
+                  <>
+                    <Clock size={13} color={frame.muted} />
+                    <Text style={styles.metaText}>{dueTime}</Text>
+                    <Text style={styles.dot}>·</Text>
+                  </>
+                ) : null}
+                <Text style={styles.metaText}>{categoryEntry.label}</Text>
+                {recurrenceLabel ? (
                   <View style={styles.recurrenceBadge}>
                     <Text style={styles.recurrenceBadgeText}>{recurrenceLabel}</Text>
                   </View>
-                </>
-              ) : null}
+                ) : null}
+              </View>
+              {progressLabel && <Text style={styles.withText}>{progressLabel}</Text>}
             </View>
           </View>
-        </Animated.View>
-        </TouchableOpacity>
-        <TouchableOpacity
-          accessibilityLabel={title + " görevini tamamla"}
-          onPress={handleTogglePress}
-          hitSlop={12}
-          style={styles.checkArea}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: isCompleted || isAnimatingComplete }}
-          disabled={isInteractionLocked}
-        >
-          {isCompleted ? (
-            <CheckCircle size={26} color="#76A28A" weight="fill" />
-          ) : (
-            <View style={styles.checkSlot}>
-              <View style={styles.uncheckedCircle} />
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.animatedCheck,
-                  {
-                    opacity: checkOpacity,
-                    transform: [{ scale: checkScale }],
-                  },
-                ]}
-              >
-                <CheckCircle size={26} color="#76A28A" weight="fill" />
-              </Animated.View>
-            </View>
-          )}
-        </TouchableOpacity>
-      </Animated.View>
+        )}
+      </Pressable>
+      <Pressable
+        onPress={onToggle}
+        disabled={!onToggle}
+        hitSlop={8}
+        style={styles.checkArea}
+        accessibilityRole="checkbox"
+        accessibilityLabel={!onToggle ? title : isCompleted ? uiText("{{v1}} görevini geri al", [title]) : uiText("{{v1}} görevini tamamla", [title])}
+        accessibilityState={{ checked: isCompleted, disabled: !onToggle }}
+      >
+        <View style={styles.checkSlot}>
+          <View style={[styles.ring, isCompleted && styles.ringDone]} />
+          <Animated.View pointerEvents="none" style={[styles.fill, fill]}>
+            <Animated.View style={tick}>
+              <Check size={17} weight="bold" color={frame.accent} />
+            </Animated.View>
+          </Animated.View>
+        </View>
+      </Pressable>
     </View>
   );
 };
 
+const CHECK = 30;
+
 const styles = StyleSheet.create({
-  pressableWrap: {
-    marginBottom: spacing.sm,
-  },
   card: {
-    borderRadius: radius.lg,
-    backgroundColor: "#FFFFFF",
+    minHeight: 72,
+    borderRadius: frame.radiusInner,
+    backgroundColor: frame.paper,
     flexDirection: "row",
     alignItems: "center",
-    paddingLeft: spacing.sm,
+    paddingLeft: 14,
   },
-  leftContentWrap: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-  },
+  // insetSoft keeps muted meta text above 4.5:1 while reading as "settled".
+  cardDone: { backgroundColor: frame.insetSoft },
+  main: { flex: 1, alignSelf: "stretch" },
+  mainInner: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
   iconArea: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
   },
-  body: {
-    flex: 1,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
-  },
+  iconDone: { opacity: 0.55 },
+  body: { flex: 1, gap: 4 },
   title: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "600",
-    color: "#1A1A1A",
+    letterSpacing: -0.2,
+    color: frame.ink,
   },
   titleDone: {
     textDecorationLine: "line-through",
-    color: "#AAAAAA",
+    color: frame.inkSoft,
+    fontWeight: "500",
   },
   metaRow: {
-    marginTop: 4,
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 5,
     flexWrap: "wrap",
   },
-  metaText: {
-    fontSize: 12,
-    color: "#999999",
+  metaText: { fontSize: 13, color: frame.muted },
+  faces: { flexDirection: "row", marginRight: 1 },
+  face: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: frame.paper,
+    backgroundColor: frame.inset,
   },
-  dot: {
-    fontSize: 12,
-    color: "#CCCCCC",
-    marginHorizontal: 2,
-  },
+  faceOverlap: { marginLeft: -7 },
+  withText: { fontSize: 13, color: frame.ink, fontWeight: "600" },
+  dot: { fontSize: 13, color: frame.faint },
   recurrenceBadge: {
-    borderRadius: radius.pill,
-    backgroundColor: "#F3F3F3",
-    paddingHorizontal: 7,
+    borderRadius: frame.radiusPill,
+    backgroundColor: frame.insetSoft,
+    paddingHorizontal: 8,
     paddingVertical: 2,
+    marginLeft: 2,
   },
-  recurrenceBadgeText: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: "#888888",
-  },
+  recurrenceBadgeText: { fontSize: 11, fontWeight: "600", color: frame.inkSoft },
   checkArea: {
-    paddingRight: spacing.sm,
-    paddingLeft: 4,
-    paddingVertical: spacing.sm,
+    width: 60,
+    alignSelf: "stretch",
     alignItems: "center",
     justifyContent: "center",
   },
-  checkSlot: {
-    width: 26,
-    height: 26,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  uncheckedCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: "#D5D5D5",
-    backgroundColor: "transparent",
-  },
-  animatedCheck: {
+  checkSlot: { width: CHECK, height: CHECK, alignItems: "center", justifyContent: "center" },
+  ring: {
     position: "absolute",
+    width: CHECK,
+    height: CHECK,
+    borderRadius: CHECK / 2,
+    borderWidth: 2,
+    borderColor: frame.muted,
+  },
+  ringDone: { borderColor: frame.ink },
+  fill: {
+    width: CHECK,
+    height: CHECK,
+    borderRadius: CHECK / 2,
+    backgroundColor: frame.ink,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

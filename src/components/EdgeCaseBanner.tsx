@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import {
   ArrowCounterClockwise,
@@ -33,7 +34,7 @@ const EDGE_CASE_STYLE: Record<
     iconBg: "#EDE8E2",
     icon: Crown,
     iconColor: "#111",
-    actionLabel: "Keşfet",
+    get actionLabel() { return uiText("Keşfet"); },
   },
   subscribed_no_photo: {
     bg: "#EEF4F4",
@@ -41,7 +42,7 @@ const EDGE_CASE_STYLE: Record<
     iconBg: "#E0EDED",
     icon: Camera,
     iconColor: "#111",
-    actionLabel: "Yükle",
+    get actionLabel() { return uiText("Yükle"); },
   },
   photo_skipped: {
     bg: "#EEF4F4",
@@ -49,7 +50,7 @@ const EDGE_CASE_STYLE: Record<
     iconBg: "#E0EDED",
     icon: Camera,
     iconColor: "#111",
-    actionLabel: "Yükle",
+    get actionLabel() { return uiText("Yükle"); },
   },
   photo_failed: {
     bg: "#FEF2F2",
@@ -57,7 +58,7 @@ const EDGE_CASE_STYLE: Record<
     iconBg: "#FEEDED",
     icon: WarningCircle,
     iconColor: "#E2513E",
-    actionLabel: "Tekrar Dene",
+    get actionLabel() { return uiText("Tekrar Dene"); },
   },
   generation_failed: {
     bg: "#FEF2F2",
@@ -65,7 +66,7 @@ const EDGE_CASE_STYLE: Record<
     iconBg: "#FEEDED",
     icon: ArrowCounterClockwise,
     iconColor: "#E2513E",
-    actionLabel: "Tekrar Dene",
+    get actionLabel() { return uiText("Tekrar Dene"); },
   },
   tasks_deleted_below_threshold: {
     bg: "#FFF8EE",
@@ -81,7 +82,7 @@ const EDGE_CASE_STYLE: Record<
     iconBg: "#FFEFD6",
     icon: Crown,
     iconColor: "#D4860A",
-    actionLabel: "Abone Ol",
+    get actionLabel() { return uiText("Abone Ol"); },
   },
   processing_interrupted: {
     bg: "#EEF4F4",
@@ -108,6 +109,7 @@ export const EdgeCaseBanner = ({
   subtitle,
   onAction,
 }: EdgeCaseBannerProps) => {
+  useUiLanguage();
   if (edgeCase === "none" || edgeCase === "insufficient_tasks") return null;
 
   const config = EDGE_CASE_STYLE[edgeCase] ?? DEFAULT_STYLE;

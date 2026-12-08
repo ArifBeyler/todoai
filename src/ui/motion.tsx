@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 // DayFrame motion kit. One set of springs and entrances so every screen moves the
 // same way: content rises in a short stagger, pressables squeeze, loading
 // surfaces shimmer, the assistant types. Everything honours Reduce Motion.
@@ -76,6 +77,7 @@ export function Appear({
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
+  useUiLanguage();
   return (
     <Animated.View entering={enterAt(index, delay)} layout={layoutSpring} style={style}>
       {children}
@@ -117,10 +119,11 @@ export function PressScale({
   hitSlop?: number;
   accessibilityLabel?: string;
   accessibilityRole?: AccessibilityRole;
-  accessibilityState?: { selected?: boolean; disabled?: boolean; checked?: boolean };
+  accessibilityState?: { selected?: boolean; disabled?: boolean; checked?: boolean; expanded?: boolean };
   testID?: string;
   children: ReactNode;
 }) {
+  useUiLanguage();
   const pressed = useSharedValue(0);
   const animated = useAnimatedStyle(() => ({
     transform: [{ scale: 1 - pressed.value * (1 - scale) }],
@@ -165,6 +168,7 @@ export function Skeleton({
   tone?: "canvas" | "paper";
   style?: StyleProp<ViewStyle>;
 }) {
+  useUiLanguage();
   const reduced = useReducedMotion();
   const pulse = useSharedValue(0);
   useEffect(() => {
@@ -195,6 +199,7 @@ export function Skeleton({
 }
 
 function Dot({ index, color }: { index: number; color: string }) {
+  useUiLanguage();
   const reduced = useReducedMotion();
   const y = useSharedValue(0);
   useEffect(() => {
@@ -219,7 +224,8 @@ function Dot({ index, color }: { index: number; color: string }) {
 }
 
 /** Three bouncing dots: "the assistant is typing". */
-export function TypingDots({ color = "#A9ABAF", label = "Yazıyor" }: { color?: string; label?: string }) {
+export function TypingDots({ color = "#A9ABAF", label = uiText("Yazıyor") }: { color?: string; label?: string }) {
+  useUiLanguage();
   return (
     <View style={s.dots} accessibilityRole="progressbar" accessibilityLabel={label}>
       {[0, 1, 2].map((i) => (
@@ -245,6 +251,7 @@ export function Typewriter({
   speed?: number;
   onDone?: () => void;
 }) {
+  useUiLanguage();
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(reduced ? text.length : 0);
   useEffect(() => {
