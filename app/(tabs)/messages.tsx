@@ -1,6 +1,12 @@
+import { InboxPeople } from "@/src/messages/InboxPeople";
+import { ThreadLink } from "@/src/messages/ThreadMotion";
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
+import { DirectInbox } from "@/src/messages/DirectInbox";
+import { backendEnabled } from "@/src/services/supabase";
+import { RequestInbox } from "@/src/social/RequestInbox";
 import { router } from "expo-router";
 import { Check, Checks, Heart, MapPin, UserPlus } from "phosphor-react-native";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { previewText, timeLabel, useInbox } from "@/src/messages/conversations";
 import {
   CanvasChip,
@@ -11,53 +17,33 @@ import {
 } from "@/src/ui/frame";
 
 export default function MessagesScreen() {
+  useUiLanguage();
+  return backendEnabled ? <DirectInbox /> : <PilotInbox />;
+}
+
+function PilotInbox() {
+  useUiLanguage();
   const data = useInbox();
   const unread = data.filter((c) => c.unread).length;
 
   return (
     <FrameScreen
-      title="Mesajlar"
+      title={uiText("Mesajlar")}
       bottomPadding={TAB_SCROLL_PADDING}
       right={
         <CanvasChip
-          label="Harita"
+          label={uiText("Harita")}
           icon={MapPin}
-          onPress={() => router.navigate("/(tabs)/map")}
+          onPress={() => router.navigate({ pathname: "/(tabs)/explore", params: { view: "map" } })}
         />
       }
     >
-      {/* People strip, same rhythm as the frame strip on home */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={s.strip}
-      >
-        {data.map((c) => (
-          <Pressable
-            key={c.person.id}
-            accessibilityRole="button"
-            accessibilityLabel={c.person.name + " ile sohbeti aç"}
-            onPress={() => router.push(`/messages/${c.person.id}`)}
-          >
-            <View style={s.person}>
-              <View style={[s.ring, c.unread && s.ringOn, c.person.partner && s.ringPartner]}>
-                <Image source={c.person.image} style={s.personImage} />
-              </View>
-              {c.person.partner ? (
-                <View style={s.heart}>
-                  <Heart size={10} weight="fill" color={frame.accentInk} />
-                </View>
-              ) : null}
-              <Text style={s.personName}>{c.person.name}</Text>
-            </View>
-          </Pressable>
-        ))}
-      </ScrollView>
-
+      <InboxPeople people={data.map(({ person }) => person)} />
+      <RequestInbox />
       <Paper
-        title="Sohbetler"
+        title={uiText("Sohbetler")}
         trailing={
-          <Text style={s.badge}>{unread ? `${unread} yeni` : ""}</Text>
+          <Text style={s.badge}>{unread ? uiText("{{v1}} yeni", [unread]) : ""}</Text>
         }
       >
         {!data.length ? (
@@ -65,11 +51,8 @@ export default function MessagesScreen() {
             <View style={s.noteIcon}>
               <UserPlus size={18} color={frame.ink} />
             </View>
-            <Text style={s.note}>
-              Henüz sohbetin yok. Arkadaşlarınla mesajlaşma yakında geliyor.{" "}
-              <Text style={s.retry} onPress={() => router.push("/invite")} accessibilityRole="link">
-                Arkadaşını davet et
-              </Text>
+            <Text style={s.note}>{uiText("Henüz sohbetin yok.")}{" "}
+              <Text style={s.retry} onPress={() => router.push("/invite")} accessibilityRole="link">{uiText("Arkadaşını davet et")}</Text>
             </Text>
           </View>
         ) : (
@@ -77,16 +60,16 @@ export default function MessagesScreen() {
             {data.map((c, i) => {
               const last = c.last;
               return (
-                <Pressable
+                <ThreadLink
+                  peer={c.person.id}
                   key={c.person.id}
                   accessibilityRole="button"
                   accessibilityLabel={
                     c.person.name +
-                    (c.unread ? ", okunmamış mesaj" : "") +
+                    (c.unread ? uiText(", okunmamış mesaj") : "") +
                     ": " +
                     previewText(last)
                   }
-                  onPress={() => router.push(`/messages/${c.person.id}`)}
                 >
                   {({ pressed }) => (
                     <View
@@ -125,7 +108,7 @@ export default function MessagesScreen() {
                       {c.unread ? <View style={s.dot} /> : null}
                     </View>
                   )}
-                </Pressable>
+                </ThreadLink>
               );
             })}
           </View>
@@ -137,32 +120,7 @@ export default function MessagesScreen() {
 }
 
 const s = StyleSheet.create({
-  strip: { gap: 14, paddingHorizontal: 14, paddingBottom: 14 },
-  person: { alignItems: "center", gap: 6, width: 66 },
-  ring: {
-    padding: 3,
-    borderRadius: 34,
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.18)",
-  },
-  ringOn: { borderColor: "#F2C14E" },
-  ringPartner: { borderColor: frame.accent },
-  heart: {
-    position: "absolute",
-    top: 44,
-    right: 4,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: frame.accent,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: frame.canvas,
-  },
   previewRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  personImage: { width: 56, height: 56, borderRadius: 28, backgroundColor: "#202329" },
-  personName: { color: frame.onCanvasMuted, fontSize: 12, fontWeight: "600" },
   badge: { fontSize: 15, color: "#595B60", fontVariant: ["tabular-nums"] },
   list: {
     backgroundColor: frame.paperRaised,

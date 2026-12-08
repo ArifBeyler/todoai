@@ -1,3 +1,5 @@
+import { useSessionStore } from "@state/useSessionStore";
+import { useAccount } from "@/src/social/account";
 // Photos in chat (docs/BIRLIKTE-PLANI.md, decision 1):
 // - Partner chat: your real photo may be sent as-is. It is the one place a real
 //   photo is kept: a downscaled JPEG in the app's own documents folder.
@@ -61,6 +63,6 @@ export function chatPhotoUri(photo: ChatPhoto): string {
 
 /** The pixel version anyone may receive. */
 export async function pixelChatPhoto(picked: Picked): Promise<ChatPhoto> {
-  const { image } = await toPixelArt(picked.uri);
+  const { image } = await toPixelArt(picked.uri, "day", { photoStyle: useSessionStore.getState().photoStyles[useAccount.getState().userId ?? "local"] });
   return { uri: image, kind: "pixel", aspect: 1 };
 }

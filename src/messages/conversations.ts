@@ -1,3 +1,4 @@
+import { uiText, appLocale } from "@/src/i18n/uiCopy";
 // Pilot inbox: one phone. Your partner (Ceren, from the "Birlikte" pilot) is pinned
 // first; the sample people from the Kadıköy map follow. Everything stays on this
 // device (AsyncStorage). The pilot plays the other side: your messages are "seen"
@@ -53,7 +54,7 @@ export const CHAT_PEOPLE: ChatPerson[] = [
     id: partnerFriend.id,
     name: partnerFriend.name,
     image: dropImage("cafe"),
-    sub: "Partnerin",
+    get sub() { return uiText("Partnerin"); },
     partner: true,
   },
   ...kadikoyFrames.map((f) => ({
@@ -74,19 +75,19 @@ const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString(
 // Seeds are built once per app launch so their times stay stable while open.
 const SEEDS: Record<string, Message[]> = {
   [partnerFriend.id]: [
-    { id: "c1", from: "them", text: "Bugün sporu birlikte bitirdik sonunda 💪", at: minutesAgo(40) },
-    { id: "c2", from: "them", text: "Akşam ne yapıyoruz?", at: minutesAgo(39) },
+    { id: "c1", from: "them", get text() { return uiText("Bugün sporu birlikte bitirdik sonunda 💪"); }, at: minutesAgo(40) },
+    { id: "c2", from: "them", get text() { return uiText("Akşam ne yapıyoruz?"); }, at: minutesAgo(39) },
   ],
   deniz: [
-    { id: "d1", from: "them", text: "Selam! Haritada karemi görmüşsün 👋", at: minutesAgo(52) },
-    { id: "d2", from: "them", text: "Moda sahili bu saatte çok güzel, köpeğim de bayıldı.", at: minutesAgo(50) },
+    { id: "d1", from: "them", get text() { return uiText("Selam! Haritada karemi görmüşsün 👋"); }, at: minutesAgo(52) },
+    { id: "d2", from: "them", get text() { return uiText("Moda sahili bu saatte çok güzel, köpeğim de bayıldı."); }, at: minutesAgo(50) },
   ],
   ece: [
-    { id: "e1", from: "me", text: "Kitabını bitirmişsin, nasıldı?", at: minutesAgo(180), seenAt: minutesAgo(175) },
-    { id: "e2", from: "them", text: "Son bölüm harikaydı, sana da öneririm 📚", at: minutesAgo(170) },
+    { id: "e1", from: "me", get text() { return uiText("Kitabını bitirmişsin, nasıldı?"); }, at: minutesAgo(180), seenAt: minutesAgo(175) },
+    { id: "e2", from: "them", get text() { return uiText("Son bölüm harikaydı, sana da öneririm 📚"); }, at: minutesAgo(170) },
   ],
   mert: [
-    { id: "m1", from: "them", text: "Yoğurtçu’daki kediler bugün de oradaydı 🐈", at: minutesAgo(60 * 26) },
+    { id: "m1", from: "them", get text() { return uiText("Yoğurtçu’daki kediler bugün de oradaydı 🐈"); }, at: minutesAgo(60 * 26) },
   ],
 };
 
@@ -115,9 +116,9 @@ const timers: Record<string, ReturnType<typeof setTimeout>[]> = {};
 function pickReply(mine: Message, count: number) {
   const pool = mine.photo
     ? mine.photo.kind === "real"
-      ? ["Çok güzel çıkmışsın 😍", "Bunu saklıyorum 🫶", "Keşke yanında olsaydım"]
-      : ["Pikselin çok tatlı olmuş 👾", "Karakterin sana çok benziyor 😄"]
-    : ["Hahah 😄", "Aynen öyle", "Akşam görüşürüz 💛", "Seni özledim", "Tamamdır 👍"];
+      ? [uiText("Çok güzel çıkmışsın 😍"), uiText("Bunu saklıyorum 🫶"), uiText("Keşke yanında olsaydım")]
+      : [uiText("Pikselin çok tatlı olmuş 👾"), uiText("Karakterin sana çok benziyor 😄")]
+    : [uiText("Hahah 😄"), uiText("Aynen öyle"), uiText("Akşam görüşürüz 💛"), uiText("Seni özledim"), uiText("Tamamdır 👍")];
   return pool[count % pool.length];
 }
 
@@ -258,12 +259,12 @@ export function useChat(id: string) {
 /** Short preview line for the inbox. */
 export function previewText(m?: Message) {
   if (!m) return "";
-  if (m.photo) return (m.photo.kind === "real" ? "📷 Fotoğraf" : "👾 Piksel kare") + (m.text ? ` · ${m.text}` : "");
+  if (m.photo) return (m.photo.kind === "real" ? uiText("📷 Fotoğraf") : "👾 Piksel kare") + (m.text ? ` · ${m.text}` : "");
   return m.text ?? "";
 }
 
 export function clock(iso: string) {
-  return new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString(appLocale(), { hour: "2-digit", minute: "2-digit" });
 }
 
 export function timeLabel(iso: string) {
@@ -271,6 +272,6 @@ export function timeLabel(iso: string) {
   const today = new Date();
   if (d.toDateString() === today.toDateString()) return clock(iso);
   const diff = (today.getTime() - d.getTime()) / 86_400_000;
-  if (diff < 2) return "Dün";
-  return d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+  if (diff < 2) return uiText("Dün");
+  return d.toLocaleDateString(appLocale(), { day: "numeric", month: "short" });
 }

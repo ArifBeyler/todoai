@@ -1,4 +1,10 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { ChatBack, ThreadMotion } from "@/src/messages/ThreadMotion";
+import { ZoomPhoto } from "@/src/messages/ZoomPhoto";
+import { messageEnter, sheetEnter, sheetExit } from "@/src/ui/dmMotion";
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
+import { DirectChat } from "@/src/messages/DirectChat";
+import { backendEnabled } from "@/src/services/supabase";
+import { useLocalSearchParams } from "expo-router";
 import {
   ArrowLeft,
   ArrowUp,
@@ -12,12 +18,11 @@ import {
   Plus,
   X,
 } from "phosphor-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
   Image,
   Keyboard,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -63,6 +68,7 @@ import { haptic } from "@/src/ui/motion";
 const GROUP_MS = 3 * 60_000;
 
 function Dot({ delay }: { delay: number }) {
+  useUiLanguage();
   const v: SharedValue<number> = useSharedValue(0.3);
   useEffect(() => {
     v.value = withDelay(
@@ -77,12 +83,11 @@ function Dot({ delay }: { delay: number }) {
   return <Animated.View style={[s.dot, style]} />;
 }
 
-function PhotoBubble({ photo, mine, onOpen }: { photo: ChatPhoto; mine: boolean; onOpen: () => void }) {
+function PhotoBubble({ photo, mine }: { photo: ChatPhoto; mine: boolean }) {
+  useUiLanguage();
   return (
-    <Pressable
-      accessibilityRole="imagebutton"
-      accessibilityLabel={photo.kind === "real" ? "Fotoğraf, büyütmek için dokun" : "Piksel kare, büyütmek için dokun"}
-      onPress={onOpen}
+    <ZoomPhoto source={{uri:chatPhotoUri(photo)}} aspect={photo.aspect} radius={22}
+      label={photo.kind === "real" ? uiText("Fotoğraf, büyütmek için dokun") : uiText("Piksel kare, büyütmek için dokun")}
     >
       <Image
         source={{ uri: chatPhotoUri(photo) }}
@@ -99,14 +104,22 @@ function PhotoBubble({ photo, mine, onOpen }: { photo: ChatPhoto; mine: boolean;
         ) : (
           <Text style={s.photoTagText}>👾</Text>
         )}
-        <Text style={s.photoTagText}>{photo.kind === "real" ? "Yalnızca ikiniz" : "Piksel"}</Text>
+        <Text style={s.photoTagText}>{photo.kind === "real" ? uiText("Yalnızca ikiniz") : uiText("Piksel")}</Text>
       </View>
-    </Pressable>
+    </ZoomPhoto>
   );
 }
 
 export default function ChatScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  useUiLanguage();
+  const { id, dmOrigin, notice } = useLocalSearchParams<{ id: string; dmOrigin?: string; notice?: string }>();
+  return <ThreadMotion key={id} origin={dmOrigin} notice={notice === "1"}>
+    {backendEnabled ? <DirectChat peer={id ?? ""} /> : <PilotChat id={id ?? ""} />}
+  </ThreadMotion>;
+}
+
+function PilotChat({ id }: { id: string }) {
+  useUiLanguage();
   const insets = useSafeAreaInsets();
   const { person, messages, typing, send } = useChat(id ?? "");
   const [text, setText] = useState("");
@@ -116,7 +129,6 @@ export default function ChatScreen() {
   const [asPixel, setAsPixel] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [viewing, setViewing] = useState<ChatPhoto | null>(null);
   // A pixel frame being made: the photo pixelates in its own bubble, then sends.
   const [pending, setPending] = useState<{ source: string; image?: string } | null>(null);
   const pendingSend = useRef<{ photo: ChatPhoto; text: string } | null>(null);
@@ -153,15 +165,14 @@ export default function ChatScreen() {
     };
   }, []);
 
-  const goBack = () =>
-    router.canGoBack() ? router.back() : router.replace("/(tabs)/messages");
+  const goBack = useContext(ChatBack);
 
   if (!person) {
     return (
       <View style={[s.screen, { paddingTop: insets.top + 60, padding: 16 }]}>
         <EmptyNote
-          title="Sohbet bulunamadı"
-          action={<PillButton label="Mesajlara dön" onPress={goBack} />}
+          title={uiText("Sohbet bulunamadı")}
+          action={<PillButton label={uiText("Mesajlara dön")} onPress={goBack} />}
         />
       </View>
     );
@@ -180,8 +191,8 @@ export default function ChatScreen() {
     } catch (e) {
       setError(
         e instanceof PermissionError
-          ? "Kamera izni gerekli. Ayarlar’dan açabilirsin."
-          : "Fotoğraf açılamadı.",
+          ? uiText("Kamera izni gerekli. Ayarlar’dan açabilirsin.")
+          : uiText("Fotoğraf açılamadı."),
       );
     }
   };
@@ -204,7 +215,7 @@ export default function ChatScreen() {
         setPending(null);
         setPicked(p);
         setText(note);
-        setError("Fotoğraf hazırlanamadı. Tekrar dene.");
+        setError(uiText("Fotoğraf hazırlanamadı. Tekrar dene."));
       }
       return;
     }
@@ -215,7 +226,7 @@ export default function ChatScreen() {
         photo = asPixel || !partner ? await pixelChatPhoto(picked) : await keepPartnerPhoto(picked);
       } catch {
         setBusy(false);
-        setError("Fotoğraf hazırlanamadı. Tekrar dene.");
+        setError(uiText("Fotoğraf hazırlanamadı. Tekrar dene."));
         return;
       }
       setBusy(false);
@@ -255,13 +266,13 @@ export default function ChatScreen() {
     return (
       <Animated.View
         key={m.id}
-        entering={i === lastIndex ? FadeInDown.duration(220) : undefined}
+        entering={i === lastIndex ? messageEnter : undefined}
         style={{ marginTop: joinsPrev ? 2 : 8 }}
       >
         {showTime ? <Text style={s.system}>{timeLabel(m.at)}</Text> : null}
         <View style={[s.side, mine ? s.sideMine : s.sideTheirs]}>
           {m.photo ? (
-            <PhotoBubble photo={m.photo} mine={mine} onOpen={() => setViewing(m.photo!)} />
+            <PhotoBubble photo={m.photo} mine={mine} />
           ) : null}
           {m.text ? (
             <View style={[s.bubble, mine ? s.mine : s.theirs, corner, m.photo && { marginTop: 4 }]}>
@@ -281,7 +292,7 @@ export default function ChatScreen() {
                 <Check size={13} color={frame.onCanvasMuted} weight="bold" />
               )}
               <Text style={[s.receiptText, m.seenAt && { color: frame.onCanvas }]}>
-                {m.seenAt ? `Görüldü ${clock(m.seenAt)}` : "Gönderildi"}
+                {m.seenAt ? uiText("Görüldü {{v1}}", [clock(m.seenAt)]) : uiText("Gönderildi")}
               </Text>
             </Animated.View>
           ) : null}
@@ -297,11 +308,11 @@ export default function ChatScreen() {
     >
       <StatusBar style="light" />
       <View style={[s.header, { paddingTop: insets.top + 8 }]}>
-        <IconButton icon={ArrowLeft} label="Geri" onPress={goBack} />
-        <View>
+        <IconButton icon={ArrowLeft} label={uiText("Geri")} onPress={goBack} />
+        <ZoomPhoto source={person.image} aspect={1} radius={14} label={person.name + " · " + uiText("Fotoğraf, büyütmek için dokun")}>
           <Image source={person.image} style={s.headerAvatar} />
           {partner ? <View style={s.online} /> : null}
-        </View>
+        </ZoomPhoto>
         <View style={{ flex: 1 }}>
           <View style={s.nameRow}>
             <Text style={s.headerName} accessibilityRole="header">
@@ -310,7 +321,7 @@ export default function ChatScreen() {
             {partner ? <Heart size={14} weight="fill" color={frame.accent} /> : null}
           </View>
           <Text style={[s.headerSub, typing && { color: frame.accent }]} accessibilityLiveRegion="polite">
-            {typing ? "yazıyor…" : partner ? "Partnerin · çevrimiçi" : person.sub}
+            {typing ? uiText("yazıyor…") : partner ? uiText("Partnerin · çevrimiçi") : person.sub}
           </Text>
         </View>
       </View>
@@ -326,8 +337,10 @@ export default function ChatScreen() {
         {person.frame ? (
           // Their latest frame opens the conversation, like a shared photo
           <View style={s.frameCard}>
-            <Image source={person.image} style={s.frameImage} resizeMode="cover" />
-            <View style={s.frameLocation}>
+            <ZoomPhoto source={person.image} aspect={1.37} radius={24} label={uiText("Fotoğraf, büyütmek için dokun")}>
+              <Image source={person.image} style={s.frameImage} resizeMode="cover" />
+            </ZoomPhoto>
+            <View pointerEvents="none" style={s.frameLocation}>
               <MapPin size={13} color="white" />
               <Text style={s.frameLocationText}>{person.frame.area}</Text>
             </View>
@@ -336,9 +349,7 @@ export default function ChatScreen() {
         ) : (
           <View style={s.privateNote}>
             <LockSimple size={14} color={frame.onCanvasMuted} weight="fill" />
-            <Text style={s.privateText}>
-              Gerçek fotoğraflarınız yalnızca bu sohbette kalır. Keşfet’te herkes piksel karenizi görür.
-            </Text>
+            <Text style={s.privateText}>{uiText("Gerçek fotoğraflarınız yalnızca bu sohbette kalır. Keşfet’te herkes piksel karenizi görür.")}</Text>
           </View>
         )}
 
@@ -349,7 +360,7 @@ export default function ChatScreen() {
             <PhotoPixelate
               source={pending.source}
               image={pending.image}
-              label="Piksele çevriliyor"
+              label={uiText("Piksele çevriliyor")}
               aspectRatio={1}
               style={[s.photo, s.photoMine]}
               onRevealed={sendPending}
@@ -361,7 +372,7 @@ export default function ChatScreen() {
           <Animated.View
             entering={FadeInDown.duration(200)}
             style={[s.bubble, s.theirs, s.typing]}
-            accessibilityLabel={`${person.name} yazıyor`}
+            accessibilityLabel={uiText("{{v1}} yazıyor", [person.name])}
           >
             <View style={s.dots}>
               <Dot delay={0} />
@@ -380,8 +391,8 @@ export default function ChatScreen() {
               <View style={s.segment} accessibilityRole="radiogroup">
                 {(
                   [
-                    { pixel: false, label: "Gerçek fotoğraf" },
-                    { pixel: true, label: "Piksel kare" },
+                    { pixel: false, label: uiText("Gerçek fotoğraf") },
+                    { pixel: true, label: uiText("Piksel kare") },
                   ] as const
                 ).map((o) => {
                   const on = asPixel === o.pixel;
@@ -402,14 +413,14 @@ export default function ChatScreen() {
             <Text style={s.previewNote}>
               {partner
                 ? asPixel
-                  ? "Karakterinle çizilmiş piksel kare gider."
-                  : `Yalnızca ${person.name} görür. Başka yerde paylaşılmaz.`
-                : "Gerçek fotoğraf yalnızca partnerine gider. Burada piksel karen paylaşılır."}
+                  ? uiText("Karakterinle çizilmiş piksel kare gider.")
+                  : uiText("Yalnızca {{v1}} görür. Başka yerde paylaşılmaz.", [person.name])
+                : uiText("Gerçek fotoğraf yalnızca partnerine gider. Burada piksel karen paylaşılır.")}
             </Text>
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Fotoğrafı kaldır"
+            accessibilityLabel={uiText("Fotoğrafı kaldır")}
             onPress={() => setPicked(null)}
             hitSlop={8}
             style={s.previewClose}
@@ -420,14 +431,14 @@ export default function ChatScreen() {
       ) : null}
 
       {tray ? (
-        <Animated.View entering={FadeInDown.duration(180)} style={s.tray}>
+        <Animated.View entering={sheetEnter} exiting={sheetExit} style={s.tray}>
           <Pressable accessibilityRole="button" onPress={() => choose("camera")} style={s.trayItem}>
             <Camera size={20} color={frame.onCanvas} />
-            <Text style={s.trayText}>Fotoğraf çek</Text>
+            <Text style={s.trayText}>{uiText("Fotoğraf çek")}</Text>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={() => choose("gallery")} style={s.trayItem}>
             <ImageSquare size={20} color={frame.onCanvas} />
-            <Text style={s.trayText}>Galeriden seç</Text>
+            <Text style={s.trayText}>{uiText("Galeriden seç")}</Text>
           </Pressable>
         </Animated.View>
       ) : null}
@@ -437,7 +448,7 @@ export default function ChatScreen() {
       <View style={[s.composer, { paddingBottom: keyboardOpen ? 8 : Math.max(insets.bottom, 10) }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={partner ? "Fotoğraf gönder" : "Piksel kare gönder"}
+          accessibilityLabel={partner ? uiText("Fotoğraf gönder") : uiText("Piksel kare gönder")}
           accessibilityState={{ expanded: tray }}
           onPress={() => setTray((v) => !v)}
           style={[s.attach, tray && s.attachOn]}
@@ -449,16 +460,16 @@ export default function ChatScreen() {
             value={text}
             onChangeText={setText}
             onFocus={() => setTray(false)}
-            placeholder={picked ? "Bir not ekle…" : person.name + "’e yaz…"}
+            placeholder={picked ? uiText("Bir not ekle…") : uiText("{{v1}}’e yaz…", [person.name])}
             placeholderTextColor={frame.faint}
             style={s.input}
             multiline
             maxLength={500}
-            accessibilityLabel="Mesaj"
+            accessibilityLabel={uiText("Mesaj")}
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Gönder"
+            accessibilityLabel={uiText("Gönder")}
             accessibilityState={{ disabled: !canSend || busy, busy }}
             disabled={!canSend || busy}
             onPress={submit}
@@ -474,25 +485,7 @@ export default function ChatScreen() {
         </View>
       </View>
 
-      <Modal visible={!!viewing} transparent animationType="fade" onRequestClose={() => setViewing(null)}>
-        <Pressable
-          style={s.viewer}
-          accessibilityRole="button"
-          accessibilityLabel="Kapat"
-          onPress={() => setViewing(null)}
-        >
-          {viewing ? (
-            <Image
-              source={{ uri: chatPhotoUri(viewing) }}
-              style={{ width: "100%", aspectRatio: viewing.aspect }}
-              resizeMode="contain"
-            />
-          ) : null}
-          <View style={[s.viewerClose, { top: insets.top + 12 }]}>
-            <X size={18} color="white" weight="bold" />
-          </View>
-        </Pressable>
-      </Modal>
+
     </KeyboardAvoidingView>
   );
 }
@@ -689,22 +682,6 @@ const s = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     backgroundColor: "#191A1C",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  viewer: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.94)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  viewerClose: {
-    position: "absolute",
-    right: 16,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.14)",
     alignItems: "center",
     justifyContent: "center",
   },

@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 // Pilot engine for "Birlikte" (no server yet, docs/BIRLIKTE-PLANI.md §3):
 // 1. A task whose title tags a friend ("Ceren ile spor yap", "@Ceren …") is linked.
 // 2. The friend "finishes" their side a few seconds later.
@@ -22,10 +23,12 @@ function notify(kind: "requests" | "messages", title: string, body: string) {
 
 /** Pilot-only: with a backend, no fictional friend finishes tasks or sends frames. */
 export function TogetherPilot() {
+  useUiLanguage();
   return showSamples ? <PilotEngine /> : null;
 }
 
 function PilotEngine() {
+  useUiLanguage();
   const todos = useTodoStore((s) => s.todos);
   const links = useTogetherStore((s) => s.links);
 
@@ -52,7 +55,7 @@ function PilotEngine() {
           const title = useTodoStore.getState().todos.find((t) => t.id === todoId)?.title;
           useTogetherStore.getState().friendDone(todoId);
           const f = friendById(l.friendId);
-          if (f && title) notify("requests", `${f.name} tamamladı`, title);
+          if (f && title) notify("requests", uiText("{{v1}} tamamladı", [f.name]), title);
         }, wait),
       );
     }
@@ -69,11 +72,11 @@ function PilotEngine() {
       st.joint(todoId);
       const f = friendById(l.friendId);
       if (!f) continue;
-      notify("requests", "Ortak kareniz hazır", `${f.name} ile: ${todo.title}`);
+      notify("requests", uiText("Ortak kareniz hazır"), uiText("{{v1}} ile: {{v2}}", [f.name, todo.title]));
       if (f.partner) {
         setTimeout(() => {
           useTogetherStore.getState().addDrop({ fromId: f.id, asset: "cafe", source: "ai" });
-          notify("messages", f.name, "Sana bir kare gönderdi");
+          notify("messages", f.name, uiText("Sana bir kare gönderdi"));
         }, PILOT_DROP_DELAY_MS);
       }
     }
