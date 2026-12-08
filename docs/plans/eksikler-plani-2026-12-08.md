@@ -121,6 +121,16 @@ Her dilim tek oturumda bitecek boyutta. Sıra, önce kaybı önleyen, sonra ince
 - Migration'lardaki sabit üretim adresi (`20261212`, `20261222`) yerel ve dal veritabanlarını üretime bağlıyor; ayara taşınsın.
 - `package.json`'a `typecheck` ve SQL testlerini çalıştıran betik; `tsc` ve SQL testleri için GitHub Action.
 
+**Sonuç · 8 Aralık 2026 (Claude):**
+
+- Migration adları: dosyalar yeniden adlandırılmadı. Canlı veritabanı migration'ları sürüm numarasıyla kaydettiği için ad değişikliği geçmişi bozardı. Bunun yerine elle numaralandırma kuralı `supabase/README.md`'ye yazıldı ve `npm run check:migrations` eklendi (geçersiz ad, tekrar eden önek, eşsiz test ve CI'da yeni dosyanın eskilerin önüne düşmesi reddedilir).
+- Sabit üretim adresi: `20270115_dispatch_url.sql` gönderim adresini Vault'taki `crushdot_dispatch_url` sırrından okuyor. Canlıda ilk çalıştırmada bugünkü adresle doluyor; dal ve yerelde değiştirilebilir ya da silinebilir. Eski iki migration'a dokunulmadı.
+- Betikler: `npm run typecheck`, `npm run check:migrations`, `npm run test:sql` (psql ve `DATABASE_URL` ister, canlıya karşı çalıştırılmamalı).
+- CI: `.github/workflows/ci.yml`, tür denetimi + migration denetimi ve geçici yerel Supabase üzerinde 29 SQL test dosyası. `supabase/config.toml`'a yerel `project_id` eklendi.
+- Doğrulandı: tür denetimi temiz; migration denetimi geçiyor ve geçmişin önüne eklenen bir dosyayı reddediyor.
+- Doğrulanmadı: CI hiç çalışmadı (dal push edilmedi). Migration'ların temiz bir veritabanına baştan uygulanıp uygulanmadığı ve SQL testlerinin geçip geçmediği ilk CI koşusunda görülecek; ilk koşunun kırmızı çıkması olası.
+- Yapılmadı: listede kalan riskli RPC'lerin testleri (anonim widget RPC'leri, mesaj okundu, push gönderimi, `nearby_block`). `delete_my_account`, engelleme ve hikâye silme testleri dilim 1 ve 3'te yazıldı.
+
 ### 9 · İki hesaplı cihaz turu ve yayın adayı
 
 Kayıt bekleyen kabuller, sırayla:

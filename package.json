@@ -8,7 +8,10 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "build:ios": "eas build --profile production --platform ios",
-    "build:ios:local": "eas build --profile production-local --platform ios --local"
+    "build:ios:local": "eas build --profile production-local --platform ios --local",
+    "typecheck": "tsc --noEmit",
+    "check:migrations": "node scripts/check-migrations.mjs",
+    "test:sql": "bash scripts/run-sql-tests.sh"
   },
   "dependencies": {
     "@bacons/apple-targets": "^5.0.0",

@@ -1,3 +1,6 @@
+# Local stack only (supabase start, CI). The hosted project is linked separately.
+project_id = "crushdot"
+
 [functions.dispatch-notifications]
 # pg_net authenticates with a private Vault secret validated inside the worker.
 verify_jwt = false
