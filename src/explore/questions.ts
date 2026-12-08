@@ -1,89 +1,46 @@
-// Question cards in the Keşfet feed: "bazen fotoğraf yerine sorular çıkabilir".
-// Borrowed from İçini Dök's short written answers: text only, no photos.
-// Prompts rotate deterministically by local day; answers from the pilot
-// people are fictional samples.
+import { englishQuestions, englishTopics } from "./choiceQuestions.en";
+import openQuestions from "./openQuestions.en.json";
+import archive from "./questionArchive.json";
 
-export type Prompt = {
-  id: string;
-  text: string;
-  /** Sample answers keyed by person id (src/explore/people.ts). */
-  answers: Record<string, string>;
-};
+export type Prompt = { id: string; topic: string; text: string; choices?: string[] };
 
-export const PROMPTS: Prompt[] = [
-  {
-    id: "guldurdu",
-    text: "Bugün seni en çok ne güldürdü?",
-    answers: {
-      deniz: "Köpeğim martıyla bakışma yarışına girdi, kaybetti.",
-      ece: "Kitapçıdaki kedinin kasaya oturup bana bakması.",
-      mert: "Bisikletin zili kendi kendine çaldı, herkes döndü baktı.",
-    },
-  },
-  {
-    id: "kucuk-zafer",
-    text: "Bugünün küçük zaferi neydi?",
-    answers: {
-      ece: "Ertelediğim maili sonunda gönderdim.",
-      mert: "Sabah alarmı ilk çalışta kapattım ve kalktım.",
-      deniz: "Bitkilerin hepsini suladım, hiçbirini unutmadım.",
-    },
-  },
-  {
-    id: "sakin-kose",
-    text: "Kadıköy’de en sevdiğin sakin köşe neresi?",
-    answers: {
-      mert: "Yoğurtçu Parkı’nın arka bankları, öğleden sonra.",
-      deniz: "Moda sahilinin feneri gören kısmı.",
-      ece: "Osmanağa’da küçük bir sahaf, adını söylemem.",
-    },
-  },
-  {
-    id: "sarki",
-    text: "Bu hafta tekrar tekrar dinlediğin şarkı?",
-    answers: {
-      ece: "Eski bir plaktan çıkan, adı silinmiş bir tango.",
-      deniz: "Yürürken hep aynı lo-fi listesi.",
-      mert: "Bir arkadaşın önerdiği Anadolu rock şarkısı.",
-    },
-  },
-  {
-    id: "yarin",
-    text: "Yarın kendine hangi küçük iyiliği yapacaksın?",
-    answers: {
-      deniz: "Telefonsuz bir sabah kahvesi.",
-      mert: "Erken yatıp kitabımı bitirmek.",
-      ece: "Vapurda cam kenarına oturmak.",
-    },
-  },
-  {
-    id: "son-tesekkur",
-    text: "En son kime teşekkür ettin?",
-    answers: {
-      mert: "Kedilere mama bırakan bakkal amcaya.",
-      ece: "Bana kitap öneren komşuma.",
-      deniz: "Köpeğime, beni yürüyüşe çıkardığı için.",
-    },
-  },
-  {
-    id: "koku",
-    text: "Bugün aklında kalan bir koku?",
-    answers: {
-      ece: "Fırından yeni çıkmış simit.",
-      deniz: "Yağmurdan sonra sahil.",
-      mert: "Parkta biçilmiş çim.",
-    },
-  },
-  {
-    id: "erteleme",
-    text: "Ertelediğin ama aslında 5 dakika sürecek iş ne?",
-    answers: {
-      deniz: "Bisikletin lastiğini şişirmek.",
-      mert: "Bir arkadaşa doğum günü mesajı yazmak.",
-      ece: "Masamı toplamak.",
-    },
-  },
-];
+// Interleave the topics so consecutive cards explore different interests.
+const topics = new Map<string, Prompt[]>();
+for (const prompt of archive) {
+  const group = topics.get(prompt.topic);
+  if (group) group.push(prompt);
+  else topics.set(prompt.topic, [prompt]);
+}
+const groups = Array.from(topics.values());
+export const PROMPTS: Prompt[] = [];
+for (let row = 0; row < Math.max(...groups.map(group => group.length)); row++) {
+  for (const group of groups) {
+    if (group[row]) PROMPTS.push(group[row]);
+  }
+}
+
+export const preferencePrompts = PROMPTS.filter(prompt => prompt.choices);
+
+export const crushQuestionGoal = 10;
+
+export function crushProgress(answers: Record<string, number>) {
+  const answered = preferencePrompts.filter(prompt => answers[prompt.id] !== undefined);
+  return {
+    count: Math.min(answered.length, crushQuestionGoal),
+    next: preferencePrompts.find(prompt => answers[prompt.id] === undefined),
+  };
+}
+
+export function localizedPrompt(prompt: Prompt, language: string): Prompt {
+  if (!language.toLowerCase().startsWith("en")) return prompt;
+  const translated = englishQuestions[prompt.id];
+  if (!translated) {
+    const text = (openQuestions as Record<string, string>)[prompt.id];
+    return { ...prompt, text: text ?? prompt.text, topic: englishTopics[prompt.topic] ?? prompt.topic };
+  }
+  const [text, ...choices] = translated;
+  return { ...prompt, text, topic: englishTopics[prompt.topic], choices };
+}
 
 /** Local calendar day as YYYY-MM-DD (answers are saved per day). */
 export function dayKey(date = new Date()): string {
@@ -99,26 +56,10 @@ function dayNumber(date: Date): number {
   );
 }
 
-/**
- * The `slot`-th prompt of the day. Stride 3 is coprime with 8, so the first
- * eight slots of a day are all different and each day starts somewhere new.
- */
+/** Three daily cards. Returning to the feed keeps the same questions. */
 export function promptForDay(slot: number, date = new Date()): Prompt {
-  const n = PROMPTS.length;
-  const i = (((dayNumber(date) + slot * 3) % n) + n) % n;
-  return PROMPTS[i];
-}
-
-/** 1–3 sample answers, varied per prompt and slot, deterministic. */
-export function sampleAnswersFor(
-  prompt: Prompt,
-  slot: number,
-): { personId: string; text: string }[] {
-  const entries = Object.entries(prompt.answers);
-  const count = 1 + ((PROMPTS.indexOf(prompt) + slot) % 3);
-  return entries
-    .slice(0, count)
-    .map(([personId, text]) => ({ personId, text }));
+  const index = dayNumber(date) * 3 + slot;
+  return PROMPTS[((index % PROMPTS.length) + PROMPTS.length) % PROMPTS.length];
 }
 
 export const ANSWER_MAX = 140;

@@ -1,3 +1,4 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
 import { createContext, useEffect, useState } from "react";
 import { MapPin } from "phosphor-react-native";
 import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -26,6 +27,7 @@ type Props = {
   focus?: string;
 };
 export function ExpandingMap({ expanded, close, top, height, scrollY, focus }: Props) {
+  useUiLanguage();
   const { width } = useWindowDimensions();
   const [selected, setSelected] = useState<string | undefined>(focus);
   useEffect(() => {
@@ -72,7 +74,7 @@ export function ExpandingMap({ expanded, close, top, height, scrollY, focus }: P
       ) : (
         <View style={s.caption}>
           <MapPin size={16} color="white" weight="bold" />
-          <Text style={s.label}>Harita</Text>
+          <Text style={s.label}>{uiText("Harita")}</Text>
         </View>
       )}
     </Animated.View>

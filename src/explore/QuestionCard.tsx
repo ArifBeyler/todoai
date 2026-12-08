@@ -1,38 +1,37 @@
-// "Bazen fotoğraf yerine sorular çıkabilir": a prompt, a few short written
-// answers from nearby people, and the user's own answer (text only).
+import { useTranslation } from "react-i18next";
 import { ArrowUp, ChatsCircle, PencilSimple } from "phosphor-react-native";
 import { memo, useEffect, useRef, useState } from "react";
 import { Image, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated from "react-native-reanimated";
+import { useAccount } from "@/src/social/account";
 import { useSessionStore } from "@state/useSessionStore";
 import { frame } from "@/src/ui/frame";
 import { enterAt, exitFade, haptic, layoutSpring, PressScale } from "@/src/ui/motion";
-import { showSamples } from "@/src/discovery/frames";
-import { portraitFor, samplePeople } from "./people";
-import { ANSWER_MAX, sampleAnswersFor, type Prompt } from "./questions";
+import { portraitFor } from "./people";
+import { ANSWER_MAX, localizedPrompt, type Prompt } from "./questions";
 import { useMyAnswer, useQuestionStore } from "./useQuestionStore";
 
 type Props = {
   prompt: Prompt;
-  slot: number;
   day: string;
   tone: "lime" | "paper";
   /** Increment to focus the answer field (reply button on photo cards). */
   focusSignal?: number;
 };
 
-function QuestionCardBase({ prompt, slot, day, tone, focusSignal = 0 }: Props) {
+function QuestionCardBase({ prompt: original, day, tone, focusSignal = 0 }: Props) {
+  const { t, i18n } = useTranslation("crush");
+  const prompt = localizedPrompt(original, i18n.resolvedLanguage ?? i18n.language);
   const lime = tone === "lime";
   const ink = lime ? frame.accentInk : frame.ink;
   const soft = lime ? "rgba(24,33,10,0.7)" : frame.muted;
   const avatar = useSessionStore((s) => s.pixelAvatar);
-  const mine = useMyAnswer(prompt.id, day);
+  const owner = useAccount(s => s.userId) ?? "local";
+  const mine = useMyAnswer(owner, prompt.id, day);
   const save = useQuestionStore((s) => s.answer);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const input = useRef<TextInput>(null);
-  // Fictional answers only in the single-phone pilot (no backend).
-  const samples = showSamples ? sampleAnswersFor(prompt, slot) : [];
   const showField = !mine || editing;
 
   useEffect(() => {
@@ -50,7 +49,7 @@ function QuestionCardBase({ prompt, slot, day, tone, focusSignal = 0 }: Props) {
 
   const submit = () => {
     if (!draft.trim()) return;
-    save(prompt.id, day, draft);
+    save(owner, prompt.id, day, draft);
     haptic("success");
     setDraft("");
     setEditing(false);
@@ -61,32 +60,13 @@ function QuestionCardBase({ prompt, slot, day, tone, focusSignal = 0 }: Props) {
     <View style={[s.card, { backgroundColor: lime ? frame.accent : frame.paper }]}>
       <View style={s.kicker}>
         <ChatsCircle size={16} weight="fill" color={soft} />
-        <Text style={[s.kickerText, { color: soft }]}>Günün sorusu</Text>
+        <Text style={[s.kickerText, { color: soft }]}>{prompt.topic}</Text>
       </View>
       <Text style={[s.prompt, { color: ink }]} accessibilityRole="header">
         {prompt.text}
       </Text>
 
       <View style={s.answers}>
-        {samples.map((a) => {
-          const person = samplePeople[a.personId];
-          if (!person) return null;
-          return (
-            <View
-              key={a.personId}
-              style={[s.answer, lime ? s.answerLime : s.answerPaper]}
-              accessible
-              accessibilityLabel={`${person.name}: ${a.text}`}
-            >
-              <Image source={{ uri: portraitFor(person.avatar) }} style={s.avatar} />
-              <View style={s.answerBody}>
-                <Text style={[s.answerName, { color: ink }]}>{person.name}</Text>
-                <Text style={[s.answerText, { color: ink }]}>{a.text}</Text>
-              </View>
-            </View>
-          );
-        })}
-
         {mine && !editing ? (
           <Animated.View
             entering={enterAt(0)}
@@ -98,9 +78,9 @@ function QuestionCardBase({ prompt, slot, day, tone, focusSignal = 0 }: Props) {
             <View
               style={s.answerBody}
               accessible
-              accessibilityLabel={`Senin cevabın: ${mine.text}`}
+              accessibilityLabel={t("yourAnswer", { answer: mine.text })}
             >
-              <Text style={[s.answerName, { color: frame.accent }]}>Sen</Text>
+              <Text style={[s.answerName, { color: frame.accent }]}>{t("you")}</Text>
               <Text style={[s.answerText, { color: frame.onCanvas }]}>{mine.text}</Text>
             </View>
             <PressScale
@@ -109,7 +89,7 @@ function QuestionCardBase({ prompt, slot, day, tone, focusSignal = 0 }: Props) {
                 setEditing(true);
                 setTimeout(() => input.current?.focus(), 50);
               }}
-              accessibilityLabel="Cevabını düzenle"
+              accessibilityLabel={t("editAnswer")}
               style={s.edit}
             >
               <PencilSimple size={16} color={frame.onCanvas} />
@@ -124,21 +104,21 @@ function QuestionCardBase({ prompt, slot, day, tone, focusSignal = 0 }: Props) {
             ref={input}
             value={draft}
             onChangeText={setDraft}
-            placeholder="Kısa bir cevap yaz…"
+            placeholder={t("shortAnswer")}
             placeholderTextColor={lime ? "rgba(24,33,10,0.55)" : frame.faint}
             maxLength={ANSWER_MAX}
             multiline
             submitBehavior="submit"
             returnKeyType="send"
             onSubmitEditing={submit}
-            accessibilityLabel={`${prompt.text} Cevabın`}
-            accessibilityHint="Cevaplar yalnızca yazıdır, fotoğraf eklenmez."
+            accessibilityLabel={t("answerLabel", { prompt: prompt.text })}
+            accessibilityHint={t("textHint")}
             style={[s.input, { color: ink }]}
           />
           <PressScale
             onPress={submit}
             disabled={!draft.trim()}
-            accessibilityLabel="Cevabı gönder"
+            accessibilityLabel={t("submitAnswer")}
             style={[s.send, { backgroundColor: lime ? frame.accentInk : frame.ink }]}
           >
             <ArrowUp size={18} weight="bold" color={lime ? frame.accent : "white"} />
@@ -146,7 +126,7 @@ function QuestionCardBase({ prompt, slot, day, tone, focusSignal = 0 }: Props) {
         </Animated.View>
       ) : null}
       <Text style={[s.note, { color: soft }]}>
-        Cevaplar yalnızca yazı. Şimdilik bu cihazda kalır.
+        {t("localAnswer")}
       </Text>
     </View>
   );

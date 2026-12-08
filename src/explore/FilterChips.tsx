@@ -1,4 +1,5 @@
 // Segmented chips over the Keşfet feed. A lime capsule springs to the active one.
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View, type LayoutRectangle } from "react-native";
 import Animated, { useAnimatedStyle, withSpring } from "react-native-reanimated";
@@ -7,9 +8,9 @@ import { haptic, springs } from "@/src/ui/motion";
 import type { FeedFilter } from "./feed";
 
 const OPTIONS: { key: FeedFilter; label: string }[] = [
-  { key: "all", label: "Herkes" },
-  { key: "nearby", label: "Yakınımda" },
-  { key: "questions", label: "Sorular" },
+  { key: "all", label: "all" },
+  { key: "nearby", label: "nearby" },
+  { key: "questions", label: "questionsFilter" },
 ];
 
 export function FilterChips({
@@ -19,6 +20,7 @@ export function FilterChips({
   value: FeedFilter;
   onChange: (next: FeedFilter) => void;
 }) {
+  const { t } = useTranslation("crush");
   const [boxes, setBoxes] = useState<Partial<Record<FeedFilter, LayoutRectangle>>>({});
   const active = boxes[value];
   const indicator = useAnimatedStyle(() => {
@@ -39,7 +41,7 @@ export function FilterChips({
           <Pressable
             key={o.key}
             accessibilityRole="tab"
-            accessibilityLabel={o.label}
+            accessibilityLabel={t(o.label)}
             accessibilityState={{ selected }}
             hitSlop={4}
             onLayout={(e) => {
@@ -53,7 +55,7 @@ export function FilterChips({
             }}
           >
             <View style={[s.chip, !active && selected && s.chipFallback]}>
-              <Text style={[s.label, selected && s.labelActive]}>{o.label}</Text>
+              <Text style={[s.label, selected && s.labelActive]}>{t(o.label)}</Text>
             </View>
           </Pressable>
         );

@@ -14,26 +14,26 @@ export type QuestionAnswer = {
 };
 
 type QuestionState = {
-  /** Keyed by `${day}:${promptId}`. */
+  /** New answers include the owner in the key. Legacy unowned answers stay private. */
   answers: Record<string, QuestionAnswer>;
-  answer: (promptId: string, day: string, text: string) => void;
-  clearAnswer: (promptId: string, day: string) => void;
+  answer: (owner: string, promptId: string, day: string, text: string) => void;
+  clearAnswer: (owner: string, promptId: string, day: string) => void;
 };
 
 const KEEP = 60;
-export const answerKey = (promptId: string, day: string) => `${day}:${promptId}`;
+const answerKey = (owner: string, promptId: string, day: string) => `${owner}:${day}:${promptId}`;
 
 export const useQuestionStore = create<QuestionState>()(
   persist(
     (set) => ({
       answers: {},
-      answer: (promptId, day, raw) => {
+      answer: (owner, promptId, day, raw) => {
         const text = raw.trim().slice(0, ANSWER_MAX);
         if (!text) return;
         set((s) => {
           const next: Record<string, QuestionAnswer> = {
             ...s.answers,
-            [answerKey(promptId, day)]: {
+            [answerKey(owner, promptId, day)]: {
               promptId,
               day,
               text,
@@ -41,15 +41,15 @@ export const useQuestionStore = create<QuestionState>()(
             },
           };
           // Keep the newest answers only.
-          const keys = Object.keys(next).sort().reverse();
+          const keys = Object.keys(next).filter(key => key.startsWith(`${owner}:`)).sort().reverse();
           for (const k of keys.slice(KEEP)) delete next[k];
           return { answers: next };
         });
       },
-      clearAnswer: (promptId, day) =>
+      clearAnswer: (owner, promptId, day) =>
         set((s) => {
           const next = { ...s.answers };
-          delete next[answerKey(promptId, day)];
+          delete next[answerKey(owner, promptId, day)];
           return { answers: next };
         }),
     }),
@@ -61,6 +61,6 @@ export const useQuestionStore = create<QuestionState>()(
   ),
 );
 
-export function useMyAnswer(promptId: string, day: string): QuestionAnswer | undefined {
-  return useQuestionStore((s) => s.answers[answerKey(promptId, day)]);
+export function useMyAnswer(owner: string, promptId: string, day: string): QuestionAnswer | undefined {
+  return useQuestionStore((s) => s.answers[answerKey(owner, promptId, day)]);
 }

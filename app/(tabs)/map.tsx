@@ -1,4 +1,7 @@
-// The tab layout owns the map so the home preview and this route share one camera.
+import { Redirect, useLocalSearchParams } from "expo-router";
+
+/** Preserve incoming map links after moving the map into Keşfet. */
 export default function MapScreen() {
-  return null;
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  return <Redirect href={{ pathname: "/(tabs)/explore", params: { view: "map", ...(focus && { focus }) } }} />;
 }

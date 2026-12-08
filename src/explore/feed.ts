@@ -1,7 +1,7 @@
 // Builds the Keşfet feed: own posts first, sample people (shuffled by seed),
 // and a question card after every two photo cards.
 import type { SharedFrame } from "@/src/discovery/frames";
-import { promptForDay, type Prompt } from "./questions";
+import { dayKey, preferencePrompts, promptForDay, type Prompt } from "./questions";
 
 export type FeedFilter = "all" | "nearby" | "questions";
 
@@ -24,9 +24,9 @@ export function distanceKm(f: { latitude: number; longitude: number }): number {
 }
 
 /** "1,2 km" / "250 m" in Turkish number format. */
-export function formatDistance(km: number): string {
+export function formatDistance(km: number, language = "tr"): string {
   if (km < 1) return `${Math.max(50, Math.round((km * 1000) / 50) * 50)} m`;
-  return `${km.toFixed(1).replace(".", ",")} km`;
+  return `${km.toLocaleString(language === "tr" ? "tr-TR" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
 }
 
 function seeded(seed: number) {
@@ -61,7 +61,17 @@ export function buildFeed(
   seed: number,
   date = new Date(),
 ): FeedItem[] {
-  if (filter === "questions") return [0, 1, 2].map((slot) => question(slot, date));
+  const dateSeed = Number(dayKey(date).replace(/-/g, ""));
+  const starter = preferencePrompts[dateSeed % preferencePrompts.length];
+  const starterCard: FeedItem = { type: "question", key: `q-${starter.id}`, prompt: starter, slot: 0 };
+  if (filter === "questions") {
+    const daily = [0, 1, 2].map(slot => question(slot, date));
+    const dailyKeys = new Set([starterCard.key, ...daily.map(item => item.key)]);
+    const choices = preferencePrompts.filter(prompt => !dailyKeys.has(`q-${prompt.id}`));
+    return [starterCard, ...daily.filter(item => item.key !== starterCard.key), ...choices.map((prompt, index): FeedItem => ({
+      type: "question", key: `q-${prompt.id}`, prompt, slot: index + 3,
+    }))];
+  }
 
   const own = frames.filter((f) => f.own);
   const others = shuffle(
@@ -83,8 +93,8 @@ export function buildFeed(
   let slot = 0;
   photos.forEach((p, i) => {
     items.push(p);
-    if (i % 2 === 1) items.push(question(slot++, date));
+    if (i % 2 === 1 && slot < 3) items.push(question(slot++, date));
   });
-  if (slot === 0 || photos.length % 2 === 1) items.push(question(slot++, date));
-  return items;
+  if (slot === 0 || (slot < 3 && photos.length % 2 === 1)) items.push(question(slot++, date));
+  return [starterCard, ...items.filter(item => item.key !== starterCard.key)];
 }

@@ -1,0 +1,2184 @@
+[
+  {
+    "id": "cd-001",
+    "topic": "İlk buluşma",
+    "text": "İlk buluşmaya tek bir durak seçsen neresi olur?",
+    "choices": [
+      "Sakin bir kafe",
+      "Sahil yürüyüşü",
+      "Bir sergi"
+    ]
+  },
+  {
+    "id": "cd-002",
+    "topic": "İlk buluşma",
+    "text": "İlk kahveyi yürürken mi içelim, oturarak mı?",
+    "choices": [
+      "Yürürken",
+      "Oturarak"
+    ]
+  },
+  {
+    "id": "cd-003",
+    "topic": "İlk buluşma",
+    "text": "Birini ilk kez tanırken masada oyun olmasını sever misin?"
+  },
+  {
+    "id": "cd-004",
+    "topic": "İlk buluşma",
+    "text": "İlk buluşmanın kısa mı, ucu açık mı olmasını istersin?"
+  },
+  {
+    "id": "cd-005",
+    "topic": "İlk buluşma",
+    "text": "Buluşmadan önce mekânın fotoğraflarına bakar mısın?"
+  },
+  {
+    "id": "cd-006",
+    "topic": "İlk buluşma",
+    "text": "İlk karşılaşmada hangi küçük jest seni rahatlatır?"
+  },
+  {
+    "id": "cd-007",
+    "topic": "İlk buluşma",
+    "text": "Gürültülü bir yerde tanışınca sohbeti nasıl başlatırsın?"
+  },
+  {
+    "id": "cd-008",
+    "topic": "İlk buluşma",
+    "text": "İlk buluşmaya on dakika erken varsan ne yaparsın?"
+  },
+  {
+    "id": "cd-009",
+    "topic": "İlk buluşma",
+    "text": "İlk görüşmede tatlıyı paylaşmak hoşuna gider mi?"
+  },
+  {
+    "id": "cd-010",
+    "topic": "İlk buluşma",
+    "text": "İlk planı ikinizden kimin önermesini istersin?"
+  },
+  {
+    "id": "cd-011",
+    "topic": "İlk buluşma",
+    "text": "İlk buluşmada sana hangi soru sorulsa gözlerin parlar?"
+  },
+  {
+    "id": "cd-012",
+    "topic": "İlk buluşma",
+    "text": "İlk görüşme için bildiğin bir yer mi seçersin, yeni bir yer mi?"
+  },
+  {
+    "id": "cd-013",
+    "topic": "İlk buluşma",
+    "text": "İlk buluşmada yan yana mı, karşılıklı mı oturmayı seversin?"
+  },
+  {
+    "id": "cd-014",
+    "topic": "İlk buluşma",
+    "text": "İlk tanışmada sessizlik olunca ne yapmak içinden gelir?"
+  },
+  {
+    "id": "cd-015",
+    "topic": "İlk buluşma",
+    "text": "Kahve iyi geçtiğinde ikinci durak olarak nereyi önerirsin?"
+  },
+  {
+    "id": "cd-016",
+    "topic": "İlk buluşma",
+    "text": "İlk buluşmada rezervasyon yapmak seni rahatlatır mı?"
+  },
+  {
+    "id": "cd-017",
+    "topic": "İlk buluşma",
+    "text": "İlk karşılaşmada seni en çok hangi ortak merak heyecanlandırır?"
+  },
+  {
+    "id": "cd-018",
+    "topic": "İlk buluşma",
+    "text": "Bir saatlik ilk buluşmayı nasıl bitirmek hoşuna gider?"
+  },
+  {
+    "id": "cd-019",
+    "topic": "İlk buluşma",
+    "text": "İlk görüşmeden sonra yeniden buluşmak istediğini nasıl belli edersin?"
+  },
+  {
+    "id": "cd-020",
+    "topic": "İlk buluşma",
+    "text": "İkinci buluşmada ilkinden farklı ne yapmak istersin?"
+  },
+  {
+    "id": "cd-021",
+    "topic": "İletişim",
+    "text": "Bir plan önerisi sesli mesajla mı, yazıyla mı gelsin?",
+    "choices": [
+      "Sesli mesajla",
+      "Yazıyla"
+    ]
+  },
+  {
+    "id": "cd-022",
+    "topic": "İletişim",
+    "text": "Yoğun bir günde nasıl bir mesaj almak iyi gelir?",
+    "choices": [
+      "Kısa bir selam",
+      "Komik bir şey",
+      "Akşam için bir davet"
+    ]
+  },
+  {
+    "id": "cd-023",
+    "topic": "İletişim",
+    "text": "Bir şakayı anlatmak için mesaj mı atarsın, görüşmeyi mi beklersin?"
+  },
+  {
+    "id": "cd-024",
+    "topic": "İletişim",
+    "text": "Sana soru sorulması mı, bir hikâye anlatılması mı sohbeti açar?"
+  },
+  {
+    "id": "cd-025",
+    "topic": "İletişim",
+    "text": "Birinin seni gerçekten dinlediğini nasıl anlarsın?"
+  },
+  {
+    "id": "cd-026",
+    "topic": "İletişim",
+    "text": "Güzel bir haberini ilk nasıl paylaşmak istersin?"
+  },
+  {
+    "id": "cd-027",
+    "topic": "İletişim",
+    "text": "Sohbet yarım kalırsa kaldığı yerden devam etmek kolay gelir mi?"
+  },
+  {
+    "id": "cd-028",
+    "topic": "İletişim",
+    "text": "Bir davete düşünmek için zaman istediğini nasıl söylersin?"
+  },
+  {
+    "id": "cd-029",
+    "topic": "İletişim",
+    "text": "Gün içinde fotoğrafla haberleşmenin en sevdiğin yanı ne?"
+  },
+  {
+    "id": "cd-030",
+    "topic": "İletişim",
+    "text": "Bir şey yanlış anlaşıldığında konuşmak için hangi ortamı seçersin?"
+  },
+  {
+    "id": "cd-031",
+    "topic": "İletişim",
+    "text": "Yeni tanıştığın biriyle görüntülü konuşmayı ne zaman istersin?"
+  },
+  {
+    "id": "cd-032",
+    "topic": "İletişim",
+    "text": "Mesajda sana güldüren şey kelime oyunu mu, komik bir gözlem mi?"
+  },
+  {
+    "id": "cd-033",
+    "topic": "İletişim",
+    "text": "Uzun bir günün sonunda sohbeti hangi soruyla açalım?"
+  },
+  {
+    "id": "cd-034",
+    "topic": "İletişim",
+    "text": "Bir fikir ayrılığında önce hangi soruyu sorarsın?"
+  },
+  {
+    "id": "cd-035",
+    "topic": "İletişim",
+    "text": "Sessizce yanında oturmak hangi anlarda sana iyi gelir?"
+  },
+  {
+    "id": "cd-036",
+    "topic": "İletişim",
+    "text": "Seni aramadan önce haber verilmesini ister misin?"
+  },
+  {
+    "id": "cd-037",
+    "topic": "İletişim",
+    "text": "Karşılıklı öneri paylaşırken bağlantı mı, kısa bir yorum mu beklersin?"
+  },
+  {
+    "id": "cd-038",
+    "topic": "İletişim",
+    "text": "Birinin gününü hatırlayıp sorması senin için ne ifade eder?"
+  },
+  {
+    "id": "cd-039",
+    "topic": "İletişim",
+    "text": "Kalabalık bir masada ikinizin konuşabildiği anı nasıl yaratırsın?"
+  },
+  {
+    "id": "cd-040",
+    "topic": "İletişim",
+    "text": "Buluşma sonrası hangi ayrıntıyı mesajda anmak hoşuna gider?"
+  },
+  {
+    "id": "cd-041",
+    "topic": "İlişkinin ritmi",
+    "text": "Yeni tanışırken haftada kaç kez görüşmek sana doğal gelir?",
+    "choices": [
+      "Haftada bir",
+      "Haftada iki",
+      "Daha sık"
+    ]
+  },
+  {
+    "id": "cd-042",
+    "topic": "İlişkinin ritmi",
+    "text": "Birbirinizi tanımaya hangi ortak alışkanlıkla başlamak istersin?",
+    "choices": [
+      "Birlikte yürüyüş",
+      "Haftalık kahve",
+      "Birbirimize şarkı seçmek"
+    ]
+  },
+  {
+    "id": "cd-043",
+    "topic": "İlişkinin ritmi",
+    "text": "Düzenli bir buluşma günü belirlemek hoşuna gider mi?"
+  },
+  {
+    "id": "cd-044",
+    "topic": "İlişkinin ritmi",
+    "text": "Arkadaş çevrelerini ne zaman tanıştırmak istersin?"
+  },
+  {
+    "id": "cd-045",
+    "topic": "İlişkinin ritmi",
+    "text": "Birlikte vakit geçirirken ayrı şeylerle uğraşmayı sever misin?"
+  },
+  {
+    "id": "cd-046",
+    "topic": "İlişkinin ritmi",
+    "text": "İlişkide kendine ayırdığın zamanı nasıl planlarsın?"
+  },
+  {
+    "id": "cd-047",
+    "topic": "İlişkinin ritmi",
+    "text": "Yeni bir ilişkide spontane telefonlar sana nasıl gelir?"
+  },
+  {
+    "id": "cd-048",
+    "topic": "İlişkinin ritmi",
+    "text": "Her sabah günaydın mesajı almak gününü nasıl etkiler?"
+  },
+  {
+    "id": "cd-049",
+    "topic": "İlişkinin ritmi",
+    "text": "Birlikte ilk hafta sonu planınız ne kadar dolu olsun?"
+  },
+  {
+    "id": "cd-050",
+    "topic": "İlişkinin ritmi",
+    "text": "Uzun süre görüşemeyince yakınlığı nasıl korursun?"
+  },
+  {
+    "id": "cd-051",
+    "topic": "İlişkinin ritmi",
+    "text": "Karşındakiyle ortak bir hobi edinmek için nereden başlarsın?"
+  },
+  {
+    "id": "cd-052",
+    "topic": "İlişkinin ritmi",
+    "text": "Kendi hobini birine öğretirken nasıl bir tempo seversin?"
+  },
+  {
+    "id": "cd-053",
+    "topic": "İlişkinin ritmi",
+    "text": "Ayrı ilgi alanlarını birbirinize anlatmanın en güzel yolu ne?"
+  },
+  {
+    "id": "cd-054",
+    "topic": "İlişkinin ritmi",
+    "text": "Birlikteyken telefonları bir kenara koymak için hangi anı seçersin?"
+  },
+  {
+    "id": "cd-055",
+    "topic": "İlişkinin ritmi",
+    "text": "Birbirinizin rutinine katılmak için ilk adım ne olabilir?"
+  },
+  {
+    "id": "cd-056",
+    "topic": "İlişkinin ritmi",
+    "text": "İkinize ait küçük bir gelenek oluştursan bu ne olurdu?"
+  },
+  {
+    "id": "cd-057",
+    "topic": "İlişkinin ritmi",
+    "text": "Bir ilişkinin yavaş ilerlemesinde en çok neyi seversin?"
+  },
+  {
+    "id": "cd-058",
+    "topic": "İlişkinin ritmi",
+    "text": "Özel bir günü önceden mi konuşalım, sürprize mi bırakalım?"
+  },
+  {
+    "id": "cd-059",
+    "topic": "İlişkinin ritmi",
+    "text": "Birlikte yeni bir şeye başlamak için nasıl karar alırsın?"
+  },
+  {
+    "id": "cd-060",
+    "topic": "İlişkinin ritmi",
+    "text": "Bir buluşmayı ertelemek gerekirse yeni tarihi ne zaman belirleyelim?"
+  },
+  {
+    "id": "cd-061",
+    "topic": "Özen ve sınırlar",
+    "text": "Plan yaparken sana danışılmasını istediğin ilk konu ne?",
+    "choices": [
+      "Zaman",
+      "Mekân",
+      "Bütçe"
+    ]
+  },
+  {
+    "id": "cd-062",
+    "topic": "Özen ve sınırlar",
+    "text": "Birinin senin için küçük bir ayrıntıyı hatırlaması nasıl hissettirir?",
+    "choices": [
+      "Değer verilmiş",
+      "Daha yakın",
+      "Tatlı bir şaşkınlık"
+    ]
+  },
+  {
+    "id": "cd-063",
+    "topic": "Özen ve sınırlar",
+    "text": "Kötü geçen bir günde dertleşmek mi, kafanı dağıtmak mı istersin?"
+  },
+  {
+    "id": "cd-064",
+    "topic": "Özen ve sınırlar",
+    "text": "Fotoğrafın paylaşılmadan önce nasıl sorulmasını istersin?"
+  },
+  {
+    "id": "cd-065",
+    "topic": "Özen ve sınırlar",
+    "text": "Bir sürprizin keyifli kalması için hangi ayrıntıyı önceden bilmelisin?"
+  },
+  {
+    "id": "cd-066",
+    "topic": "Özen ve sınırlar",
+    "text": "Birlikteyken yorulduğunu nasıl belli edersin?"
+  },
+  {
+    "id": "cd-067",
+    "topic": "Özen ve sınırlar",
+    "text": "Bir etkinlikte fikrini değiştirdiğinde nasıl karşılanmak istersin?"
+  },
+  {
+    "id": "cd-068",
+    "topic": "Özen ve sınırlar",
+    "text": "Sana yardım teklif edilmesinin en rahat yolu ne?"
+  },
+  {
+    "id": "cd-069",
+    "topic": "Özen ve sınırlar",
+    "text": "Özel bir sohbet için nasıl bir yer seçersin?"
+  },
+  {
+    "id": "cd-070",
+    "topic": "Özen ve sınırlar",
+    "text": "Birine teşekkür etmek için hangi küçük hareketi yaparsın?"
+  },
+  {
+    "id": "cd-071",
+    "topic": "Özen ve sınırlar",
+    "text": "Kutlamalarda ilginin üzerinde olması hoşuna gider mi?"
+  },
+  {
+    "id": "cd-072",
+    "topic": "Özen ve sınırlar",
+    "text": "Bir buluşmada bütçeyi ne zaman konuşmak seni rahatlatır?"
+  },
+  {
+    "id": "cd-073",
+    "topic": "Özen ve sınırlar",
+    "text": "Birinin sözünü tuttuğunu gösteren hangi davranış aklında kalır?"
+  },
+  {
+    "id": "cd-074",
+    "topic": "Özen ve sınırlar",
+    "text": "Bir yere geç kalınca nasıl haber verilmesini beklersin?"
+  },
+  {
+    "id": "cd-075",
+    "topic": "Özen ve sınırlar",
+    "text": "Birbirinize takılırken mizahın sınırını nasıl anlarsın?"
+  },
+  {
+    "id": "cd-076",
+    "topic": "Özen ve sınırlar",
+    "text": "Bir tercihin farklı çıktığında nasıl bir tepki duymak istersin?"
+  },
+  {
+    "id": "cd-077",
+    "topic": "Özen ve sınırlar",
+    "text": "Bir ricaya hayır demeyi kolaylaştıran şey ne?"
+  },
+  {
+    "id": "cd-078",
+    "topic": "Özen ve sınırlar",
+    "text": "Birlikte çekilen fotoğrafların kimde kalmasını istersin?"
+  },
+  {
+    "id": "cd-079",
+    "topic": "Özen ve sınırlar",
+    "text": "Seni neşelendirmeye çalışan birinden hangi jesti seversin?"
+  },
+  {
+    "id": "cd-080",
+    "topic": "Özen ve sınırlar",
+    "text": "Bir buluşma iyi geçmediğinde nasıl vedalaşmayı tercih edersin?"
+  },
+  {
+    "id": "cd-081",
+    "topic": "Plan yapma",
+    "text": "İki kişilik plan için kaç seçenek arasından seçmeyi seversin?",
+    "choices": [
+      "İki seçenek",
+      "Üç seçenek",
+      "Tek öneri yeter"
+    ]
+  },
+  {
+    "id": "cd-082",
+    "topic": "Plan yapma",
+    "text": "Etkinlik tarihi mi önce belli olsun, yapılacak şey mi?",
+    "choices": [
+      "Önce tarih",
+      "Önce etkinlik"
+    ]
+  },
+  {
+    "id": "cd-083",
+    "topic": "Plan yapma",
+    "text": "Son dakika çıkan boş bir saati nasıl değerlendirirsin?"
+  },
+  {
+    "id": "cd-084",
+    "topic": "Plan yapma",
+    "text": "Bir planın iptali halinde yedekte ne tutarsın?"
+  },
+  {
+    "id": "cd-085",
+    "topic": "Plan yapma",
+    "text": "Buluşma noktasını seçerken yol sürelerini nasıl dengelersin?"
+  },
+  {
+    "id": "cd-086",
+    "topic": "Plan yapma",
+    "text": "Gişeden bilet almak mı, önceden ayırmak mı sana göre?"
+  },
+  {
+    "id": "cd-087",
+    "topic": "Plan yapma",
+    "text": "Hava tahmini değişince planı ne zaman güncellersin?"
+  },
+  {
+    "id": "cd-088",
+    "topic": "Plan yapma",
+    "text": "Bir günlük gezide mutlaka ayırdığın boşluk ne için?"
+  },
+  {
+    "id": "cd-089",
+    "topic": "Plan yapma",
+    "text": "Etkinlik takvimini birlikte incelerken ilk hangi başlığa bakarsın?"
+  },
+  {
+    "id": "cd-090",
+    "topic": "Plan yapma",
+    "text": "İki güzel etkinlik çakıştığında hangisine gideceğini nasıl seçersin?"
+  },
+  {
+    "id": "cd-091",
+    "topic": "Plan yapma",
+    "text": "Planı sırayla hazırlamak mı, her seferinde birlikte yapmak mı?"
+  },
+  {
+    "id": "cd-092",
+    "topic": "Plan yapma",
+    "text": "Sürpriz rotada son durağı baştan bilmek ister misin?"
+  },
+  {
+    "id": "cd-093",
+    "topic": "Plan yapma",
+    "text": "Bir etkinliğin ücretini öğrenince hangi alternatifi düşünürsün?"
+  },
+  {
+    "id": "cd-094",
+    "topic": "Plan yapma",
+    "text": "İkinize de uzak bir mekân hangi durumda yola değer?"
+  },
+  {
+    "id": "cd-095",
+    "topic": "Plan yapma",
+    "text": "Hafta içi buluşma için sana en rahat gelen zaman dilimi hangisi?"
+  },
+  {
+    "id": "cd-096",
+    "topic": "Plan yapma",
+    "text": "Bir plan mesajında hangi bilgi eksikse mutlaka sorarsın?"
+  },
+  {
+    "id": "cd-097",
+    "topic": "Plan yapma",
+    "text": "Bekleme listesine yazılmak mı, hemen başka plan bulmak mı?"
+  },
+  {
+    "id": "cd-098",
+    "topic": "Plan yapma",
+    "text": "Biletli etkinlikten önce buluşmaya ne kadar zaman ayırırsın?"
+  },
+  {
+    "id": "cd-099",
+    "topic": "Plan yapma",
+    "text": "Tek boş akşamın olsa kısa iki plan mı, tek uzun plan mı seçersin?"
+  },
+  {
+    "id": "cd-100",
+    "topic": "Plan yapma",
+    "text": "Bir sonraki buluşmayı vedalaşırken belirlemek hoşuna gider mi?"
+  },
+  {
+    "id": "cd-101",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Bir mahalleyi keşfe meydandan mı, ara sokaktan mı başlarsın?",
+    "choices": [
+      "Meydandan",
+      "Ara sokaktan"
+    ]
+  },
+  {
+    "id": "cd-102",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Yürürken rotayı hangi ayrıntı için değiştirirsin?",
+    "choices": [
+      "Bir sokak müzisyeni",
+      "Eski bir bina",
+      "Bir kitapçı"
+    ]
+  },
+  {
+    "id": "cd-103",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Vapur yolculuğunda güvertede mi kalırsın, içeride mi?"
+  },
+  {
+    "id": "cd-104",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Birlikte şehir yürüyüşüne nasıl bir tema verirdin?"
+  },
+  {
+    "id": "cd-105",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Yol üstünde tarihi bir bina görünce neyi merak edersin?"
+  },
+  {
+    "id": "cd-106",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Sokak sanatını aramak için birlikte hangi izleri takip edelim?"
+  },
+  {
+    "id": "cd-107",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Bir manzaraya ulaşmak için ne kadar yokuş çıkmak istersin?"
+  },
+  {
+    "id": "cd-108",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Şehir turunda rehber dinlemek mi, kendi keşfin mi?"
+  },
+  {
+    "id": "cd-109",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Bir semt pazarında ilk hangi tezgâha yanaşırsın?"
+  },
+  {
+    "id": "cd-110",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Gün batımını köprüden mi, kıyıdan mı izlemeyi seçersin?"
+  },
+  {
+    "id": "cd-111",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Yürüyüş sırasında mola vereceğin bankı nasıl seçersin?"
+  },
+  {
+    "id": "cd-112",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Birlikte eski bir kartpostaldaki sokağı bulmaya var mısın?"
+  },
+  {
+    "id": "cd-113",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Şehirde turist gibi geçireceğin günün ilk durağı ne olur?"
+  },
+  {
+    "id": "cd-114",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Yol çalışması rotayı keserse nasıl yeni yol seçersin?"
+  },
+  {
+    "id": "cd-115",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Gece ışıklarını izlemek için yürüyüş mü, kısa bir yolculuk mu?"
+  },
+  {
+    "id": "cd-116",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Yön bulma işini üstlenmek mi, çevreye bakmak mı hoşuna gider?"
+  },
+  {
+    "id": "cd-117",
+    "topic": "Şehir yürüyüşleri",
+    "text": "En güzel kapıyı arama oyununda hangi ayrıntıya bakarsın?"
+  },
+  {
+    "id": "cd-118",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Yeni bir semtten hatıra olarak ne alırsın?"
+  },
+  {
+    "id": "cd-119",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Birlikte yaptığın yürüyüşün haritasına nasıl bir isim verirsin?"
+  },
+  {
+    "id": "cd-120",
+    "topic": "Şehir yürüyüşleri",
+    "text": "Sokak müzisyenine rastladığında ne kadar durup dinlersin?"
+  },
+  {
+    "id": "cd-121",
+    "topic": "Doğa ve açık hava",
+    "text": "Bir piknikte senin getirmek istediğin şey ne?",
+    "choices": [
+      "Atıştırmalık",
+      "Oyun",
+      "Piknik örtüsü"
+    ]
+  },
+  {
+    "id": "cd-122",
+    "topic": "Doğa ve açık hava",
+    "text": "Göl kıyısı mı, orman patikası mı seni dışarı çağırır?",
+    "choices": [
+      "Göl kıyısı",
+      "Orman patikası"
+    ]
+  },
+  {
+    "id": "cd-123",
+    "topic": "Doğa ve açık hava",
+    "text": "Açık havada bir günü hangi sesle başlatmak istersin?"
+  },
+  {
+    "id": "cd-124",
+    "topic": "Doğa ve açık hava",
+    "text": "Doğa yürüyüşünde sık fotoğraf molası vermek hoşuna gider mi?"
+  },
+  {
+    "id": "cd-125",
+    "topic": "Doğa ve açık hava",
+    "text": "Birlikte yıldız izlemek için yanına ne alırsın?"
+  },
+  {
+    "id": "cd-126",
+    "topic": "Doğa ve açık hava",
+    "text": "Kuş gözlemine başlasak ilk neyi öğrenmek istersin?"
+  },
+  {
+    "id": "cd-127",
+    "topic": "Doğa ve açık hava",
+    "text": "Botanik bahçesinde kokuların mı, renklerin mi peşinden gidersin?"
+  },
+  {
+    "id": "cd-128",
+    "topic": "Doğa ve açık hava",
+    "text": "Bir ağacın altında okumak için nasıl bir kitap getirirsin?"
+  },
+  {
+    "id": "cd-129",
+    "topic": "Doğa ve açık hava",
+    "text": "Rüzgârlı bir günde uçurtma uçurmak sana göre mi?"
+  },
+  {
+    "id": "cd-130",
+    "topic": "Doğa ve açık hava",
+    "text": "Günübirlik doğa gezisinde dönüş saatini nasıl seçersin?"
+  },
+  {
+    "id": "cd-131",
+    "topic": "Doğa ve açık hava",
+    "text": "Birlikte tohum eksek ne yetiştirmek istersin?"
+  },
+  {
+    "id": "cd-132",
+    "topic": "Doğa ve açık hava",
+    "text": "Deniz kenarında taş sektirmek mi, kabuk desenlerine bakmak mı?"
+  },
+  {
+    "id": "cd-133",
+    "topic": "Doğa ve açık hava",
+    "text": "Açık hava sinemasına giderken hangi konforu yanında götürürsün?"
+  },
+  {
+    "id": "cd-134",
+    "topic": "Doğa ve açık hava",
+    "text": "Doğada çizim yapmak için önüne ne koyarsın?"
+  },
+  {
+    "id": "cd-135",
+    "topic": "Doğa ve açık hava",
+    "text": "Yağmurdan sonra parkta yürümeyi sever misin?"
+  },
+  {
+    "id": "cd-136",
+    "topic": "Doğa ve açık hava",
+    "text": "Orman gezisinde işaretli kısa rota mı, uzun rota mı?"
+  },
+  {
+    "id": "cd-137",
+    "topic": "Doğa ve açık hava",
+    "text": "Açık havada hamakta dinlenmek mi, oyun kurmak mı?"
+  },
+  {
+    "id": "cd-138",
+    "topic": "Doğa ve açık hava",
+    "text": "Birlikte bulutlara isim verirken ilk neye benzetirsin?"
+  },
+  {
+    "id": "cd-139",
+    "topic": "Doğa ve açık hava",
+    "text": "Kamp fikrinde seni en çok hangi an heyecanlandırır?"
+  },
+  {
+    "id": "cd-140",
+    "topic": "Doğa ve açık hava",
+    "text": "Bir göl gezisinde kıyıda mı kalırsın, kayığa mı binersin?"
+  },
+  {
+    "id": "cd-141",
+    "topic": "Sofra ve mutfak",
+    "text": "Birlikte ilk kez yemek yapsak hangi işi üstlenirsin?",
+    "choices": [
+      "Hazırlık ve doğrama",
+      "Pişirme",
+      "Sofrayı kurma"
+    ]
+  },
+  {
+    "id": "cd-142",
+    "topic": "Sofra ve mutfak",
+    "text": "Bir kahvaltı masasında uzun sohbet için ne eksik olmasın?",
+    "choices": [
+      "Demli çay",
+      "Taze kahve",
+      "Paylaşılacak sıcak bir şey"
+    ]
+  },
+  {
+    "id": "cd-143",
+    "topic": "Sofra ve mutfak",
+    "text": "Yeni bir mutfak denerken bildiğin tada mı, en farklı olana mı yönelirsin?"
+  },
+  {
+    "id": "cd-144",
+    "topic": "Sofra ve mutfak",
+    "text": "Pazardan üç malzemeyle birlikte ne pişirmek istersin?"
+  },
+  {
+    "id": "cd-145",
+    "topic": "Sofra ve mutfak",
+    "text": "Bir tatlıyı birlikte süslemek mi, tadımını yapmak mı?"
+  },
+  {
+    "id": "cd-146",
+    "topic": "Sofra ve mutfak",
+    "text": "Tarife sadık kalmak mı, dolaptakilerle doğaçlamak mı?"
+  },
+  {
+    "id": "cd-147",
+    "topic": "Sofra ve mutfak",
+    "text": "Sokak lezzetleri turuna hangi tatla başlarsın?"
+  },
+  {
+    "id": "cd-148",
+    "topic": "Sofra ve mutfak",
+    "text": "Birlikte hamur açmak için ne yapmayı seçerdin?"
+  },
+  {
+    "id": "cd-149",
+    "topic": "Sofra ve mutfak",
+    "text": "Sevdiğin bir yemeğin hikâyesini sofrada anlatır mısın?"
+  },
+  {
+    "id": "cd-150",
+    "topic": "Sofra ve mutfak",
+    "text": "Piknik sandviçini karşılıklı hazırlasak içine ne koyardın?"
+  },
+  {
+    "id": "cd-151",
+    "topic": "Sofra ve mutfak",
+    "text": "Bir kafeyi tekrar ziyaret etmene ne sebep olur?"
+  },
+  {
+    "id": "cd-152",
+    "topic": "Sofra ve mutfak",
+    "text": "İki kişilik sofrada müzik mi olsun, ortam sesi mi?"
+  },
+  {
+    "id": "cd-153",
+    "topic": "Sofra ve mutfak",
+    "text": "Sürpriz menü seçmek hoşuna gider mi?"
+  },
+  {
+    "id": "cd-154",
+    "topic": "Sofra ve mutfak",
+    "text": "Yemeği paylaşırken birkaç küçük tabak mı, ayrı ana yemekler mi?"
+  },
+  {
+    "id": "cd-155",
+    "topic": "Sofra ve mutfak",
+    "text": "Birlikte kahve demlesek hangi yöntemi denemek istersin?"
+  },
+  {
+    "id": "cd-156",
+    "topic": "Sofra ve mutfak",
+    "text": "Aynı yemeğin iki yorumunu tadarken önce neye bakarsın?"
+  },
+  {
+    "id": "cd-157",
+    "topic": "Sofra ve mutfak",
+    "text": "Bir fırın turunda tatlı mı, tuzlu mu ararsın?"
+  },
+  {
+    "id": "cd-158",
+    "topic": "Sofra ve mutfak",
+    "text": "Yemekten sonra bulaşık ve toparlamayı nasıl paylaşmayı seversin?"
+  },
+  {
+    "id": "cd-159",
+    "topic": "Sofra ve mutfak",
+    "text": "Birbirinize çocukluktan bir lezzet tanıtsanız sen ne getirirsin?"
+  },
+  {
+    "id": "cd-160",
+    "topic": "Sofra ve mutfak",
+    "text": "Evde temalı bir akşam yemeği için hangi temayı seçerdin?"
+  },
+  {
+    "id": "cd-161",
+    "topic": "Müzik ve sahne",
+    "text": "Konserde sahneye yakın mı, rahat duyulan bir köşede mi durursun?",
+    "choices": [
+      "Sahneye yakın",
+      "Rahat bir köşede"
+    ]
+  },
+  {
+    "id": "cd-162",
+    "topic": "Müzik ve sahne",
+    "text": "İki kişilik çalma listesine açılış şarkısı olarak ne koyarsın?",
+    "choices": [
+      "Hareketli bir parça",
+      "Sakin bir parça",
+      "İkimize anısı olan bir parça"
+    ]
+  },
+  {
+    "id": "cd-163",
+    "topic": "Müzik ve sahne",
+    "text": "Canlı müzikte bildiğin şarkıları mı, yeni sesleri mi ararsın?"
+  },
+  {
+    "id": "cd-164",
+    "topic": "Müzik ve sahne",
+    "text": "Birlikte ilk dans dersinde hangi türü denemek isterdin?"
+  },
+  {
+    "id": "cd-165",
+    "topic": "Müzik ve sahne",
+    "text": "Karaokede düet mi, birbirine seyirci olmak mı?"
+  },
+  {
+    "id": "cd-166",
+    "topic": "Müzik ve sahne",
+    "text": "Küçük bir caz kulübü mü, büyük açık hava konseri mi?"
+  },
+  {
+    "id": "cd-167",
+    "topic": "Müzik ve sahne",
+    "text": "Bir şarkıyı paylaşırken sözünü mü, sende bıraktığı duyguyu mu anlatırsın?"
+  },
+  {
+    "id": "cd-168",
+    "topic": "Müzik ve sahne",
+    "text": "Bir festivalde sahneler arasında nasıl seçim yaparsın?"
+  },
+  {
+    "id": "cd-169",
+    "topic": "Müzik ve sahne",
+    "text": "Akustik bir dinletide hangi enstrüman seni yakalar?"
+  },
+  {
+    "id": "cd-170",
+    "topic": "Müzik ve sahne",
+    "text": "Birlikte ritim atölyesine gitmek sana nasıl gelir?"
+  },
+  {
+    "id": "cd-171",
+    "topic": "Müzik ve sahne",
+    "text": "Bir albümü baştan sona dinlemek için nasıl bir ortam kurarsın?"
+  },
+  {
+    "id": "cd-172",
+    "topic": "Müzik ve sahne",
+    "text": "Plakçıda birbirinize kapak seçseniz sen neye bakarsın?"
+  },
+  {
+    "id": "cd-173",
+    "topic": "Müzik ve sahne",
+    "text": "Bir oyunun provasını izleme fırsatın olsa neyi merak edersin?"
+  },
+  {
+    "id": "cd-174",
+    "topic": "Müzik ve sahne",
+    "text": "Doğaçlama komedide seyirci olarak oyuna katılır mısın?"
+  },
+  {
+    "id": "cd-175",
+    "topic": "Müzik ve sahne",
+    "text": "Müzikalde aklında daha çok dans mı, melodi mi kalır?"
+  },
+  {
+    "id": "cd-176",
+    "topic": "Müzik ve sahne",
+    "text": "Bilet seçerken tanıdığın sanatçı mı, mekân mı ağır basar?"
+  },
+  {
+    "id": "cd-177",
+    "topic": "Müzik ve sahne",
+    "text": "Bir konserden sonra hemen konuşmak mı, biraz sessizlik mi?"
+  },
+  {
+    "id": "cd-178",
+    "topic": "Müzik ve sahne",
+    "text": "Birlikte sokak gösterisi izlerken ne seni sona kadar tutar?"
+  },
+  {
+    "id": "cd-179",
+    "topic": "Müzik ve sahne",
+    "text": "Bir enstrümanı beraber öğrenmek istesen hangisini seçersin?"
+  },
+  {
+    "id": "cd-180",
+    "topic": "Müzik ve sahne",
+    "text": "Birine özel şarkı listesi yaparken son parçayı nasıl seçersin?"
+  },
+  {
+    "id": "cd-181",
+    "topic": "Sinema ve hikâyeler",
+    "text": "İlk film akşamında türü kim seçsin?",
+    "choices": [
+      "Birlikte seçelim",
+      "Sırayla seçelim",
+      "Bana sürpriz olsun"
+    ]
+  },
+  {
+    "id": "cd-182",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Film başlamadan fragman izlemeyi sever misin?",
+    "choices": [
+      "Fragmanı izlerim",
+      "Filme sürpriz girerim"
+    ]
+  },
+  {
+    "id": "cd-183",
+    "topic": "Sinema ve hikâyeler",
+    "text": "İki kişilik film kulübünüzün ilk teması ne olur?"
+  },
+  {
+    "id": "cd-184",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Sinemada altyazılı bir komedi mi, sessiz bir klasik mi?"
+  },
+  {
+    "id": "cd-185",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Filmin sonunu konuşmak için nereye gitmek istersin?"
+  },
+  {
+    "id": "cd-186",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Bir sahneyi geri sarıp birlikte izlemek hoşuna gider mi?"
+  },
+  {
+    "id": "cd-187",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Bir kitabın filmini önce mi, sonra mı görmek istersin?"
+  },
+  {
+    "id": "cd-188",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Kısa film seçkisinde hangi hikâye seni salonda tutar?"
+  },
+  {
+    "id": "cd-189",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Belgesel gecesi için hangi konuyu seçerdin?"
+  },
+  {
+    "id": "cd-190",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Beraber bir diziye başlayınca bölüm temposunu nasıl belirlersin?"
+  },
+  {
+    "id": "cd-191",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Bir karaktere başka son yazsan bunu nasıl paylaşmak istersin?"
+  },
+  {
+    "id": "cd-192",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Film afişinden bilet seçmek sana göre mi?"
+  },
+  {
+    "id": "cd-193",
+    "topic": "Sinema ve hikâyeler",
+    "text": "İkinizin de sevdiği filmi yeniden izlemekten ne beklersin?"
+  },
+  {
+    "id": "cd-194",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Bir hikâyede güçlü diyalog mu, görsel dünya mı seni çeker?"
+  },
+  {
+    "id": "cd-195",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Bir sinema müzesinde hangi sahne eşyasını ararsın?"
+  },
+  {
+    "id": "cd-196",
+    "topic": "Sinema ve hikâyeler",
+    "text": "İnteraktif bir filmde kararları nasıl paylaşalım?"
+  },
+  {
+    "id": "cd-197",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Sürpriz son sevdiğini izlerken belli eder misin?"
+  },
+  {
+    "id": "cd-198",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Bir film festivalinde yönetmen söyleşisine kalır mısın?"
+  },
+  {
+    "id": "cd-199",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Film gecesinde araya mola koymayı sever misin?"
+  },
+  {
+    "id": "cd-200",
+    "topic": "Sinema ve hikâyeler",
+    "text": "Sinemadan çıkınca birbirinize tek soru sorsanız sen ne sorarsın?"
+  },
+  {
+    "id": "cd-201",
+    "topic": "Sanat ve tasarım",
+    "text": "Bir sergide ilk ilgini renkler mi, eserin hikâyesi mi çeker?",
+    "choices": [
+      "Renkler",
+      "Eserin hikâyesi"
+    ]
+  },
+  {
+    "id": "cd-202",
+    "topic": "Sanat ve tasarım",
+    "text": "Birlikte portre çizsek gerçekçi mi, komik mi olsun?",
+    "choices": [
+      "Gerçekçi",
+      "Komik"
+    ]
+  },
+  {
+    "id": "cd-203",
+    "topic": "Sanat ve tasarım",
+    "text": "Müzede sesli rehberi paylaşmayı mı, serbest gezmeyi mi seversin?"
+  },
+  {
+    "id": "cd-204",
+    "topic": "Sanat ve tasarım",
+    "text": "Bir resme birlikte başlık uydurmak hoşuna gider mi?"
+  },
+  {
+    "id": "cd-205",
+    "topic": "Sanat ve tasarım",
+    "text": "Seramik atölyesinde birbirinize ne yapardınız?"
+  },
+  {
+    "id": "cd-206",
+    "topic": "Sanat ve tasarım",
+    "text": "Birlikte baskı tasarlasak üzerine hangi motifi koyarsın?"
+  },
+  {
+    "id": "cd-207",
+    "topic": "Sanat ve tasarım",
+    "text": "Tek kullanımlık bir kamerayı paylaşsan ilk kareyi neye ayırırsın?"
+  },
+  {
+    "id": "cd-208",
+    "topic": "Sanat ve tasarım",
+    "text": "Bir fotoğraf yürüyüşünde tek renk seçsek hangisi olur?"
+  },
+  {
+    "id": "cd-209",
+    "topic": "Sanat ve tasarım",
+    "text": "Sergiden çıkarken bir kartpostal seçme hakkın olsa neyi ararsın?"
+  },
+  {
+    "id": "cd-210",
+    "topic": "Sanat ve tasarım",
+    "text": "Bir kolajda birlikte geçirdiğiniz günü hangi parçalarla anlatırsın?"
+  },
+  {
+    "id": "cd-211",
+    "topic": "Sanat ve tasarım",
+    "text": "Bir duvar resmi için iki kişilik eskize nereden başlarsın?"
+  },
+  {
+    "id": "cd-212",
+    "topic": "Sanat ve tasarım",
+    "text": "El işi atölyesinde örneği takip etmek mi, kendi yolun mu?"
+  },
+  {
+    "id": "cd-213",
+    "topic": "Sanat ve tasarım",
+    "text": "Kendi yaptığın bir hediyede kusurlar kalmasını sever misin?"
+  },
+  {
+    "id": "cd-214",
+    "topic": "Sanat ve tasarım",
+    "text": "Tasarım pazarında bir üreticiye ilk ne sorarsın?"
+  },
+  {
+    "id": "cd-215",
+    "topic": "Sanat ve tasarım",
+    "text": "Bir çizgi roman karesinde buluşmanızı nasıl çizersin?"
+  },
+  {
+    "id": "cd-216",
+    "topic": "Sanat ve tasarım",
+    "text": "Bir heykeli anlamak için çevresinde dolaşır mısın?"
+  },
+  {
+    "id": "cd-217",
+    "topic": "Sanat ve tasarım",
+    "text": "Birlikte yaptığınız çizimin yarısında kâğıt değiştirmeye var mısın?"
+  },
+  {
+    "id": "cd-218",
+    "topic": "Sanat ve tasarım",
+    "text": "Bir mozaikte ikinizi temsil edecek iki rengi nasıl seçersin?"
+  },
+  {
+    "id": "cd-219",
+    "topic": "Sanat ve tasarım",
+    "text": "Geçici bir enstalasyonu görmek için planını değiştirir misin?"
+  },
+  {
+    "id": "cd-220",
+    "topic": "Sanat ve tasarım",
+    "text": "Birlikte müze gezisini tek eserle hatırlasan hangisini seçmek istersin?"
+  },
+  {
+    "id": "cd-221",
+    "topic": "Kitap ve merak",
+    "text": "Bir sahafa girince birbirinize mi, kendinize mi kitap seçersiniz?",
+    "choices": [
+      "Birbirimize",
+      "Kendimize"
+    ]
+  },
+  {
+    "id": "cd-222",
+    "topic": "Kitap ve merak",
+    "text": "Birine ödünç vermeye en çok sevindiğin kitap türü hangisi?",
+    "choices": [
+      "Roman",
+      "Çizgi roman",
+      "Deneme"
+    ]
+  },
+  {
+    "id": "cd-223",
+    "topic": "Kitap ve merak",
+    "text": "Aynı kitabı okurken ara ara konuşalım mı, sonunu mu bekleyelim?"
+  },
+  {
+    "id": "cd-224",
+    "topic": "Kitap ve merak",
+    "text": "Birlikte şiir dinletisine gitmek hoşuna gider mi?"
+  },
+  {
+    "id": "cd-225",
+    "topic": "Kitap ve merak",
+    "text": "Kitapçıda yalnız ilk cümlesine bakarak kitap seçer misin?"
+  },
+  {
+    "id": "cd-226",
+    "topic": "Kitap ve merak",
+    "text": "Bir gezi rehberini açınca önce hangi bölümü okursun?"
+  },
+  {
+    "id": "cd-227",
+    "topic": "Kitap ve merak",
+    "text": "İki kişilik okuma saatinde sessizlik mi, fonda müzik mi?"
+  },
+  {
+    "id": "cd-228",
+    "topic": "Kitap ve merak",
+    "text": "Bir söyleşide yazara soru sorma sırası gelse neyi merak edersin?"
+  },
+  {
+    "id": "cd-229",
+    "topic": "Kitap ve merak",
+    "text": "Birlikte yeni bir dil öğrensen ilk hangi ifadeyi denersin?"
+  },
+  {
+    "id": "cd-230",
+    "topic": "Kitap ve merak",
+    "text": "Bir bilim merkezinde deney düzeneği mi, gökyüzü salonu mu?"
+  },
+  {
+    "id": "cd-231",
+    "topic": "Kitap ve merak",
+    "text": "Birlikte bilgi yarışmasına girsek hangi konuyu sana bırakalım?"
+  },
+  {
+    "id": "cd-232",
+    "topic": "Kitap ve merak",
+    "text": "Birbirinize beş dakikalık mini ders versen hangi konuyu anlatırsın?"
+  },
+  {
+    "id": "cd-233",
+    "topic": "Kitap ve merak",
+    "text": "Bir kütüphane gezisinde seni en çok ne şaşırtır?"
+  },
+  {
+    "id": "cd-234",
+    "topic": "Kitap ve merak",
+    "text": "Sesli kitap dinlerken birlikte yürümek sana göre mi?"
+  },
+  {
+    "id": "cd-235",
+    "topic": "Kitap ve merak",
+    "text": "Bir mitoloji rotasında hangi hikâyenin izini sürmek istersin?"
+  },
+  {
+    "id": "cd-236",
+    "topic": "Kitap ve merak",
+    "text": "Bir kitabın kenarına not bırakıp paylaşmayı sever misin?"
+  },
+  {
+    "id": "cd-237",
+    "topic": "Kitap ve merak",
+    "text": "Yeni bir beceri öğrenirken birlikte hata yapmak sana nasıl gelir?"
+  },
+  {
+    "id": "cd-238",
+    "topic": "Kitap ve merak",
+    "text": "Birlikte bir podcast bölümü seçsek hangi soruya cevap arasın?"
+  },
+  {
+    "id": "cd-239",
+    "topic": "Kitap ve merak",
+    "text": "Bir astronomi gecesinde teleskoptan önce neyi görmek istersin?"
+  },
+  {
+    "id": "cd-240",
+    "topic": "Kitap ve merak",
+    "text": "Birbirinize bilmediğiniz bir kelime öğretsen sen hangisini seçersin?"
+  },
+  {
+    "id": "cd-241",
+    "topic": "Oyun ve eğlence",
+    "text": "İki kişilik oyunda işbirliği mi, tatlı rekabet mi?",
+    "choices": [
+      "İşbirliği",
+      "Tatlı rekabet"
+    ]
+  },
+  {
+    "id": "cd-242",
+    "topic": "Oyun ve eğlence",
+    "text": "Yeni bir masa oyununu kılavuzdan mı, oynayarak mı öğrenirsin?",
+    "choices": [
+      "Kılavuzdan",
+      "Oynayarak"
+    ]
+  },
+  {
+    "id": "cd-243",
+    "topic": "Oyun ve eğlence",
+    "text": "Bir yapbozda kenarlardan mı, dikkatini çeken renkten mi başlarsın?"
+  },
+  {
+    "id": "cd-244",
+    "topic": "Oyun ve eğlence",
+    "text": "Kaçış odasında ipuçlarını toplamak mı, çözmek mi sana göre?"
+  },
+  {
+    "id": "cd-245",
+    "topic": "Oyun ve eğlence",
+    "text": "Bowling oynarken puan tutmak ister misin?"
+  },
+  {
+    "id": "cd-246",
+    "topic": "Oyun ve eğlence",
+    "text": "Birlikte bulmaca çözerken ipucunu ne zaman istersin?"
+  },
+  {
+    "id": "cd-247",
+    "topic": "Oyun ve eğlence",
+    "text": "Mini golfte kendi parkurunuzu tasarlasan ilk engel ne olur?"
+  },
+  {
+    "id": "cd-248",
+    "topic": "Oyun ve eğlence",
+    "text": "Bir iskambil oyunu öğretirken önce deneme eli oynar mısın?"
+  },
+  {
+    "id": "cd-249",
+    "topic": "Oyun ve eğlence",
+    "text": "Evde hazine avı hazırlasan son ipucunu nereye saklarsın?"
+  },
+  {
+    "id": "cd-250",
+    "topic": "Oyun ve eğlence",
+    "text": "Bir lunaparkta ilk hangi oyuncağa yönelirsin?"
+  },
+  {
+    "id": "cd-251",
+    "topic": "Oyun ve eğlence",
+    "text": "Bir oyun salonunda ritim oyunu mu, yarış mı seçersin?"
+  },
+  {
+    "id": "cd-252",
+    "topic": "Oyun ve eğlence",
+    "text": "Sessiz sinemada anlatmak mı, tahmin etmek mi daha eğlenceli?"
+  },
+  {
+    "id": "cd-253",
+    "topic": "Oyun ve eğlence",
+    "text": "Bir kelime oyununda süre tutulması heyecanını artırır mı?"
+  },
+  {
+    "id": "cd-254",
+    "topic": "Oyun ve eğlence",
+    "text": "Beraber bir dijital oyun oynarken aynı ekranda mı olmayı seversin?"
+  },
+  {
+    "id": "cd-255",
+    "topic": "Oyun ve eğlence",
+    "text": "Bir oyunu kaybedince rövanş istemek sana göre mi?"
+  },
+  {
+    "id": "cd-256",
+    "topic": "Oyun ve eğlence",
+    "text": "Bir bilgi gecesinde takımınıza nasıl isim bulursun?"
+  },
+  {
+    "id": "cd-257",
+    "topic": "Oyun ve eğlence",
+    "text": "Oyun arası verince sohbet mi, atıştırmalık mı istersin?"
+  },
+  {
+    "id": "cd-258",
+    "topic": "Oyun ve eğlence",
+    "text": "Birlikte kartlardan kule yaparken yüksekliği mi, şekli mi önemsersin?"
+  },
+  {
+    "id": "cd-259",
+    "topic": "Oyun ve eğlence",
+    "text": "Bir tahmin oyununda birbiriniz hakkında neyi sormak eğlenceli olur?"
+  },
+  {
+    "id": "cd-260",
+    "topic": "Oyun ve eğlence",
+    "text": "Bir oyun gecesini bitirmek için nasıl bir son tur seçersin?"
+  },
+  {
+    "id": "cd-261",
+    "topic": "Hareket ve spor",
+    "text": "Yeni biriyle spor yaparken konuşabileceğin bir tempo ister misin?",
+    "choices": [
+      "Sohbet temposu",
+      "Antrenman temposu"
+    ]
+  },
+  {
+    "id": "cd-262",
+    "topic": "Hareket ve spor",
+    "text": "Bisiklet turunda kıyı şeridi mi, park içi mi seçersin?",
+    "choices": [
+      "Kıyı şeridi",
+      "Park içi"
+    ]
+  },
+  {
+    "id": "cd-263",
+    "topic": "Hareket ve spor",
+    "text": "Birlikte koşarken herkesin kendi hızında gitmesi sana uyar mı?"
+  },
+  {
+    "id": "cd-264",
+    "topic": "Hareket ve spor",
+    "text": "İlk tırmanış dersinde destek almak için ne duymak istersin?"
+  },
+  {
+    "id": "cd-265",
+    "topic": "Hareket ve spor",
+    "text": "İki kişilik raket oyununda sayı mı sayalım, topu mu çevirelim?"
+  },
+  {
+    "id": "cd-266",
+    "topic": "Hareket ve spor",
+    "text": "Bir maç izlemeye gittiğinde tribün havası mı, oyun mu seni çeker?"
+  },
+  {
+    "id": "cd-267",
+    "topic": "Hareket ve spor",
+    "text": "Paten öğrenirken el ele denemek mi, kendi dengeni bulmak mı?"
+  },
+  {
+    "id": "cd-268",
+    "topic": "Hareket ve spor",
+    "text": "Birlikte yoga dersine gitmek için günün hangi saati güzel olur?"
+  },
+  {
+    "id": "cd-269",
+    "topic": "Hareket ve spor",
+    "text": "Bir spor salonunda ilk deneme için hangi dersi seçersin?"
+  },
+  {
+    "id": "cd-270",
+    "topic": "Hareket ve spor",
+    "text": "Uzun bir parkurda mola ihtiyacını nasıl söylersin?"
+  },
+  {
+    "id": "cd-271",
+    "topic": "Hareket ve spor",
+    "text": "Birlikte yüzmeye gitsek kulaç mı atalım, suda mı oyalanalım?"
+  },
+  {
+    "id": "cd-272",
+    "topic": "Hareket ve spor",
+    "text": "Bir dans figürünü öğrenince videoya almak ister misin?"
+  },
+  {
+    "id": "cd-273",
+    "topic": "Hareket ve spor",
+    "text": "Bir yürüyüş hedefini adımla mı, keyifli bir durakla mı ölçersin?"
+  },
+  {
+    "id": "cd-274",
+    "topic": "Hareket ve spor",
+    "text": "Takım oyununda yeni tanıştığın biriyle aynı tarafta olmak ister misin?"
+  },
+  {
+    "id": "cd-275",
+    "topic": "Hareket ve spor",
+    "text": "Maçtan önce takım renklerine bürünmek hoşuna gider mi?"
+  },
+  {
+    "id": "cd-276",
+    "topic": "Hareket ve spor",
+    "text": "İlk okçuluk dersinde seni en çok hangi aşama meraklandırır?"
+  },
+  {
+    "id": "cd-277",
+    "topic": "Hareket ve spor",
+    "text": "Birlikte antrenman yaparken teşvik edilmek mi, alan bulmak mı?"
+  },
+  {
+    "id": "cd-278",
+    "topic": "Hareket ve spor",
+    "text": "Sabah esnemesi için birlikte kısa bir rutin seçer misin?"
+  },
+  {
+    "id": "cd-279",
+    "topic": "Hareket ve spor",
+    "text": "Bir spor etkinliğinde seyirci olsan hangisini yakından görmek istersin?"
+  },
+  {
+    "id": "cd-280",
+    "topic": "Hareket ve spor",
+    "text": "Hareketli bir buluşmadan sonra nasıl dinlenmeyi seversin?"
+  },
+  {
+    "id": "cd-281",
+    "topic": "Kısa kaçamaklar",
+    "text": "Günübirlik tren yolculuğunda varış noktası mı, yol mu seni çeker?",
+    "choices": [
+      "Varış noktası",
+      "Yolculuk"
+    ]
+  },
+  {
+    "id": "cd-282",
+    "topic": "Kısa kaçamaklar",
+    "text": "Bir hafta sonu kaçamağında ilk sabah ne yapmak istersin?",
+    "choices": [
+      "Yavaş bir kahvaltı",
+      "Erken keşif turu",
+      "Manzara yürüyüşü"
+    ]
+  },
+  {
+    "id": "cd-283",
+    "topic": "Kısa kaçamaklar",
+    "text": "Küçük bir sahil kasabasında ilk kimi dinlersin, nereyi gezersin?"
+  },
+  {
+    "id": "cd-284",
+    "topic": "Kısa kaçamaklar",
+    "text": "Birlikte gezerken harcamaları nasıl takip etmek istersin?"
+  },
+  {
+    "id": "cd-285",
+    "topic": "Kısa kaçamaklar",
+    "text": "Yeni bir şehirde kahvaltıyı nerede yapacağını nasıl bulursun?"
+  },
+  {
+    "id": "cd-286",
+    "topic": "Kısa kaçamaklar",
+    "text": "Bir yolculukta cam kenarını paylaşmanın en güzel yolu ne?"
+  },
+  {
+    "id": "cd-287",
+    "topic": "Kısa kaçamaklar",
+    "text": "Kısa bir geziye sadece küçük bir çanta almak sana uyar mı?"
+  },
+  {
+    "id": "cd-288",
+    "topic": "Kısa kaçamaklar",
+    "text": "Tatilde sabah erkenden çıkmak mı, yavaşça hazırlanmak mı?"
+  },
+  {
+    "id": "cd-289",
+    "topic": "Kısa kaçamaklar",
+    "text": "Birlikte minibüsle son durağa kadar gidip keşfetmeye var mısın?"
+  },
+  {
+    "id": "cd-290",
+    "topic": "Kısa kaçamaklar",
+    "text": "Bir gezi sırasında kaybolduğunuzu fark edince ilk ne yaparsın?"
+  },
+  {
+    "id": "cd-291",
+    "topic": "Kısa kaçamaklar",
+    "text": "Bir rota üzerinde tek fotoğraf molası hakkın olsa nereyi seçersin?"
+  },
+  {
+    "id": "cd-292",
+    "topic": "Kısa kaçamaklar",
+    "text": "Bir yolculukta yerel birinden tavsiye istemek hoşuna gider mi?"
+  },
+  {
+    "id": "cd-293",
+    "topic": "Kısa kaçamaklar",
+    "text": "Kış gezisinde kar yürüyüşü mü, sıcak bir iç mekân mı?"
+  },
+  {
+    "id": "cd-294",
+    "topic": "Kısa kaçamaklar",
+    "text": "Bir adayı keşfetmek için bisiklet mi, yürüyüş mü?"
+  },
+  {
+    "id": "cd-295",
+    "topic": "Kısa kaçamaklar",
+    "text": "İki günlük gezide ayrı ayrı gezmek için vakit ayırır mısın?"
+  },
+  {
+    "id": "cd-296",
+    "topic": "Kısa kaçamaklar",
+    "text": "Bir yolculukta sessiz geçen yarım saat sana nasıl gelir?"
+  },
+  {
+    "id": "cd-297",
+    "topic": "Kısa kaçamaklar",
+    "text": "Birlikte gezi günlüğü tutarken yazmak mı, çizmek mi istersin?"
+  },
+  {
+    "id": "cd-298",
+    "topic": "Kısa kaçamaklar",
+    "text": "Bir yere ikinci kez giderken yeni ne denemek istersin?"
+  },
+  {
+    "id": "cd-299",
+    "topic": "Kısa kaçamaklar",
+    "text": "Dönüş yolunda ertesi günün planını mı, günün anılarını mı konuşursun?"
+  },
+  {
+    "id": "cd-300",
+    "topic": "Kısa kaçamaklar",
+    "text": "Birlikte gezdiğiniz yerden eve hangi yerel tadı götürürsün?"
+  },
+  {
+    "id": "cd-301",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Bir arkadaş grubuyla ilk kez buluşurken nasıl tanıştırılmak istersin?",
+    "choices": [
+      "İsimle kısaca",
+      "Ortak ilgimizle",
+      "Kendimi tanıtırım"
+    ]
+  },
+  {
+    "id": "cd-302",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Dört kişilik bir buluşmada hangi etkinlik herkesi sohbete katar?",
+    "choices": [
+      "Masa oyunu",
+      "Birlikte yemek",
+      "Kısa yürüyüş"
+    ]
+  },
+  {
+    "id": "cd-303",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Ortak arkadaşlarla plan yaparken küçük grup mu, açık davet mi?"
+  },
+  {
+    "id": "cd-304",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Bir mahalle şenliğinde hangi etkinliğe gönüllü yazılırsın?"
+  },
+  {
+    "id": "cd-305",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Birlikte bir takas pazarına götüreceğin şey ne olur?"
+  },
+  {
+    "id": "cd-306",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Bir grup sohbetinde planı netleştirmek sana mı düşer?"
+  },
+  {
+    "id": "cd-307",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Yeni insanlarla tanışılan bir gecede yanında tanıdık biri olsun ister misin?"
+  },
+  {
+    "id": "cd-308",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Birlikte bir kitap bağışı etkinliğinde hangi görevi seçersin?"
+  },
+  {
+    "id": "cd-309",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Sofraya yeni gelen birini konuşmaya nasıl dahil edersin?"
+  },
+  {
+    "id": "cd-310",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Bir arkadaşının düzenlediği gösteriye birlikte gitmek hoşuna gider mi?"
+  },
+  {
+    "id": "cd-311",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Kalabalık bir partide ikiniz için sakin bir mola ister misin?"
+  },
+  {
+    "id": "cd-312",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Bir komşuluk etkinliğinde yeteneğini nasıl paylaşırsın?"
+  },
+  {
+    "id": "cd-313",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Birlikte sahil temizliğine katılmak için sana en uygun zaman ne olur?"
+  },
+  {
+    "id": "cd-314",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "İki arkadaş grubunu tanıştırmak için nasıl bir mekân seçerdin?"
+  },
+  {
+    "id": "cd-315",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Birlikte gönüllülük yaparken düzenli görev mi, tek günlük destek mi?"
+  },
+  {
+    "id": "cd-316",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Ev sahipliği yaparken karşı tarafın hangi işi üstlenmesini istersin?"
+  },
+  {
+    "id": "cd-317",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Bir topluluk bahçesinde iki kişilik göreviniz ne olsun?"
+  },
+  {
+    "id": "cd-318",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Bir festivalde tanımadığın insanlarla aynı masaya oturur musun?"
+  },
+  {
+    "id": "cd-319",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Bir arkadaş buluşmasının sonunda toparlanmaya kalmayı sever misin?"
+  },
+  {
+    "id": "cd-320",
+    "topic": "Arkadaşlar ve topluluk",
+    "text": "Yeni tanıştığın birini tekrar grup planına çağırırken nasıl yazarsın?"
+  },
+  {
+    "id": "cd-321",
+    "topic": "Birlikte üretmek",
+    "text": "Birlikte küçük bir dergi çıkarsanız sen hangi sayfayı hazırlarsın?",
+    "choices": [
+      "Yazı",
+      "Fotoğraf",
+      "Çizim"
+    ]
+  },
+  {
+    "id": "cd-322",
+    "topic": "Birlikte üretmek",
+    "text": "Bir hafta sonu projesi için ahşap mı, kâğıt mı seçersin?",
+    "choices": [
+      "Ahşap",
+      "Kâğıt"
+    ]
+  },
+  {
+    "id": "cd-323",
+    "topic": "Birlikte üretmek",
+    "text": "Birbirinize kupa tasarlarken hangi ayrıntıyı eklersin?"
+  },
+  {
+    "id": "cd-324",
+    "topic": "Birlikte üretmek",
+    "text": "İki kişilik bir fotoğraf albümünü tarihe mi, duyguya mı göre düzenlersin?"
+  },
+  {
+    "id": "cd-325",
+    "topic": "Birlikte üretmek",
+    "text": "Bir şarkı yazmayı denesen sözleri mi, melodiyi mi üstlenirsin?"
+  },
+  {
+    "id": "cd-326",
+    "topic": "Birlikte üretmek",
+    "text": "Birlikte kısa film çekerken kamera önünde mi, arkasında mı olursun?"
+  },
+  {
+    "id": "cd-327",
+    "topic": "Birlikte üretmek",
+    "text": "Bir tarif defterine birlikte yazacağınız ilk sayfa ne olur?"
+  },
+  {
+    "id": "cd-328",
+    "topic": "Birlikte üretmek",
+    "text": "Bir eşyayı tamir etmeyi bir buluşma planı sayar mısın?"
+  },
+  {
+    "id": "cd-329",
+    "topic": "Birlikte üretmek",
+    "text": "Birlikte bir kuş evi yapsanız tasarımı nasıl seçersin?"
+  },
+  {
+    "id": "cd-330",
+    "topic": "Birlikte üretmek",
+    "text": "Birbirinizden habersiz çizdiğiniz iki resmi nasıl birleştirirsiniz?"
+  },
+  {
+    "id": "cd-331",
+    "topic": "Birlikte üretmek",
+    "text": "Bir masa oyunu icat etsen oyuncular neyi başarmaya çalışır?"
+  },
+  {
+    "id": "cd-332",
+    "topic": "Birlikte üretmek",
+    "text": "Birlikte bir sesli gezi rehberi hazırlasan ilk hangi sesi kaydedersin?"
+  },
+  {
+    "id": "cd-333",
+    "topic": "Birlikte üretmek",
+    "text": "Eski bir tişörtü birlikte nasıl yeniden tasarlarsın?"
+  },
+  {
+    "id": "cd-334",
+    "topic": "Birlikte üretmek",
+    "text": "Bir zaman kapsülüne bugünkü buluşmadan ne koyarsın?"
+  },
+  {
+    "id": "cd-335",
+    "topic": "Birlikte üretmek",
+    "text": "İki kişilik bir hikâyeyi sırayla birer cümle yazarak kurar mısın?"
+  },
+  {
+    "id": "cd-336",
+    "topic": "Birlikte üretmek",
+    "text": "Birlikte küçük bir podcast yapsanız ilk bölümü nasıl açarsın?"
+  },
+  {
+    "id": "cd-337",
+    "topic": "Birlikte üretmek",
+    "text": "Bir saksıyı boyarken ortak desen mi, iki ayrı yüz mü?"
+  },
+  {
+    "id": "cd-338",
+    "topic": "Birlikte üretmek",
+    "text": "Bir haftalık yaratıcı meydan okuma için hangi temayı seçersin?"
+  },
+  {
+    "id": "cd-339",
+    "topic": "Birlikte üretmek",
+    "text": "Yarım kalan ortak bir projeye dönmek için nasıl bir davet yazarsın?"
+  },
+  {
+    "id": "cd-340",
+    "topic": "Birlikte üretmek",
+    "text": "Birlikte yaptığınız bir şeyi sergilemek mi, kendinize saklamak mı istersin?"
+  },
+  {
+    "id": "cd-341",
+    "topic": "Evde ve sakin planlar",
+    "text": "Yağmurlu bir öğleden sonrayı iki kişilik hangi plana çevirirsin?",
+    "choices": [
+      "Film akşamı",
+      "Mutfakta deneme",
+      "Masa oyunu"
+    ]
+  },
+  {
+    "id": "cd-342",
+    "topic": "Evde ve sakin planlar",
+    "text": "Evde piknik kurarken ilk neyi hazırlarsın?",
+    "choices": [
+      "Örtü ve minderler",
+      "Atıştırmalıklar",
+      "Çalma listesi"
+    ]
+  },
+  {
+    "id": "cd-343",
+    "topic": "Evde ve sakin planlar",
+    "text": "Birlikte çay tadımı yapsanız hangi aromayla başlarsın?"
+  },
+  {
+    "id": "cd-344",
+    "topic": "Evde ve sakin planlar",
+    "text": "Sessiz bir akşamda yan yana hangi işle uğraşmak istersin?"
+  },
+  {
+    "id": "cd-345",
+    "topic": "Evde ve sakin planlar",
+    "text": "Evde bir film köşesi kurarken ışığı nasıl ayarlarsın?"
+  },
+  {
+    "id": "cd-346",
+    "topic": "Evde ve sakin planlar",
+    "text": "Birlikte eski fotoğraflara bakarken hangi hikâyeleri anlatırsın?"
+  },
+  {
+    "id": "cd-347",
+    "topic": "Evde ve sakin planlar",
+    "text": "Evde minik bir konser için hangi eşya enstrüman olur?"
+  },
+  {
+    "id": "cd-348",
+    "topic": "Evde ve sakin planlar",
+    "text": "Birbirinize kitap okurken seslendirme yapmak hoşuna gider mi?"
+  },
+  {
+    "id": "cd-349",
+    "topic": "Evde ve sakin planlar",
+    "text": "Balkonda uzun sohbet için sabah mı, akşam mı?"
+  },
+  {
+    "id": "cd-350",
+    "topic": "Evde ve sakin planlar",
+    "text": "Birlikte mum yaparken nasıl bir koku seçersin?"
+  },
+  {
+    "id": "cd-351",
+    "topic": "Evde ve sakin planlar",
+    "text": "Bir temalı akşam için evde hangi köşeyi dönüştürürsün?"
+  },
+  {
+    "id": "cd-352",
+    "topic": "Evde ve sakin planlar",
+    "text": "Birlikte çiçek düzenlemek için renk uyumu mu, karışıklık mı?"
+  },
+  {
+    "id": "cd-353",
+    "topic": "Evde ve sakin planlar",
+    "text": "İki kişilik kahvaltıyı hazırlarken kimin erken kalkmasını istersin?"
+  },
+  {
+    "id": "cd-354",
+    "topic": "Evde ve sakin planlar",
+    "text": "Evde yeni bir şey öğrenmek için video mu, kitap mı açarsın?"
+  },
+  {
+    "id": "cd-355",
+    "topic": "Evde ve sakin planlar",
+    "text": "Beraber ufak bir tamirat yaparken işi nasıl bölüşürsün?"
+  },
+  {
+    "id": "cd-356",
+    "topic": "Evde ve sakin planlar",
+    "text": "Bir battaniye altında dinleneceğin gün hangi albümü açarsın?"
+  },
+  {
+    "id": "cd-357",
+    "topic": "Evde ve sakin planlar",
+    "text": "Birlikte pencereden şehri izlerken neye dikkat edersin?"
+  },
+  {
+    "id": "cd-358",
+    "topic": "Evde ve sakin planlar",
+    "text": "Elektrikler kesilse akşamı hangi oyunla geçirirdin?"
+  },
+  {
+    "id": "cd-359",
+    "topic": "Evde ve sakin planlar",
+    "text": "Birbirinize mektup yazmak için nasıl bir vesile seçersin?"
+  },
+  {
+    "id": "cd-360",
+    "topic": "Evde ve sakin planlar",
+    "text": "Evde geçirdiğiniz bir günün sonunda hangi küçük ritüel iyi gelir?"
+  },
+  {
+    "id": "cd-361",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Bir doğum günü için küçük bir masa mı, kalabalık kutlama mı?",
+    "choices": [
+      "Küçük bir masa",
+      "Kalabalık kutlama"
+    ]
+  },
+  {
+    "id": "cd-362",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Hediye seçerken kullanılacak bir şey mi, birlikte yapılacak bir şey mi?",
+    "choices": [
+      "Kullanılacak bir şey",
+      "Birlikte yapılacak bir şey"
+    ]
+  },
+  {
+    "id": "cd-363",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Bir başarıyı haber alınca ilk nasıl kutlamak istersin?"
+  },
+  {
+    "id": "cd-364",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Yıldönümünde ilk buluşmayı tekrarlamak hoşuna gider mi?"
+  },
+  {
+    "id": "cd-365",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Birlikte geçirdiğiniz günü hatırlatacak hangi küçük eşyayı saklarsın?"
+  },
+  {
+    "id": "cd-366",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Bir sürpriz kutlamada müziği seçmek mi, mekânı hazırlamak mı?"
+  },
+  {
+    "id": "cd-367",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "İki kişilik pastanın üzerine ne yazdırmak istersin?"
+  },
+  {
+    "id": "cd-368",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Bir kutlamada el yazısı not almak senin için ne ifade eder?"
+  },
+  {
+    "id": "cd-369",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Bir anıyı saklamak için kısa video mu, tek fotoğraf mı?"
+  },
+  {
+    "id": "cd-370",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Birlikte bilet biriktirsen onları nerede sergilersin?"
+  },
+  {
+    "id": "cd-371",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Bir yıl sonra açılacak bir zarfa hangi soruyu yazarsın?"
+  },
+  {
+    "id": "cd-372",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Önemli bir günü uzaktan kutlamak için ne hazırlarsın?"
+  },
+  {
+    "id": "cd-373",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Bir arkadaşının başarısını birlikte kutlamak için nasıl plan yaparsın?"
+  },
+  {
+    "id": "cd-374",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Birlikte ilk kez yaptığınız şeyleri listelemek hoşuna gider mi?"
+  },
+  {
+    "id": "cd-375",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Özel bir akşam için hazırlanmanın en eğlenceli kısmı ne?"
+  },
+  {
+    "id": "cd-376",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Bir kutlamaya birlikte götüreceğiniz çiçeği nasıl seçersin?"
+  },
+  {
+    "id": "cd-377",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "İlk tanıştığınız güne bir isim koysan adı ne olurdu?"
+  },
+  {
+    "id": "cd-378",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Bir fotoğraf albümüne kısa notlar mı, sadece tarihler mi eklersin?"
+  },
+  {
+    "id": "cd-379",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Küçük bir başarı için kendinize nasıl bir ödül seçersiniz?"
+  },
+  {
+    "id": "cd-380",
+    "topic": "Kutlamalar ve hatıralar",
+    "text": "Bir geleneği yıllar içinde değiştirmek mi, aynı tutmak mı istersin?"
+  },
+  {
+    "id": "cd-381",
+    "topic": "Değerler ve gelecek",
+    "text": "Birlikte takvime ilk yazmak isteyeceğin ortak hedef ne?",
+    "choices": [
+      "Bir gezi",
+      "Yeni bir hobi",
+      "Ortak spor günü"
+    ]
+  },
+  {
+    "id": "cd-382",
+    "topic": "Değerler ve gelecek",
+    "text": "Bir ilişkide merakın canlı kaldığını hangi davranıştan anlarsın?",
+    "choices": [
+      "Soru sormak",
+      "Yeni plan önermek",
+      "Anlatılanı hatırlamak"
+    ]
+  },
+  {
+    "id": "cd-383",
+    "topic": "Değerler ve gelecek",
+    "text": "Birlikte yeni insanlara açık olmak senin için neye benzer?"
+  },
+  {
+    "id": "cd-384",
+    "topic": "Değerler ve gelecek",
+    "text": "İki kişinin birbirine alan açtığı bir hafta sonu nasıl geçer?"
+  },
+  {
+    "id": "cd-385",
+    "topic": "Değerler ve gelecek",
+    "text": "Gelecek planlarını konuşmak için hangi yürüyüşü seçerdin?"
+  },
+  {
+    "id": "cd-386",
+    "topic": "Değerler ve gelecek",
+    "text": "Birinin hayaline destek olmak için hangi küçük adımı atarsın?"
+  },
+  {
+    "id": "cd-387",
+    "topic": "Değerler ve gelecek",
+    "text": "Birlikte öğrenmeye bir ay ayırsanız neyi seçersin?"
+  },
+  {
+    "id": "cd-388",
+    "topic": "Değerler ve gelecek",
+    "text": "Önümüzdeki mevsimde biriyle paylaşmak istediğin deneyim ne?"
+  },
+  {
+    "id": "cd-389",
+    "topic": "Değerler ve gelecek",
+    "text": "Uzun vadeli bir planı küçük adımlara bölmeyi sever misin?"
+  },
+  {
+    "id": "cd-390",
+    "topic": "Değerler ve gelecek",
+    "text": "Birlikte alınan bir kararda adil dağılım sana göre nasıl görünür?"
+  },
+  {
+    "id": "cd-391",
+    "topic": "Değerler ve gelecek",
+    "text": "Bir ortak hedef değişirse bunu nasıl konuşmak istersin?"
+  },
+  {
+    "id": "cd-392",
+    "topic": "Değerler ve gelecek",
+    "text": "Birine ilham veren bir alışkanlığını paylaşsan hangisi olur?"
+  },
+  {
+    "id": "cd-393",
+    "topic": "Değerler ve gelecek",
+    "text": "Birlikte daha az tüketmek için nasıl bir etkinlik seçersin?"
+  },
+  {
+    "id": "cd-394",
+    "topic": "Değerler ve gelecek",
+    "text": "Yaşadığın şehre birlikte bir katkı sunabilsen ne yaparsın?"
+  },
+  {
+    "id": "cd-395",
+    "topic": "Değerler ve gelecek",
+    "text": "İki kişinin farklı hayaller kurması sana ne hissettirir?"
+  },
+  {
+    "id": "cd-396",
+    "topic": "Değerler ve gelecek",
+    "text": "Birbirinize yeni bakış açıları kazandırdığınızı nasıl fark edersin?"
+  },
+  {
+    "id": "cd-397",
+    "topic": "Değerler ve gelecek",
+    "text": "Birlikte geçirdiğin zamanı değerli kılan küçük ayrıntı ne?"
+  },
+  {
+    "id": "cd-398",
+    "topic": "Değerler ve gelecek",
+    "text": "Bir yıl boyunca ayda bir farklı etkinlik denesen ilk ay ne olsun?"
+  },
+  {
+    "id": "cd-399",
+    "topic": "Değerler ve gelecek",
+    "text": "Birlikte yaşlanmayı anlatan bir sahne çizsen içinde ne olur?"
+  },
+  {
+    "id": "cd-400",
+    "topic": "Değerler ve gelecek",
+    "text": "Bir sonraki buluşmada cevabını en çok merak ettiğin soru ne?"
+  }
+]

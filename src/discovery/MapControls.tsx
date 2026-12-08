@@ -1,3 +1,9 @@
+import { uiText, useUiLanguage } from "@/src/i18n/uiCopy";
+import { PixelMapCard } from "./PixelMapCard";
+import { frame as palette } from "@/src/ui/frame";
+import { useEffect, useState } from "react";
+import { useStoryStore } from "@/src/stories/useStoryStore";
+import { useAccount } from "@/src/social/account";
 import {
   Image,
   Pressable,
@@ -15,9 +21,31 @@ import Animated, {
   ReduceMotion,
 } from "react-native-reanimated";
 import { router } from "expo-router";
-import { showSamples, useDiscoverFrames, type SharedFrame } from "@/src/discovery/frames";
+import {
+  kadikoyFrames,
+  markerLabel,
+  showSamples,
+  useDiscoverFrames,
+  useMapCenter,
+  type SharedFrame,
+} from "@/src/discovery/frames";
 import { useFriendRequest } from "@/src/discovery/useFriendRequest";
 import { TAB_BAR_HEIGHT } from "@/src/components/CustomTabBar";
+import {
+  groupByArea,
+  NEARBY_AREA,
+  NEARBY_PERSON,
+  personSelection,
+  useNearby,
+} from "@/src/discovery/nearby";
+import { NearbyAreaCard, NearbyPanel, NearbyPersonCard } from "@/src/discovery/NearbyControls";
+import {
+  MAP_STORY,
+  MAP_STORY_TTL_MS,
+  storyPersonSelection,
+  useMapStories,
+  type MapStory,
+} from "@/src/discovery/mapStories";
 
 function PersonCard({
   frame,
@@ -26,14 +54,14 @@ function PersonCard({
   frame: SharedFrame;
   close: () => void;
 }) {
+  useUiLanguage();
   const { sent, loading, failed, submit } = useFriendRequest(frame.id);
   const { height, width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const maxHeight = height - insets.top - insets.bottom - 88;
+
   return (
     <Animated.View
       testID="discover-person-card"
-      style={[s.card, { maxHeight }]}
+      style={s.card}
       entering={SlideInDown.duration(290).reduceMotion(ReduceMotion.System)}
     >
       <ScrollView
@@ -51,15 +79,21 @@ function PersonCard({
             source={{ uri: frame.image }}
             style={StyleSheet.absoluteFill}
             resizeMode="cover"
-            accessibilityLabel={frame.name + " adlı kişinin etkinlik görseli"}
+            accessibilityLabel={frame.name + " " + uiText("adlı kişinin etkinlik görseli")}
           />
           <View style={s.location}>
             <MapPin size={15} color="white" />
-            <Text style={s.locationText}>{frame.area} · Kadıköy</Text>
+            <Text style={s.locationText}>
+              {frame.own ? frame.area : `${frame.area} · Kadıköy`}
+            </Text>
           </View>
         </View>
         <View style={s.copy}>
           <Text style={s.name}>{frame.name}</Text>
+          {frame.sample ? (
+            <Text style={s.sampleNote}>{uiText("Kurgusal örnek profil · gerçek bir kişi değil")}</Text>
+          ) : null}
+          {frame.openToMeeting && <Text style={s.sampleNote}>{uiText("Tanışmaya açık")}</Text>}
           <Text accessibilityRole="header" style={s.activity}>
             {frame.activity}
           </Text>
@@ -67,7 +101,7 @@ function PersonCard({
       </ScrollView>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Kareyi kapat"
+        accessibilityLabel={uiText("Kareyi kapat")}
         onPress={close}
         style={s.close}
       >
@@ -76,7 +110,7 @@ function PersonCard({
       {frame.own ? (
         <View style={[s.cta, s.sent]}>
           <Check size={18} color="#365C48" />
-          <Text style={[s.ctaText, s.sentText]}>Senin paylaşımın</Text>
+          <Text style={[s.ctaText, s.sentText]}>{uiText("Senin paylaşımın")}</Text>
         </View>
       ) : (
       <Pressable
@@ -96,15 +130,71 @@ function PersonCard({
           style={[s.ctaText, sent && s.sentText]}
         >
           {sent
-            ? "İstek bekliyor"
+            ? uiText("İstek bekliyor")
             : failed
-              ? "Tekrar dene"
+              ? uiText("Tekrar dene")
               : loading
-                ? "Yükleniyor…"
-                : "Arkadaşlık isteği gönder"}
+                ? uiText("Yükleniyor…")
+                : uiText("Arkadaşlık isteği gönder")}
         </Text>
       </Pressable>
       )}
+    </Animated.View>
+  );
+}
+
+function StoryCard({
+  story,
+  close,
+  openPerson,
+}: {
+  story: MapStory;
+  close: () => void;
+  openPerson?: () => void;
+}) {
+  useUiLanguage();
+  const { height, width } = useWindowDimensions();
+  const hours = Math.max(1, Math.ceil(
+    (MAP_STORY_TTL_MS - (Date.now() - Date.parse(story.createdAt))) / 3_600_000,
+  ));
+  return (
+    <Animated.View
+      testID="map-story-card"
+      style={s.card}
+      entering={SlideInDown.duration(290).reduceMotion(ReduceMotion.System)}
+    >
+      <ScrollView bounces={false} style={s.content} showsVerticalScrollIndicator={false}>
+        <View style={[s.hero, { height: Math.min(width * 0.58, height * 0.27, 265) }]}>
+          <Image
+            source={{ uri: story.image }}
+            style={StyleSheet.absoluteFill}
+            resizeMode="cover"
+            accessibilityLabel={story.own ? uiText("Senin piksel karen") : uiText("{{v1}} adlı kişinin piksel karesi", [story.name])}
+          />
+          <View style={s.location}>
+            <MapPin size={15} color="white" />
+            <Text style={s.locationText}>{uiText("Yaklaşık bölge ·") + " "}{hours}{" " + uiText("saat kaldı")}</Text>
+          </View>
+        </View>
+        <View style={s.copy}>
+          <Text style={s.name}>{story.own ? uiText("Senin hikâyen") : story.name}</Text>
+          <Text accessibilityRole="header" style={s.activity}>{story.caption}</Text>
+        </View>
+      </ScrollView>
+      <Pressable accessibilityRole="button" accessibilityLabel={uiText("Hikâyeyi kapat")} onPress={close} style={s.close}>
+        <X size={19} color="white" />
+      </Pressable>
+      {story.own ? (
+        <View style={[s.cta, s.sent]}>
+          <Check size={18} color="#365C48" />
+          <Text style={[s.ctaText, s.sentText]}>{uiText("Haritada · 24 saat")}</Text>
+        </View>
+      ) : openPerson ? (
+        <Pressable accessibilityRole="button" onPress={openPerson} style={s.cta}>
+          <UserPlus size={19} color="white" />
+          <Text style={s.ctaText}>{uiText("Kişiyi gör")}</Text>
+        </Pressable>
+      ) : null}
     </Animated.View>
   );
 }
@@ -116,11 +206,40 @@ export function MapControls({
 }: {
   selected?: string;
   setSelected: (id?: string) => void;
-  onClose: () => void;
+  onClose?: () => void;
 }) {
+  useUiLanguage();
   const inset = useSafeAreaInsets();
   const frames = useDiscoverFrames();
+  const center = useMapCenter();
   const frame = frames.find((f) => f.id === selected);
+  // Live builds: real nearby people from the server (never samples).
+  const live = !showSamples;
+  const nearby = useNearby();
+  const owner = useAccount((a) => a.userId);
+  const [preview, setPreview] = useState(0);
+  const [notice, setNotice] = useState<{ owner: string | null; text: string } | null>(null);
+  const people = nearby.snapshot?.people ?? [];
+  const person = selected?.startsWith(NEARBY_PERSON)
+    ? people.find((p) => personSelection(p) === selected)
+    : undefined;
+  const area = selected?.startsWith(NEARBY_AREA)
+    ? groupByArea(people).find((a) => a.id === selected)
+    : undefined;
+  const { stories, settled: storiesSettled } = useMapStories();
+  const story = selected?.startsWith(MAP_STORY)
+    ? stories.find((st) => st.id === selected)
+    : undefined;
+  const storyPerson = story ? storyPersonSelection(story) : undefined;
+  useEffect(() => {
+    if (!selected || frame || area || person || story) return;
+    const isNearby = selected.startsWith(NEARBY_PERSON) || selected.startsWith(NEARBY_AREA);
+    if (isNearby && !nearby.snapshot) return;
+    if (selected.startsWith(MAP_STORY) && !storiesSettled) return;
+    if (selected.startsWith("own-") && !useStoryStore.persist.hasHydrated()) return;
+    setSelected(undefined);
+  }, [selected, frame, area, person, story, storiesSettled, nearby.snapshot, setSelected]);
+  const close = () => setSelected(undefined);
   return (
     <Animated.View
       pointerEvents="box-none"
@@ -129,23 +248,35 @@ export function MapControls({
         .duration(170)
         .reduceMotion(ReduceMotion.System)}
     >
-      <View pointerEvents="box-none" style={[s.top, { top: inset.top + 8 }]}>
+      <View pointerEvents="box-none" style={[s.top, { top: onClose ? inset.top + 8 : 12 }]}>
         <View style={s.header}>
-          <Pressable
+          {onClose ? <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Haritayı küçült"
+            accessibilityLabel={uiText("Haritayı küçült")}
             onPress={onClose}
             style={s.icon}
           >
             <ArrowLeft size={22} color="white" />
-          </Pressable>
+          </Pressable> : <MapPin size={18} color={palette.accent} weight="fill" />}
           <View>
-            <Text accessibilityRole="header" style={s.heading}>
-              Kadıköy
+            <Text accessibilityRole="header" style={s.heading} numberOfLines={1}>
+              {!showSamples && !center.nearby ? uiText("Yaklaşık bölge") : center.label}
             </Text>
-            <Text style={s.sub}>Harita · Yakındaki kareler</Text>
+            <Text style={s.sub}>
+              {showSamples
+                ? uiText("Harita · Örnek profiller Kadıköy’de")
+                : uiText("Yaklaşık konum")}
+            </Text>
           </View>
         </View>
+        {people.length === 0 && !frame && !area && !person && (
+          <View style={s.preview}>
+            <Pressable accessibilityRole="button" onPress={() => setPreview((n) => n + 1)} style={s.previewButton}>
+              <Text style={s.previewText}>{preview ? uiText("Tekrar oynat") : uiText("Kart önizlemesi")}</Text>
+            </Pressable>
+            {preview > 0 && <PixelMapCard key={preview} image={kadikoyFrames[0].image} />}
+          </View>
+        )}
       </View>
       <View
         style={[
@@ -154,19 +285,42 @@ export function MapControls({
         ]}
         pointerEvents="box-none"
       >
-        {frame ? (
+        {person ? (
+          <NearbyPersonCard key={person.key} person={person} close={close} onDone={(action) => {
+            if (action === "block" || action === "report") {
+              setNotice({ owner, text: action === "report" ? uiText("Bildirim gönderildi ve kişi engellendi.") : uiText("Kişi engellendi.") });
+              close();
+            }
+          }} />
+        ) : story ? (
+          <StoryCard
+            key={story.id}
+            story={story}
+            close={close}
+            openPerson={
+              storyPerson && people.some((p) => personSelection(p) === storyPerson)
+                ? () => setSelected(storyPerson)
+                : undefined
+            }
+          />
+        ) : area ? (
+          <NearbyAreaCard key={area.id} area={area} close={close} onSelect={setSelected} />
+        ) : frame ? (
           <PersonCard
             key={frame.id}
             frame={frame}
-            close={() => setSelected(undefined)}
+            close={close}
           />
         ) : (
-          <View style={s.tray}>
-            <View style={s.trayHead}>
-              <Text style={s.trayTitle}>Kadıköy’deki kareler</Text>
-              <Pressable
+          <ScrollView bounces={false} style={s.trayScroll} contentContainerStyle={s.tray}>
+            {notice && notice.owner === owner ? <Text style={s.trayTitle} accessibilityLiveRegion="polite">{notice.text}</Text> : null}
+            {(frames.length > 0 || onClose) && <View style={s.trayHead}>
+              <Text style={s.trayTitle}>
+                {showSamples ? uiText("Örnek kareler · kurgusal") : uiText("Kareler")}
+              </Text>
+              {onClose && <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Keşfet’te paylaş"
+                accessibilityLabel={uiText("Keşfet’te paylaş")}
                 onPress={() =>
                   router.push({ pathname: "/story/new", params: { kind: "explore" } })
                 }
@@ -174,10 +328,27 @@ export function MapControls({
                 style={s.share}
               >
                 <Plus size={14} color="white" weight="bold" />
-                <Text style={s.shareText}>Paylaş</Text>
-              </Pressable>
-            </View>
-            <ScrollView
+                <Text style={s.shareText}>{uiText("Paylaş")}</Text>
+              </Pressable>}
+            </View>}
+            {stories.length > 0 && <>
+              <Text style={s.trayTitle}>{uiText("Haritada hikâyeler · 24 saat")}</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.choices}>
+                {stories.map((st) => (
+                  <Pressable
+                    key={st.id}
+                    onPress={() => setSelected(st.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={uiText("{{v1}}, aç", [st.own ? uiText("Senin hikâyen") : uiText("{{v1}} adlı kişinin hikâyesi", [st.name])])}
+                    style={s.choice}
+                  >
+                    <Image source={{ uri: st.image }} style={s.thumb} />
+                    <Text style={s.choiceText}>{st.name}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </>}
+            {frames.length > 0 && <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={s.choices}
@@ -187,26 +358,36 @@ export function MapControls({
                   key={f.id}
                   onPress={() => setSelected(f.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={f.name + " adlı kişinin karesini aç"}
+                  accessibilityLabel={markerLabel(f) + uiText(", karesini aç")}
                   style={s.choice}
                 >
                   <Image source={{ uri: f.image }} style={s.thumb} />
                   <Text style={s.choiceText}>{f.name}</Text>
                 </Pressable>
               ))}
-            </ScrollView>
-            {!showSamples && !frames.some((f) => !f.own) ? (
+            </ScrollView>}
+            {live ? (
+              <NearbyPanel
+                snapshot={nearby.snapshot}
+                loading={nearby.loading}
+                fetching={nearby.fetching}
+                failed={nearby.failed}
+                refresh={() => void nearby.refresh()}
+                onSelect={setSelected}
+              />
+            ) : null}
+            {live && !frames.some((f) => !f.own) && people.length === 0 ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Haritada henüz kimse yok. Arkadaş davet et"
+                accessibilityLabel={uiText("Haritada henüz kimse yok. Arkadaş davet et")}
                 onPress={() => router.push("/invite")}
                 style={s.invite}
               >
                 <UserPlus size={18} color="white" />
-                <Text style={s.inviteText}>Arkadaşını davet et</Text>
+                <Text style={s.inviteText}>{uiText("Arkadaşını davet et")}</Text>
               </Pressable>
             ) : null}
-          </View>
+          </ScrollView>
         )}
       </View>
     </Animated.View>
@@ -214,6 +395,9 @@ export function MapControls({
 }
 const s = StyleSheet.create({
   top: { position: "absolute", left: 16 },
+  preview: { alignItems: "flex-start", marginTop: 6, gap: 6 },
+  previewButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 22, backgroundColor: palette.canvasRaised },
+  previewText: { color: palette.accent, fontSize: 13, fontWeight: "600" },
   header: {
     backgroundColor: "#141619",
     paddingHorizontal: 10,
@@ -230,10 +414,13 @@ const s = StyleSheet.create({
     fontSize: 21,
     color: "#FFFFFF",
     letterSpacing: -0.6,
+    maxWidth: 260,
   },
   sub: { fontSize: 12, color: "#CDD0D2", marginTop: 2 },
   bottom: {
     position: "absolute",
+    top: 8,
+    justifyContent: "flex-end",
     left: 7,
     right: 7,
 
@@ -241,6 +428,7 @@ const s = StyleSheet.create({
     alignSelf: "center",
     marginHorizontal: "auto",
   },
+  trayScroll: { flexGrow: 0, flexShrink: 1, borderRadius: 26, backgroundColor: palette.paper },
   tray: { backgroundColor: "#EEEDEC", padding: 14, borderRadius: 26, gap: 9 },
   trayTitle: { fontSize: 15, fontWeight: "700", color: "#26232D" },
   trayHead: {
@@ -282,6 +470,7 @@ const s = StyleSheet.create({
   thumb: { width: 32, height: 32, borderRadius: 7 },
   choiceText: { fontSize: 13, fontWeight: "600", color: "#343537" },
   card: {
+    maxHeight: "100%",
     backgroundColor: "#EEEDEC",
     borderRadius: 32,
     padding: 5,
@@ -310,6 +499,7 @@ const s = StyleSheet.create({
     gap: 3,
   },
   name: { fontSize: 14, fontWeight: "600", color: "#56585B" },
+  sampleNote: { fontSize: 12, fontWeight: "600", color: "#7A5B1E" },
   activity: {
     fontSize: 22,
     letterSpacing: -0.65,

@@ -1,5 +1,5 @@
-// Photo-forward Keşfet card: a full-bleed pixel frame (never a raw photo),
-// a dark gradient, name + age, area, interest chips, caption and glass actions.
+// Photo-forward Keşfet card with a full-bleed photo or pixel frame.
+import { useTranslation } from "react-i18next";
 import { LinearGradient } from "expo-linear-gradient";
 import { ChatCircle, Heart, MapPin, MapTrifold } from "phosphor-react-native";
 import { memo, useEffect, type ReactNode } from "react";
@@ -75,7 +75,8 @@ function FrameImage({
 }
 
 function FeedCardBase({ frame, distanceKm, width, onReply, onShowOnMap }: Props) {
-  const person = samplePeople[frame.id];
+  const { t, i18n } = useTranslation("crush");
+  const person = frame.sample ? samplePeople[frame.id] : undefined;
   const liked = useLikeStore((s) => Boolean(s.liked[frame.id]));
   const toggle = useLikeStore((s) => s.toggle);
   const reduced = useReducedMotion();
@@ -83,7 +84,7 @@ function FeedCardBase({ frame, distanceKm, width, onReply, onShowOnMap }: Props)
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
 
   const height = Math.round(Math.min(width * 1.3, 560));
-  const name = frame.own ? "Sen" : frame.name;
+  const name = frame.own ? t("you") : frame.name;
 
   const onLike = () => {
     const on = toggle(frame.id);
@@ -100,9 +101,10 @@ function FeedCardBase({ frame, distanceKm, width, onReply, onShowOnMap }: Props)
 
   const chips = frame.own
     ? frame.motion
-      ? ["Senin karen", "Hareketli"]
-      : ["Senin karen"]
-    : (person?.interests ?? []).slice(0, 3);
+      ? [t("yourFrame"), t("animated")]
+      : [t("yourFrame")]
+    : (person?.interests ?? []).slice(0, 3).map(key => t(key));
+  const visibleChips = frame.openToMeeting ? [t("openToMeeting"), ...chips] : chips;
 
   return (
     <View
@@ -114,8 +116,8 @@ function FeedCardBase({ frame, distanceKm, width, onReply, onShowOnMap }: Props)
         motion={Boolean(frame.motion) && !reduced}
         accessibilityLabel={
           frame.own
-            ? "Paylaştığın piksel kare"
-            : `${frame.name} adlı kişinin piksel karesi`
+            ? frame.format === "photo" ? t("yourPhoto") : t("yourPixel")
+            : t("theirPixel", { name: frame.name })
         }
       />
       <LinearGradient
@@ -134,12 +136,18 @@ function FeedCardBase({ frame, distanceKm, width, onReply, onShowOnMap }: Props)
           <View style={s.location}>
             <MapPin size={15} weight="fill" color={ui.onCanvasMuted} />
             <Text style={s.locationText} numberOfLines={1}>
-              {frame.area} · {formatDistance(distanceKm)}
+              {/* No distance claims: own posts carry no location and pilot
+                  people are fictional, so "x km" from the user would be untrue. */}
+              {frame.own
+                ? (frame.area === "Konum eklenmedi" ? t("noLocation") : frame.area)
+                : frame.sample
+                  ? `${frame.area} · Kadıköy · ${t("sample")}`
+                  : `${frame.area} · ${formatDistance(distanceKm, i18n.language)}`}
             </Text>
           </View>
-          {chips.length ? (
+          {visibleChips.length ? (
             <View style={s.chips}>
-              {chips.map((c) => (
+              {visibleChips.map((c) => (
                 <View key={c} style={s.chip}>
                   <Text style={s.chipText}>{c}</Text>
                 </View>
@@ -148,7 +156,7 @@ function FeedCardBase({ frame, distanceKm, width, onReply, onShowOnMap }: Props)
           ) : null}
           {frame.activity ? (
             <Text style={s.caption} numberOfLines={3}>
-              {frame.activity}
+              {person ? t(person.id + "Caption", { defaultValue: frame.activity }) : frame.activity}
             </Text>
           ) : null}
         </View>
@@ -156,23 +164,23 @@ function FeedCardBase({ frame, distanceKm, width, onReply, onShowOnMap }: Props)
         <View style={s.actions}>
           <PressScale
             onPress={onShowOnMap}
-            accessibilityLabel={`${name} karesini haritada gör`}
+            accessibilityLabel={t("nameOnMap", { name })}
             style={s.mapPill}
           >
             <MapTrifold size={18} color="white" />
-            <Text style={s.mapPillText}>Haritada gör</Text>
+            <Text style={s.mapPillText}>{t("onMap")}</Text>
           </PressScale>
           <View style={s.round}>
             {onReply && !frame.own ? (
               <GlassButton
                 icon={ChatCircle}
-                label="Günün sorusunu yanıtla"
+                label={t("dailyQuestion")}
                 onPress={onReply}
               />
             ) : null}
             {!frame.own ? (
               <GlassButton
-                label={liked ? "Beğeniyi geri al" : "Beğen"}
+                label={t(liked ? "unlike" : "like")}
                 active={liked}
                 accessibilityState={{ selected: liked }}
                 onPress={onLike}
