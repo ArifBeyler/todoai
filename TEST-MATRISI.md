@@ -75,3 +75,54 @@ Bilinen eksikler:
 | Ayarlar | Hesap, Gizlilik, Bildirimler, Kare üretimi, Uygulama, Çıkış onayı | Web ✅ |
 | Ayar bağlantıları | Keşfette görün → kendi paylaşımlar harita/akıştan çıkar; Titreşim → `haptic()`; Görev hatırlatmaları → yeni görevde bildirim planlanmaz | Kod ✅ |
 | Henüz kayıt amaçlı | Arkadaşlık isteği kimden, istek/mesaj bildirimleri | Sunucu tarafı gelince bağlanacak |
+
+## Ortak görev karesi · 4 Aralık 2026
+
+| Kontrol | Sonuç |
+| --- | --- |
+| İki katılımcı görevi bitirince oluşan kare | Yerel PostgreSQL testinde aynı görevin gönderen ve alıcı satırları alındı. Fiziksel iPhone 14 Pro üzerinde ayrı QA uygulamasında günlük ve widget senkronizasyonuna verildi. Her iki hesap aynı kare kimliğini ve aynı PNG özetini üretti. |
+| Katılımcılar arasında hesap değişimi | Widget verisinde her katılımcı kendi hesap kimliğini ve diğer kişinin adını gördü. Görevle ilgisiz üçüncü hesapta ortak kare temizlendi. İkinci hesaba dönünce aynı kare geldi. |
+| WidgetKit okuması | Fiziksel telefonda widget’ın Swift veri okuyucusu ayrı bir QA uygulamasından paylaşılan Keychain kaydını okuyup 336 × 240 görseli açtı. Yenileme modülü imzalı cihaz derlemesine dahil edildi. iOS ana ekranındaki çizim zamanı ayrıca ölçülmedi. |
+| Günlükten göreve geçiş | Tarayıcıda gönderen ve alıcı kendi günlüklerindeki ortak kareye dokundu. Görevler’de ilgili satır genişledi. Fiziksel cihazda XCUITest otomasyon modu başlatılamadı. |
+| Canlı etkinlik | Etkinlik şeması Crushdot üretim Supabase’ine kuruldu. Fiziksel iPhone 14 Pro’daki QA derlemesi uygulamanın etkinlik kodunu çalıştırdı. İlk hesap etkinliği açtı, ikinci hesap bölge listesinde bulup katıldı. Üretim sunucusu her iki hesap için bir katılımcı döndürdü. Düzenleyici iptal edince etkinlik iki listeden de kalktı. Bu testte ekran düğmelerine dokunma sınanmadı. |
+
+## Crush öneri bildirimi · 5 Aralık 2026
+
+- Üretim Supabase’inde iki geçici hesapla aynı önerinin yeniden taranması ikinci gönderimi oluşturmadı. Engellenen eş için bekleyen iş, gönderim öncesi kontrolde durdu.
+- Fiziksel iPhone 14 Pro’da ayrı imzalı test uygulamasında iki hesap sırayla oturum açtı. Yalnız test cihazı kaydında gündüz saat dilimi kullanıldı. Apple sandbox her iki bildirimi kabul etti (HTTP 200).
+- Her iki hesapta uygulama arka plandayken “Potansiyel crush’ların hazır” bildirimi geldi. XCUITest bildirime dokundu ve ortak tercihin gösterildiği öneri listesini doğruladı. İkinci hesapta sekmelerin soldan sağa Crush, Etkinlikler, Akış sırası da fiziksel ekranda doğrulandı.
+
+## Karşılıklı Crush tercihleri · 5 Aralık 2026
+
+- Yetişkin hesap için doğum tarihinden tercih ekranına geçiş, atlayarak sonraki adıma devam, yarım kalan adımı sürdürme ve 18 yaş altı akışı yerel yönlendirme kontrolünden geçti.
+- Yerel PostgreSQL testlerinde yedi hesapla karşılıklı seçim, herkese açık tercih, eksik tercih, yaş sınırı, yalnız kendi cevabını okuma, düzenleme ve silme doğrulandı. İki hesaplı bildirim testinde tercih değişince kuyruktaki öneri teslimden önce elendi.
+- Konu ortalamalarının eşit ağırlıklı uyum sınırında %65 kabul edildi ve yaklaşık %64,7 elendi. Liste ve bildirim aynı sıralama fonksiyonunu kullanıyor.
+- Bu sürüm için TypeScript, Expo web ve iOS JavaScript paketleme kontrolleri geçti. Yerel bildirim testinde Apple servisine teslimat yerine kuyruktaki işin gönderime uygunluğu kontrol edildi.
+
+### Canlı karşılıklı öneri ve bildirim · 5 Aralık 2026
+
+`20261226_crush_match_preferences.sql` canlıya alındıktan sonra aynı fiziksel iPhone 14 Pro’da iki yeni yetişkin test hesabı sırayla onboarding’i tamamladı. Lale erkeklerle, Arda kadınlarla tanışmayı seçti. İkisi de Crush önerilerine katıldı. Lale’nin Akış’ta verdiği 8 cevap ve Arda’nın verdiği 7 cevap kendi hesaplarında doğrulandı. Her hesabın öneri listesinde diğer hesap yer aldı.
+
+Uygulama arka plandayken canlı zamanlayıcı Arda için 13.10’da, hesap değişiminden sonra Lale için 13.15’te bildirim gönderdi (İstanbul). “Potansiyel crush’ların hazır” bildirimine fiziksel cihazda dokununca Arda’nın ekranında Lale, Lale’nin ekranında Arda listelendi. Hesap değiştirildiğinde cihazın bildirim kaydı etkin hesaba geçti. Her iki dokunma testi de başarılı oldu. Bu koşu ayrı imzalı iOS test uygulaması ve Apple sandbox bildirim ortamını kullandı.
+
+## On soruluk Crush akışı · 5 Aralık 2026
+
+Fiziksel iPhone 14 Pro’da normal Crushdot uygulamasından ayrı imzalanan QA uygulaması kullanıldı. Lale ve Arda, önceki turdaki iki yetişkin test hesabıdır.
+
+| Kontrol | Cihaz sonucu |
+| --- | --- |
+| Akış cevaplarının kullanımı | Akış’ta hesabına kaydedilmiş sekiz cevabı olan Lale, Crush’a katıldığında doğrudan “Soru 9/10” gördü. Bir seçim yapınca “Soru 10/10” açıldı. |
+| Soğuk açılışta kaldığı yer | QA uygulaması sonlandırılıp yeniden açıldığında Lale “Soru 10/10”dan devam etti. Son cevabın ardından sunucuda on ayrı cevap doğrulandı. |
+| Aday bulunmayan sonuç | Diğer test hesabı önerilere kapalıyken Lale’de “Cevapların tamam.” ve uygun aday bulunmadığı bilgisi göründü. |
+| Aday bulunan sonuç ve liste | Önceden yedi cevabı olan Arda, İngilizce arayüzde 8., 9. ve 10. soruları yanıtladı. Hazır sonuçtan listeyi açtığında Lale’nin adı ve ortak tercih göründü. Canlı API her hesapta on cevap ve karşı hesabı doğruladı. |
+| Dil değiştirme ve yeniden açılış | Son test derlemesinde uygulama ayarından Türkçe ve İngilizce seçildi. Gerçek cihazda iki dilde de hem uygun aday hem bekleme ekranı görüldü. İngilizce gezinmede Explore, Events ve Feed etiketleri doğrulandı. |
+| Profil ve düzenleme | Fiziksel cihazda Türkçe ve İngilizce Profil, dil seçimi ve İngilizce Edit profile ekranındaki alanlar açıldı. Son cihaz derlemesinde piksel kapak görselinin profil başlığından düzenleme düğmesine kadar kesintisiz uzandığı kontrol edildi. |
+| Test verisinin kapanışı | İki QA hesabı tekrar önerilerden çıkarıldı. Sadece bu turda eklenen cevaplar kaldırıldı. Başlangıçtaki sekiz ve yedi cevap korundu ve canlı API üzerinden doğrulandı. |
+
+## 5 Aralık 2026 · Etkinlik daveti ve Crush isteği
+
+| Akış | Ortam ve sonuç |
+| --- | --- |
+| Etkinlik daveti | Mobil boyutta Chrome, iki ayrı test hesabı ve bağlı Supabase. Düzenleyenin paylaş düğmesinin ürettiği bağlantı ikinci oturumda doğru bileti açtı. İkinci kullanıcı katıldı. API üzerinden aynı katılım tekrarlanınca iki hesapta da tek plan kaldı. Test etkinliği iptal edildi. İşletim sisteminin paylaşım menüsü yerine paylaşım verisi yakalandı. |
+| Crush listesinden sohbete | Mobil boyutta iki ayrı Chrome oturumu, yeni migration uygulanmış yerel test veritabanı. Öneri kartından istek gönderildi. Alıcı Mesajlar’da kabul edince gönderenin sohbeti açıldı. Alıcının yazdığı ilk mesaj gönderenin gelen kutusunda ve konuşmasında görüldü. |
+| İstek ve sohbet erişimi | Yerel SQL regresyonu başka hesabın kart anahtarının kullanılamadığını, tekrar gönderimin tek istek bıraktığını ve bekleyen isteğin sohbet listesinde görünmediğini doğruladı. |
